@@ -2,6 +2,33 @@
 
 # Accordion Component
 
+<!-- toc:start -->
+**Contents**
+
+- [Installation & Import](#installation--import)
+- [Basic Usage](#basic-usage)
+- [Props Reference](#props-reference)
+  - [Accordion Props](#accordion-props)
+  - [AccordionItem Props](#accordionitem-props)
+  - [AccordionHeader Props](#accordionheader-props)
+  - [AccordionPanel Props](#accordionpanel-props)
+  - [Header content (prefix, infix, suffix)](#header-content-prefix-infix-suffix)
+  - [AccordionSwitcher](#accordionswitcher)
+  - [Colour](#colour)
+- [Advanced Usage Examples](#advanced-usage-examples)
+  - [1. Controlled Accordion (Single Open Item)](#1-controlled-accordion-single-open-item)
+  - [2. Uncontrolled Accordion with Multiple Open Items](#2-uncontrolled-accordion-with-multiple-open-items)
+  - [3. Controlled Accordion with Multiple Open Items](#3-controlled-accordion-with-multiple-open-items)
+  - [4. Custom Switcher and Styling](#4-custom-switcher-and-styling)
+- [Accessibility](#accessibility)
+- [Styling](#styling)
+- [Related Components](#related-components)
+- [Changes in this version](#changes-in-this-version)
+  - [Colour system](#colour-system)
+- [Tests](#tests)
+- [License](#license)
+<!-- toc:end -->
+
 The **Accordion** component provides a compact, accessible UI pattern for collapsing and expanding sections of content. It supports single and multiple selection modes, customizable switcher icons/buttons, header content (assets or any React element), controlled and uncontrolled modes, and full ARIA compliance.
 
 ---

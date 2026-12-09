@@ -2,6 +2,29 @@
 
 # Tooltip Component
 
+<!-- toc:start -->
+**Contents**
+
+- [Import and Usage](#import-and-usage)
+  - [Importing the Component](#importing-the-component)
+  - [Basic Usage](#basic-usage)
+- [Composing with parts](#composing-with-parts)
+- [Props Reference](#props-reference)
+  - [TooltipProps](#tooltipprops)
+- [Type and Sub-Config Definitions](#type-and-sub-config-definitions)
+  - [Placements](#placements)
+  - [TextContent Config](#textcontent-config)
+- [Sample Usage Examples](#sample-usage-examples)
+  - [Interaction Triggers (Hover, Click, Focus)](#interaction-triggers-hover-click-focus)
+  - [Mouse Tracking / followCursor](#mouse-tracking--followcursor)
+  - [Custom Prefix Decoration (Icons, Emojis, Flags)](#custom-prefix-decoration-icons-emojis-flags)
+  - [Layout and Wrapping Styles](#layout-and-wrapping-styles)
+  - [Controlled Visibility](#controlled-visibility)
+- [Changes in this version](#changes-in-this-version)
+  - [Page scroll](#page-scroll)
+  - [Colour system](#colour-system)
+<!-- toc:end -->
+
 The `Tooltip` component is a flexible, accessible, and customizable popover element that displays contextual help, hints, or additional details when a user hovers over, focuses on, or clicks an interactive trigger element.
 
 It supports extensive placement configurations, custom delays, arrow overlays, mouse tracking, prefix slots (icons, flags, emojis, logos, file types), and custom theme/radius/spacing.

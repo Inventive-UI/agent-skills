@@ -2,6 +2,32 @@
 
 # Textarea
 
+<!-- toc:start -->
+**Contents**
+
+- [Overview](#overview)
+- [Import](#import)
+- [Props](#props)
+  - [Textarea-Specific Props](#textarea-specific-props)
+  - [Commonly Used Inherited Input Props](#commonly-used-inherited-input-props)
+  - [Events](#events)
+  - [System Props](#system-props)
+  - [Accessibility Props](#accessibility-props)
+- [Basic Usage](#basic-usage)
+- [Controlled Textarea](#controlled-textarea)
+- [Textarea with Validation](#textarea-with-validation)
+- [Textarea with Character Counter](#textarea-with-character-counter)
+- [Textarea with Floating Label](#textarea-with-floating-label)
+- [Disabled Textarea](#disabled-textarea)
+- [Read Only Textarea](#read-only-textarea)
+- [Textarea with Control Status](#textarea-with-control-status)
+- [Resize Behaviour](#resize-behaviour)
+- [JSON Configuration Example](#json-configuration-example)
+  - [Dependencies](#dependencies)
+- [Accessibility](#accessibility)
+- [Notes](#notes)
+<!-- toc:end -->
+
 ## Overview
 
 The `Textarea` component provides a multi-line text input control built on top of the Input system. It supports controlled and uncontrolled usage, validation, an infotip, loading states, character counters, floating labels, affixes, addons, and all common Input component features.

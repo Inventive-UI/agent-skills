@@ -9,13 +9,17 @@
   },
   "scripts": {
     "sync:components": "node scripts/sync-component-docs.ts",
+    "build:tocs": "node scripts/build-tocs.ts",
     "build:agents": "node scripts/build-agents-md.ts",
-    "build": "npm run sync:components && npm run build:agents",
+    "build": "npm run sync:components && npm run build:tocs && npm run build:agents",
     "typecheck": "tsc",
-    "validate": "npm run typecheck && claude plugin validate ."
+    "validate:skills": "node scripts/validate-skills.ts",
+    "validate:plugin": "claude plugin validate .",
+    "validate": "npm run typecheck && npm run validate:skills"
   },
   "devDependencies": {
     "@types/node": "^22.18.0",
-    "typescript": "^5.9.0"
+    "typescript": "^5.9.0",
+    "yaml": "^2.9.1"
   }
 }

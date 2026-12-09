@@ -1,5 +1,22 @@
 # Config-driven utility tokens
 
+<!-- toc:start -->
+**Contents**
+
+- [Color palettes](#color-palettes)
+  - [Steps of every palette](#steps-of-every-palette)
+  - [Theme gray scale](#theme-gray-scale)
+  - [Utilities that take a color](#utilities-that-take-a-color)
+  - [Opacity modifier](#opacity-modifier)
+- [Palette scope (virtual palette)](#palette-scope-virtual-palette)
+- [Dark mode](#dark-mode)
+- [Gradients](#gradients)
+- [Radius](#radius)
+- [Spacing](#spacing)
+- [Fonts](#fonts)
+- [CSS variables you can read](#css-variables-you-can-read)
+<!-- toc:end -->
+
 What utility classes an app can use because of `theme.config.ts`. The compiler only emits CSS for classes written as **static strings** in scanned files. Never build class names at runtime (`` `bg-${color}-500` ``): use a palette scope class or a static map instead.
 
 ## Color palettes

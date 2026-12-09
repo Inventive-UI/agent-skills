@@ -6,6 +6,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
+import { parse as parseYaml } from "yaml";
 
 const DEFAULT_BASE = "https://github.com/Inventive-UI/agent-skills/blob/main";
 const START = "<!-- skills-index:start -->";
@@ -28,16 +29,9 @@ interface Skill {
   hasReferences: boolean;
 }
 
-/** Reads the simple `key: value` frontmatter used by SKILL.md files. */
 function parseFrontmatter(text: string): SkillFrontmatter {
-  const block = /^---\n([\s\S]*?)\n---/.exec(text)?.[1];
-  if (!block) return {};
-  const out: Record<string, string> = {};
-  for (const line of block.split("\n")) {
-    const i = line.indexOf(":");
-    if (i > 0) out[line.slice(0, i).trim()] = line.slice(i + 1).trim();
-  }
-  return out;
+  const block = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text)?.[1];
+  return block ? (parseYaml(block) as SkillFrontmatter) : {};
 }
 
 function readSkills(): Skill[] {

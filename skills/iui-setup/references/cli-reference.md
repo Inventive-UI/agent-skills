@@ -1,5 +1,34 @@
 # `iui` CLI reference
 
+<!-- toc:start -->
+**Contents**
+
+- [Auth levels used below](#auth-levels-used-below)
+- [Global options](#global-options)
+- [Command summary](#command-summary)
+- [Account and license](#account-and-license)
+  - [iui login](#iui-login)
+  - [iui logout](#iui-logout)
+  - [iui whoami](#iui-whoami)
+  - [iui license](#iui-license)
+  - [iui team (Team plan, license admin)](#iui-team-team-plan-license-admin)
+  - [iui devices](#iui-devices)
+  - [iui deploy-token](#iui-deploy-token)
+- [Project setup](#project-setup)
+  - [iui init](#iui-init)
+  - [iui setup](#iui-setup)
+- [Packages](#packages)
+  - [iui install <framework|components|assets> [ids...]](#iui-install--ids)
+  - [iui update](#iui-update)
+  - [iui list](#iui-list)
+  - [iui assets](#iui-assets)
+- [Diagnostics](#diagnostics)
+  - [iui doctor](#iui-doctor)
+- [Project lock and preflight](#project-lock-and-preflight)
+- [Environment variables](#environment-variables)
+- [Exit codes](#exit-codes)
+<!-- toc:end -->
+
 Every command, subcommand and option of the `iui` CLI (npm package `inventive-ui`, installed with `npm install -g inventive-ui`). Run `iui --help` or `iui <command> --help` for the built-in text.
 
 ## Auth levels used below

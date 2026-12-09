@@ -2,6 +2,27 @@
 
 # ColorPicker
 
+<!-- toc:start -->
+**Contents**
+
+- [Overview](#overview)
+- [Import](#import)
+- [Props](#props)
+  - [ColorPicker](#colorpicker-1)
+  - [ColorPickerArea](#colorpickerarea)
+  - [ColorPickerContrast](#colorpickercontrast)
+- [Basic Usage](#basic-usage)
+- [Controlled](#controlled)
+- [Opacity](#opacity)
+- [Views](#views)
+- [Layout and sections](#layout-and-sections)
+- [Swatches](#swatches)
+- [Parts](#parts)
+- [Keyboard](#keyboard)
+- [Accessibility](#accessibility)
+- [Configuration (cTag)](#configuration-ctag)
+<!-- toc:end -->
+
 ## Overview
 
 `ColorPicker` is a full colour editor. Two of its pieces are also parts of their own:

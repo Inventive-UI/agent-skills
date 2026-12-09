@@ -1,6 +1,10 @@
 ---
 name: iui-config
-description: Edit Inventive UI project configuration — theme.config.ts (brand/semantic/neutral/accent colors, gradients, dark mode, radius, spacing, typography, states, scan), assets.config.json (icon libraries, @alias icons, loaders, emoji, logos) and component.config.ts (cTag presets, Badge presets). Use when theming an Inventive UI app, changing brand colors or icons, defining reusable component presets, or when iui doctor reports config-tier errors.
+description: "Configures Inventive UI projects through theme.config.ts (brand, semantic, neutral and accent colors, gradients, dark mode, radius, spacing, typography, states, scan), assets.config.json (icon libraries, @alias icons, loaders, emoji, logos) and component.config.ts (cTag and Badge presets). Use when theming an Inventive UI app, changing brand colors or icons, defining reusable component presets, or when iui doctor reports config-tier errors."
+compatibility: "Projects using Inventive UI (@inventive-ui/framework, @inventive-ui/components) with React 19 and Node.js 20+, managed with the iui CLI (npm package inventive-ui)."
+metadata:
+  author: Inventive UI
+  version: "0.2.0"
 ---
 
 # Inventive UI configuration

@@ -2,6 +2,41 @@
 
 # Switch Component
 
+<!-- toc:start -->
+**Contents**
+
+- [Switch Profiles](#switch-profiles)
+- [Composing with parts](#composing-with-parts)
+- [Custom Track & Thumb](#custom-track--thumb)
+- [Labels & Indicator Position](#labels--indicator-position)
+- [Card Style Switches](#card-style-switches)
+- [Complete Example](#complete-example)
+- [Switch](#switch)
+- [SwitchRaised](#switchraised)
+- [SwitchDefault](#switchdefault)
+- [SwitchGroup](#switchgroup)
+- [State & Control](#state--control)
+- [Identification](#identification)
+- [Content & Layout](#content--layout)
+  - [Indicator](#indicator)
+- [Appearance](#appearance)
+- [Track](#track)
+  - [Track Properties](#track-properties)
+- [Thumb](#thumb)
+  - [Thumb Properties](#thumb-properties)
+- [Behavior](#behavior)
+- [Events](#events)
+- [Accessibility](#accessibility)
+  - [Keyboard](#keyboard)
+- [Solid](#solid)
+- [Raised](#raised)
+- [Default](#default)
+- [Props](#props-1)
+- [Controlled](#controlled)
+- [Uncontrolled](#uncontrolled)
+- [Colour](#colour)
+<!-- toc:end -->
+
 The **Switch** is a flexible component used for toggling between two or three states. It supports multiple visual profiles, rich labels, card layouts, custom track and thumb content, grouped selection, semantic colors, loading states, and full accessibility support.
 
 ---

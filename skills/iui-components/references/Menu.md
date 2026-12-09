@@ -2,6 +2,39 @@
 
 # Menu
 
+<!-- toc:start -->
+**Contents**
+
+- [Import](#import)
+- [Basic usage](#basic-usage)
+  - [With a trigger](#with-a-trigger)
+- [Props](#props)
+  - [Menu (MenuProps)](#menu-menuprops)
+  - [MenuList (MenuListProps)](#menulist-menulistprops)
+  - [MenuItem (MenuItemProps)](#menuitem-menuitemprops)
+  - [MenuItemData (the options array entry type)](#menuitemdata-the-options-array-entry-type)
+- [Examples](#examples)
+  - [Data-driven items array](#data-driven-items-array)
+  - [Custom field names](#custom-field-names)
+  - [Submenus](#submenus)
+  - [Icons via ListboxItem content props](#icons-via-listboxitem-content-props)
+  - [Sizes, variants, appearances (all from ListboxItem)](#sizes-variants-appearances-all-from-listboxitem)
+  - [Checkbox / radio menu items](#checkbox--radio-menu-items)
+  - [focusOnOpen="selected" (auto-focus the active item)](#focusonopenselected-auto-focus-the-active-item)
+  - [Disabled and loading items](#disabled-and-loading-items)
+  - [Styling](#styling)
+  - [Standalone MenuList](#standalone-menulist)
+- [Notes](#notes)
+  - [Row rendering and the aria-activedescendant focus model](#row-rendering-and-the-aria-activedescendant-focus-model)
+  - [Activation is centralized in MenuList](#activation-is-centralized-in-menulist)
+  - [Submenus](#submenus-1)
+  - [Positioning](#positioning)
+  - [Keyboard behavior](#keyboard-behavior)
+  - [Re-opening with keepMounted](#re-opening-with-keepmounted)
+  - [MenuItem.onClick signature](#menuitemonclick-signature)
+  - [What changed from the previous Menu](#what-changed-from-the-previous-menu)
+<!-- toc:end -->
+
 A dropdown menu surface, composed like MUI's `<Menu>`/`<MenuItem>`: an
 `anchorEl`-positioned, portaled panel driven by `open`/`onClose`, populated
 with JSX `<MenuItem>` children, an `options` data array, or both. Every `MenuItem` row

@@ -2,6 +2,47 @@
 
 # Tree
 
+<!-- toc:start -->
+**Contents**
+
+  - [Note : Tree imports its dependencies (ListboxItem, ScrollArea, InputSearch) directly — see [Dependencies](#dependencies).](#note--tree-imports-its-dependencies-listboxitem-scrollarea-inputsearch-directly--see-dependenciesdependencies)
+- [Import](#import)
+- [Props](#props)
+  - [Tree Props (TreeProps)](#tree-props-treeprops)
+  - [TreeIndicatorConfig](#treeindicatorconfig)
+  - [TreeSwitcherConfig](#treeswitcherconfig)
+  - [TreeNodeData (Nested)](#treenodedata-nested)
+  - [FlatTreeNodeData](#flattreenodedata)
+- [Examples](#examples)
+  - [Basic Nested Tree](#basic-nested-tree)
+  - [Flat Data with parentId](#flat-data-with-parentid)
+  - [Custom Field Names](#custom-field-names)
+  - [Multi Select with Checkboxes](#multi-select-with-checkboxes)
+  - [Controlled Selection & Expansion](#controlled-selection--expansion)
+  - [Default File / Folder Icons](#default-file--folder-icons)
+  - [Custom Expand/Collapse Icons](#custom-expandcollapse-icons)
+  - [With Search / Filter](#with-search--filter)
+  - [Lazy Loading](#lazy-loading)
+  - [Drag-and-Drop onReorder](#drag-and-drop-onreorder)
+  - [Inline Editing](#inline-editing)
+  - [Custom Node Renderer](#custom-node-renderer)
+  - [Aligned Indent (flush left)](#aligned-indent-flush-left)
+  - [Right-Click Context Menu](#right-click-context-menu)
+  - [Loading & Disabled States](#loading--disabled-states)
+- [Sample JSON Configuration](#sample-json-configuration)
+- [Special Configuration / Notes](#special-configuration--notes)
+  - [Dependencies](#dependencies)
+  - [cTag (Configuration Tag)](#ctag-configuration-tag)
+  - [Controlled vs Uncontrolled](#controlled-vs-uncontrolled)
+  - [Nested vs Flat Data Auto-Detection](#nested-vs-flat-data-auto-detection)
+  - [Keyboard Navigation](#keyboard-navigation)
+  - [Indicator Notes](#indicator-notes)
+  - [Inline Editing](#inline-editing-1)
+  - [Lazy Loading](#lazy-loading-1)
+  - [Styling Variants & Appearances](#styling-variants--appearances)
+- [Prop changes](#prop-changes)
+<!-- toc:end -->
+
 A composable hierarchical selection component that supports nested and flat data, single/multi-select, keyboard navigation, drag-and-drop onReordering, search/filter, lazy loading, inline editing, and slot-based node rendering. It accepts data via the `items` prop in either nested (`TreeNodeData[]`) or flat (`FlatTreeNodeData[]`) format.
 
 ### Note : Tree imports its dependencies (ListboxItem, ScrollArea, InputSearch) directly — see [Dependencies](#dependencies).

@@ -2,6 +2,52 @@
 
 # Listbox
 
+<!-- toc:start -->
+**Contents**
+
+- [Authoring Modes](#authoring-modes)
+- [Import](#import)
+- [Composing with parts](#composing-with-parts)
+- [Props](#props)
+  - [Listbox Props (ListboxProps)](#listbox-props-listboxprops)
+  - [IndicatorConfig](#indicatorconfig)
+  - [ListboxDataItem (Discriminated Union)](#listboxdataitem-discriminated-union)
+  - [ListboxSearchProps](#listboxsearchprops)
+  - [ListboxPopoverProps](#listboxpopoverprops)
+  - [ListboxLabels](#listboxlabels)
+  - [ShadowProps](#shadowprops)
+  - [ListboxEmptyStateConfig](#listboxemptystateconfig)
+- [Examples](#examples)
+  - [Single Select (default — check icon indicator)](#single-select-default--check-icon-indicator)
+  - [Multi Select with Default Indicator](#multi-select-with-default-indicator)
+  - [Selection Notes](#selection-notes)
+  - [Multi Select with "Select All"](#multi-select-with-select-all)
+  - [Custom Interaction Styles](#custom-interaction-styles)
+  - [No Indicator](#no-indicator)
+  - [With Slots (prefix, suffix, infix)](#with-slots-prefix-suffix-infix)
+  - [With Description](#with-description)
+  - [Grouped Items (Labels + Dividers)](#grouped-items-labels--dividers)
+  - [Custom Field Names](#custom-field-names)
+  - [With Popover](#with-popover)
+  - [With Search](#with-search)
+  - [Controlled Component](#controlled-component)
+  - [Loading State](#loading-state)
+  - [Empty State](#empty-state)
+  - [Virtualized (Large Lists)](#virtualized-large-lists)
+  - [Drag-and-Drop Reorder](#drag-and-drop-reorder)
+  - [Custom Render Item](#custom-render-item)
+- [Sample JSON Configuration](#sample-json-configuration)
+- [Special Configuration / Notes](#special-configuration--notes)
+  - [Dependencies](#dependencies)
+  - [cTag (Configuration Tag)](#ctag-configuration-tag)
+  - [Controlled vs Uncontrolled](#controlled-vs-uncontrolled)
+  - [Form Integration](#form-integration)
+  - [Keyboard Navigation](#keyboard-navigation)
+  - [Indicator Notes](#indicator-notes)
+  - [Styling Variants & Appearances](#styling-variants--appearances)
+  - [Dark Mode](#dark-mode)
+<!-- toc:end -->
+
 The Listbox component is composed of multiple list items and is driven by a data array.Except items Almost all props are optional, allowing it to fall back to sensible defaults unless you specifically need to override them.
 
 ---

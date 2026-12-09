@@ -2,6 +2,20 @@
 
 # ContextMenu
 
+<!-- toc:start -->
+**Contents**
+
+- [Import](#import)
+- [Basic usage — trigger](#basic-usage--trigger)
+- [One menu for many items — target](#one-menu-for-many-items--target)
+- [Letting the browser's menu through](#letting-the-browsers-menu-through)
+- [Controlled — open + anchorPoint](#controlled--open--anchorpoint)
+- [Shortcuts, submenus, checkable rows](#shortcuts-submenus-checkable-rows)
+- [Props](#props)
+- [Accessibility](#accessibility)
+  - [Touch](#touch)
+<!-- toc:end -->
+
 A right-click menu. `ContextMenu` wraps [`Menu`](Menu.md)
 and anchors it to the **point** the gesture landed on instead of to a button.
 Everything a `Menu` takes — `MenuItem` children, an `options` array,

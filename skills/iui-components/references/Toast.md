@@ -2,6 +2,15 @@
 
 # Toast
 
+<!-- toc:start -->
+**Contents**
+
+- [Parts](#parts)
+- [Toast props](#toast-props)
+- [ToastContainer props](#toastcontainer-props)
+- [Accessibility](#accessibility)
+<!-- toc:end -->
+
 A short notification. Use `Toast` inline, or queue toasts with `useToast` into a `ToastContainer` that sits under a `ToastProvider`.
 
 ## Parts

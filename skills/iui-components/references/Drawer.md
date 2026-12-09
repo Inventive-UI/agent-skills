@@ -2,6 +2,21 @@
 
 # Drawer Component
 
+<!-- toc:start -->
+**Contents**
+
+- [Import](#import)
+- [Structure](#structure)
+- [Variants](#variants)
+- [Open state](#open-state)
+- [Modal behaviour](#modal-behaviour)
+- [Header config (header)](#header-config-header)
+- [Footer config (footer)](#footer-config-footer)
+- [Placement, size, direction](#placement-size-direction)
+- [Other props](#other-props)
+- [Accessibility](#accessibility)
+<!-- toc:end -->
+
 A panel that slides in from an edge of the screen. `DrawerOverlay` and `DrawerFloat` are modal dialogs (backdrop, focus trap, Escape, scroll lock, focus return); `DrawerInline` sits in the layout as an `aside` and pushes the content beside it.
 
 ---

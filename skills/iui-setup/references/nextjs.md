@@ -1,5 +1,23 @@
 # Next.js setup (App Router)
 
+<!-- toc:start -->
+**Contents**
+
+- [Requirements and caveats](#requirements-and-caveats)
+- [1. Initialize](#1-initialize)
+- [2. package.json scripts (Next 16+)](#2-packagejson-scripts-next-16)
+- [3. next.config.ts](#3-nextconfigts)
+- [4. Root layout — app/layout.tsx](#4-root-layout--applayouttsx)
+  - [What IUIRegistry injects during SSR](#what-iuiregistry-injects-during-ssr)
+- [5. Client providers — app/providers.tsx](#5-client-providers--appproviderstsx)
+- [6. Use components](#6-use-components)
+- [7. theme.config.ts](#7-themeconfigts)
+- [Import rules: where each entry may be used](#import-rules-where-each-entry-may-be-used)
+- [Verify](#verify)
+- [Files the integration writes (gitignore them)](#files-the-integration-writes-gitignore-them)
+- [Common errors](#common-errors)
+<!-- toc:end -->
+
 Inventive UI generates its CSS in Node during `next dev` / `next build`. In Next.js that work is done by `withIUI()` (a **webpack** hook) plus `<IUIRegistry>` (SSR head injection). The CLI does **not** write `next.config.*` or the layout files; wire them by hand as shown here, then let `iui doctor` confirm.
 
 ## Requirements and caveats

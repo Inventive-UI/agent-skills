@@ -2,6 +2,19 @@
 
 # Sidebar Component
 
+<!-- toc:start -->
+**Contents**
+
+- [Import](#import)
+- [Structure](#structure)
+- [Open state](#open-state)
+- [Items](#items)
+- [Overflow](#overflow)
+- [Item menu](#item-menu)
+- [Appearance](#appearance)
+- [Changes in this version](#changes-in-this-version)
+<!-- toc:end -->
+
 Application navigation beside the page: a panel that collapses to an icon rail or hides,
 with groups, an active item, an item menu and an overflow menu for a short collapsed panel.
 

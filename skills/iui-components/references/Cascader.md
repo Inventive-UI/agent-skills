@@ -2,6 +2,16 @@
 
 # Cascader
 
+<!-- toc:start -->
+**Contents**
+
+- [Import](#import)
+- [Props](#props)
+  - [CascaderItem](#cascaderitem)
+- [Examples](#examples)
+- [Behaviour](#behaviour)
+<!-- toc:end -->
+
 A field that picks a path through an option tree (`Country / State / City`). Each level opens as its own menu beside the previous one; with `multiple`, branches are checked with checkboxes and shown as tags.
 
 The field is an `InputText` (an `InputTag` with `multiple`), each menu a `Listbox`, and the panel opens on the shared floating surface (`@/utils/floating`): portalled, flipped when there is no room, kept on screen and lifted above a modal dialog.

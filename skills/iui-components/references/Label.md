@@ -2,6 +2,33 @@
 
 # Label
 
+<!-- toc:start -->
+**Contents**
+
+- [Overview](#overview)
+- [Import](#import)
+- [Props](#props)
+  - [Label Props](#label-props)
+- [Basic Usage](#basic-usage)
+- [Label Associated with Input](#label-associated-with-input)
+- [Required & Optional Labels](#required--optional-labels)
+- [Label with Description](#label-with-description)
+- [Label with Infotip](#label-with-infotip)
+- [Label with Colon](#label-with-colon)
+- [Disabled Label](#disabled-label)
+- [Invalid Label](#invalid-label)
+- [Custom Element Rendering](#custom-element-rendering)
+- [LabelFloat](#labelfloat)
+  - [Features](#features)
+  - [Example](#example)
+- [JSON Configuration Example](#json-configuration-example)
+  - [Dependencies](#dependencies)
+- [Accessibility](#accessibility)
+- [Notes](#notes)
+- [Changes in this version](#changes-in-this-version)
+  - [Colour System migration](#colour-system-migration)
+<!-- toc:end -->
+
 ## Overview
 
 The `Label` component is used to display accessible form labels with support for:

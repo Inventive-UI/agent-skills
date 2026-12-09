@@ -2,6 +2,29 @@
 
 # Slider — slot usage
 
+<!-- toc:start -->
+**Contents**
+
+- [The slot](#the-slot)
+- [Examples](#examples)
+  - [Slider — a value out of a range](#slider--a-value-out-of-a-range)
+  - [Slider — a deviation from a centre](#slider--a-deviation-from-a-centre)
+  - [Slider — a fixed set of steps](#slider--a-fixed-set-of-steps)
+  - [Slider — vertical](#slider--vertical)
+  - [Slider — reporting rather than collecting](#slider--reporting-rather-than-collecting)
+  - [SliderRange — a span](#sliderrange--a-span)
+  - [SliderColor — a hue](#slidercolor--a-hue)
+  - [SliderOpacity — an alpha](#slideropacity--an-alpha)
+  - [SliderGradient — a ramp's stops](#slidergradient--a-ramps-stops)
+- [What does not cross the boundary](#what-does-not-cross-the-boundary)
+  - [Labels](#labels)
+  - [Callbacks](#callbacks)
+  - [The other flavours](#the-other-flavours)
+- [null means "not set"](#null-means-not-set)
+- [Import](#import)
+- [Changes in this version](#changes-in-this-version)
+<!-- toc:end -->
+
 How the Slider is driven through the slot registry, where a component is described as JSON
 rather than written as JSX. For the React API, see README.md.
 

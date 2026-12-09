@@ -1,5 +1,24 @@
 # Vite and Webpack setup
 
+<!-- toc:start -->
+**Contents**
+
+- [Vite](#vite)
+  - [1. Initialize](#1-initialize)
+  - [2. vite.config.ts](#2-viteconfigts)
+  - [inventiveUiVite(options) options](#inventiveuiviteoptions-options)
+  - [3. index.html](#3-indexhtml)
+  - [4. Entry — src/main.tsx](#4-entry--srcmaintsx)
+  - [5. Verify](#5-verify)
+- [Webpack 5](#webpack-5)
+  - [1. Initialize and install build tooling](#1-initialize-and-install-build-tooling)
+  - [2. webpack.config.cjs](#2-webpackconfigcjs)
+  - [3. Entry — src/index.tsx](#3-entry--srcindextsx)
+  - [inventiveUiWebpack(options) options](#inventiveuiwebpackoptions-options)
+- [Storybook (webpack builder)](#storybook-webpack-builder)
+- [Common errors](#common-errors)
+<!-- toc:end -->
+
 Inventive UI is **compile-first**: class names are scanned and CSS is generated in Node by the bundler plugin, then injected into `<head>` before your JS runs. Without the plugin no utility CSS exists. The runtime (`IUIProvider`, theme toggle, `useStates`, `cn`/`cva`) does not generate CSS.
 
 | Bundler | `iui init` preset | Config written by the CLI |

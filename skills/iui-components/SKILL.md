@@ -1,6 +1,10 @@
 ---
 name: iui-components
-description: Build UI with @inventive-ui/components — choosing the right component (Button, Input, Select, Modal, Menu, Tabs, Toast, Tree, Datepicker and 50+ more), its exact props, slots, icons, accessibility requirements and composition patterns. Use whenever writing or reviewing JSX that imports from @inventive-ui/components, building forms, dialogs, navigation, tables-of-data pickers or any screen in an Inventive UI app, or replacing hand-built UI with Inventive UI components.
+description: "Builds UI with @inventive-ui/components: picks the right component (Button, Input, Select, Modal, Menu, Tabs, Toast, Tree, Datepicker and 50+ more) and applies its exact props, slots, icons, accessibility requirements and composition patterns. Use when writing or reviewing JSX that imports from @inventive-ui/components, building forms, dialogs, navigation or any screen in an Inventive UI app, or replacing hand-built UI with Inventive UI components."
+compatibility: "Projects using Inventive UI (@inventive-ui/framework, @inventive-ui/components) with React 19 and Node.js 20+, managed with the iui CLI (npm package inventive-ui)."
+metadata:
+  author: Inventive UI
+  version: "0.2.0"
 ---
 
 # Inventive UI components

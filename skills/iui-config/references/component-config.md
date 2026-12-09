@@ -1,5 +1,17 @@
 # component.config.ts reference
 
+<!-- toc:start -->
+**Contents**
+
+- [Shape](#shape)
+- [cTags](#ctags)
+- [Resolution order](#resolution-order)
+- [Badge status presets](#badge-status-presets)
+- [Components that read a cTag](#components-that-read-a-ctag)
+- [Examples](#examples)
+- [What iui doctor checks](#what-iui-doctor-checks)
+<!-- toc:end -->
+
 `component.config.ts` holds **project-level prop sets for components**: named cTag variants, and the Badge status presets. It never holds asset libraries, alias maps or theme colors.
 
 ```ts

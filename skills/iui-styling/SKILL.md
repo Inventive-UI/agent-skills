@@ -1,6 +1,10 @@
 ---
 name: iui-styling
-description: Write styles in an Inventive UI app — utility classes, semantic and brand colors, dark mode, cn/cva class merging, and the compile-first rule that class names must be static strings. Use when writing or reviewing JSX className code in a project using @inventive-ui/framework or @inventive-ui/components, or when a class "does nothing", styles are missing, or the console warns "was scanned but produced no CSS".
+description: "Styles Inventive UI apps with compile-first utility classes: semantic and brand colors, palette scopes, dark mode, cn/cva class merging, and the rule that class names must be static strings. Use when writing or reviewing className code in a project using @inventive-ui/framework or @inventive-ui/components, or when a class has no effect, styles are missing, or the console warns \"was scanned but produced no CSS\"."
+compatibility: "Projects using Inventive UI (@inventive-ui/framework, @inventive-ui/components) with React 19 and Node.js 20+, managed with the iui CLI (npm package inventive-ui)."
+metadata:
+  author: Inventive UI
+  version: "0.2.0"
 ---
 
 # Styling with Inventive UI (compile-first)

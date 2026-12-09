@@ -2,6 +2,56 @@
 
 # Search Input
 
+<!-- toc:start -->
+**Contents**
+
+- [Overview](#overview)
+- [Import](#import)
+- [Basic Configuration](#basic-configuration)
+  - [Example](#example)
+- [Props](#props)
+  - [Search Input Props](#search-input-props)
+- [Base Field Props](#base-field-props)
+- [Search Behavior](#search-behavior)
+  - [Example](#example-1)
+- [Search on Enter](#search-on-enter)
+- [Escape to Clear](#escape-to-clear)
+- [Change Handling](#change-handling)
+  - [Example](#example-2)
+- [Controlled Search Input](#controlled-search-input)
+- [Uncontrolled Search Input](#uncontrolled-search-input)
+- [Read-only Search Input](#read-only-search-input)
+- [Disabled Search Input](#disabled-search-input)
+- [Loading Search Input](#loading-search-input)
+- [Full Width Search Input](#full-width-search-input)
+- [Prefix and Suffix](#prefix-and-suffix)
+  - [Prefix](#prefix)
+  - [Suffix](#suffix)
+- [Addons](#addons)
+  - [Prefix Addon](#prefix-addon)
+  - [Suffix Addon](#suffix-addon)
+- [Colors](#colors)
+  - [Example](#example-3)
+- [Different Sizes](#different-sizes)
+  - [Example](#example-4)
+- [Appearance](#appearance)
+  - [Example](#example-5)
+- [Variants](#variants)
+  - [Example](#example-6)
+- [Border Radius](#border-radius)
+  - [Example](#example-7)
+- [Spacing](#spacing)
+- [Autofocus](#autofocus)
+- [Placeholder](#placeholder)
+- [Floating Label](#floating-label)
+- [Accessibility](#accessibility)
+  - [Supported Accessibility Properties](#supported-accessibility-properties)
+  - [Accessibility Example](#accessibility-example)
+- [Dependent Slots](#dependent-slots)
+- [Dependencies](#dependencies)
+- [Implementation Notes](#implementation-notes)
+<!-- toc:end -->
+
 ---
 
 ## Overview

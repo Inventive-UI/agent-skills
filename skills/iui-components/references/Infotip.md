@@ -2,6 +2,23 @@
 
 # Infotip
 
+<!-- toc:start -->
+**Contents**
+
+- [Overview](#overview)
+- [Import](#import)
+- [Props](#props)
+- [Basic Usage](#basic-usage)
+- [Custom Icon](#custom-icon)
+- [Disabled State](#disabled-state)
+- [Invalid State](#invalid-state)
+- [Hover Style Configuration](#hover-style-configuration)
+- [JSON Configuration Example](#json-configuration-example)
+  - [Dependencies](#dependencies)
+- [Accessibility](#accessibility)
+- [Notes](#notes)
+<!-- toc:end -->
+
 ## Overview
 
 The `Infotip` component displays contextual help information through an icon and tooltip combination. It is commonly used alongside labels, form fields, settings, and configuration options to provide additional guidance without cluttering the interface.

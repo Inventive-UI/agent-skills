@@ -2,6 +2,30 @@
 
 # Popover Component
 
+<!-- toc:start -->
+**Contents**
+
+- [Installation & Import](#installation--import)
+- [Basic Usage](#basic-usage)
+- [Props Reference](#props-reference)
+  - [Header Config (header)](#header-config-header)
+  - [Footer Config (footer)](#footer-config-footer)
+  - [Action Config (PopoverActionConfig)](#action-config-popoveractionconfig)
+- [Advanced Usage Examples](#advanced-usage-examples)
+  - [1. Popover with Header, Footer and Custom Trigger](#1-popover-with-header-footer-and-custom-trigger)
+  - [2. Controlled Popover (manual trigger)](#2-controlled-popover-manual-trigger)
+  - [3. Focus‑triggered Popover with Lazy Mounting](#3-focustriggered-popover-with-lazy-mounting)
+- [Using Popover inside another component](#using-popover-inside-another-component)
+- [Several popovers](#several-popovers)
+- [Accessibility](#accessibility)
+- [Styling](#styling)
+- [Related Components](#related-components)
+- [Tests](#tests)
+- [License](#license)
+- [Changes in this version](#changes-in-this-version)
+  - [Colour system](#colour-system)
+<!-- toc:end -->
+
 The **Popover** component is a flexible, accessible UI primitive that displays floating content anchored to a trigger element. It supports rich header and footer configurations, customizable positioning, theming, and extensive ARIA attributes for accessibility.
 
 ---

@@ -2,6 +2,28 @@
 
 # ColorSwatch
 
+<!-- toc:start -->
+**Contents**
+
+- [Overview](#overview)
+- [Import](#import)
+- [Props](#props)
+  - [Shared (every part)](#shared-every-part)
+  - [ColorSwatch](#colorswatch-1)
+  - [OpacitySwatch](#opacityswatch)
+  - [MixedSwatch](#mixedswatch)
+  - [AngularSwatch](#angularswatch)
+- [Basic Usage](#basic-usage)
+- [Colours](#colours)
+- [Single-select Group](#single-select-group)
+- [Advanced Swatches](#advanced-swatches)
+- [Migrating](#migrating)
+- [Accessibility](#accessibility)
+- [Notes](#notes)
+- [Changes in this version](#changes-in-this-version)
+  - [Colour System migration](#colour-system-migration)
+<!-- toc:end -->
+
 ## Overview
 
 `ColorSwatch` shows one colour as a small selectable chip. Three advanced parts share its size, ratio, radius, selection and accessibility behaviour:

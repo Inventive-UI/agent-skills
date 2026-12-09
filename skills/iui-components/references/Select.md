@@ -2,6 +2,26 @@
 
 # Select
 
+<!-- toc:start -->
+**Contents**
+
+- [Overview](#overview)
+- [Import](#import)
+- [Props](#props)
+  - [Select Props](#select-props)
+  - [Input Props Supported](#input-props-supported)
+- [Focus Style Configuration](#focus-style-configuration)
+  - [Validation Rules Configuration](#validation-rules-configuration)
+- [Select with Control Status](#select-with-control-status)
+- [Basic Usage](#basic-usage)
+- [SelectIconButton](#selecticonbutton)
+- [JSON Configuration Example](#json-configuration-example)
+  - [Dependencies](#dependencies)
+- [Accessibility](#accessibility)
+- [Prop changes](#prop-changes)
+- [Notes](#notes)
+<!-- toc:end -->
+
 ## Overview
 
 The `Select` component provides a selectable input control with a configurable Listbox slot. It extends the Input component and supports all Input features, including validation, an infotip (control status), floating labels, accessibility attributes, styling variants, appearances, and slot-based customization.
@@ -13,7 +33,7 @@ The component supports:
 - Validation rules
 - Infotip (control status) and validation messages
 - Prefix and suffix slots
-- Searchable list (`searchable`)
+- Searchable list (`showSearch`)
 - Icon-only trigger (`SelectIconButton`)
 - Floating labels
 - Accessibility support
@@ -34,8 +54,8 @@ import { Select, SelectIconButton } from "@inventive-ui/components";
 
 | Prop                  | Type                                                 | Required | Default                                              | Description                                                                                                                                                                                                                                                                                                                                                                |
 | --------------------- | ---------------------------------------------------- | -------- | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| listboxProps          | `Partial<ListboxProps> & { [key: string]: unknown }` | No       | -                                                    | Passed to the inner Listbox (`options`, `multiple`, …). Value, change handling and sizing defaults stay with Select.                                                                                                                                                                                                                                                       |
-| searchable            | `boolean`                                            | No       | `false`                                              | Renders the list as a `ListboxSearch` with a search field.                                                                                                                                                                                                                                                                                                                 |
+| listbox               | `Partial<ListboxProps> & { [key: string]: unknown }` | No       | -                                                    | Passed to the inner Listbox (`options`, `multiple`, …). Value, change handling and sizing defaults stay with Select. Was `listboxProps`.                                                                                                                                                                                                                                   |
+| showSearch            | `boolean`                                            | No       | `false`                                              | Renders the list as a `ListboxSearch` with a search field. Was `searchable`.                                                                                                                                                                                                                                                                                               |
 | placement             | `SelectPlacements`                                   | No       | `"bottom"` (`"bottom-end"` for `SelectIconButton`)   | Where the list opens relative to the trigger: the side, then the direction it grows (`bottom-end` opens below and grows toward the inline end). The list is portalled, so an `overflow: hidden` parent does not clip it; it flips to the other side when there is no room and stays on screen. A full-width list (`Select`) sits under the trigger whatever the alignment. |
 | placeholder           | `string`                                             | No       | `"Select an option"` / `"Select options"` (multiple) | Text shown when nothing is selected.                                                                                                                                                                                                                                                                                                                                       |
 | placeholderIcon       | `AssetOrNode`                                        | No       | -                                                    | `SelectIconButton` only: icon shown when the selected option has no `prefix` or nothing is selected.                                                                                                                                                                                                                                                                       |
@@ -164,7 +184,7 @@ function SelectWithControlStatus() {
           showArrow: true,
         },
       }}
-      listboxProps={{
+      listbox={{
         options: [
           {
             label: "React",
@@ -198,7 +218,7 @@ function BasicSelect() {
   return (
     <Select
       placeholder="Select framework"
-      listboxProps={{
+      listbox={{
         options: [
           {
             label: "React",
@@ -230,7 +250,7 @@ function IconSelect() {
   return (
     <SelectIconButton
       placeholderIcon="@info"
-      listboxProps={{
+      listbox={{
         options: [
           { label: "React", value: "react" },
           { label: "Vue", value: "vue" },
@@ -252,7 +272,7 @@ const selectConfig: SelectProps = {
   placeholder: "Select framework",
   appearance: "soft",
   fullWidth: true,
-  listboxProps: {
+  listbox: {
     options: [
       {
         label: "React",
@@ -308,16 +328,25 @@ Keyboard support on the trigger:
 
 - **Arrow Down / Arrow Up** opens the list, then moves between options.
 - **Home / End** jumps to the first / last option while open.
-- **Enter / Space** opens the list, then selects the active option (toggles it when `listboxProps.multiple` is set).
+- **Enter / Space** opens the list, then selects the active option (toggles it when `listbox.multiple` is set).
 - **Escape** closes the list and keeps focus on the trigger; **Tab** closes it.
 
 ---
+
+## Prop changes
+
+| Before         | After        |
+| -------------- | ------------ |
+| `listboxProps` | `listbox`    |
+| `searchable`   | `showSearch` |
+
+Both apply to `Select`, `SelectIconButton` and InputTelephone's `countrySelect`. The old names are still read, with a development warning, and never reach the DOM.
 
 ## Notes
 
 - Select extends the Input component.
 - All Input component styling, validation, and accessibility features are supported.
-- Use `listboxProps` to provide selectable items.
+- Use `listbox` to provide selectable items.
 - Use `placeholderIcon` to set the icon of a `SelectIconButton` with no selection.
 - Validation behavior is configured using `validationRules`.
 - `prefix` and `suffix` take an asset or any React element. Select does not render `prefixAddon` / `suffixAddon`.

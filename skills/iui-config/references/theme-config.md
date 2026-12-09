@@ -1,5 +1,36 @@
 # theme.config.ts reference
 
+<!-- toc:start -->
+**Contents**
+
+- [Full example](#full-example)
+- [Top-level keys](#top-level-keys)
+- [theme.mode](#thememode)
+- [theme.direction](#themedirection)
+- [theme.colors](#themecolors)
+  - [How color values resolve (read this first)](#how-color-values-resolve-read-this-first)
+  - [colors.semantic](#colorssemantic)
+  - [colors.brand](#colorsbrand)
+  - [colors.neutral](#colorsneutral)
+  - [colors.accent](#colorsaccent)
+  - [colors.gradients](#colorsgradients)
+- [theme.typography](#themetypography)
+- [theme.spacing](#themespacing)
+- [theme.rounded](#themerounded)
+- [theme.panelBackground](#themepanelbackground)
+- [theme.shellBoot](#themeshellboot)
+- [states](#states)
+  - [Color tokens in states](#color-tokens-in-states)
+  - [states.focused](#statesfocused)
+  - [states.disabled](#statesdisabled)
+  - [states.loading](#statesloading)
+  - [states.presets and states.components](#statespresets-and-statescomponents)
+- [core](#core)
+- [scan](#scan)
+- [compile](#compile)
+- [Deprecated](#deprecated)
+<!-- toc:end -->
+
 `theme.config.ts` owns **theme tokens, interactive states, core CSS flags and scan roots**. Icons, asset libraries and component defaults never go here (see `assets-config.md` and `component-config.md`).
 
 Types come from the server-safe subpath:

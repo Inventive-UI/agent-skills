@@ -1,5 +1,20 @@
 # Troubleshooting
 
+<!-- toc:start -->
+**Contents**
+
+- [doctor: account and registry (skipped by --config-only)](#doctor-account-and-registry-skipped-by---config-only)
+- [doctor: package checks (skipped by --config-only)](#doctor-package-checks-skipped-by---config-only)
+- [doctor: config tiers (**C**)](#doctor-config-tiers-c)
+- [doctor: portability warnings (**C**)](#doctor-portability-warnings-c)
+- [doctor: compile-first wiring (**C**, warnings)](#doctor-compile-first-wiring-c-warnings)
+- [doctor: asset pipeline (**C**, warnings)](#doctor-asset-pipeline-c-warnings)
+- [Install and registry errors](#install-and-registry-errors)
+- [Login, session and device errors (exit code 3)](#login-session-and-device-errors-exit-code-3)
+- [License and seat errors](#license-and-seat-errors)
+- [Other](#other)
+<!-- toc:end -->
+
 Start with `iui doctor` (or `iui -C <app> doctor`). It prints `✔`/`✖` checks plus warnings and hints, ends with `All N checks passed` or `N issues found`, and exits **1** only for failed (`✖`) checks. Warnings never change the exit code unless `IUI_DOCTOR_STRICT=1` (then compile-first warnings fail).
 
 `iui doctor --fix` applies safe repairs; `iui doctor --config-only` runs only the config sections (marked **C** below) with no auth or network. CI-specific failures (deploy tokens, hosting secrets) are covered by the `iui-deploy` skill.

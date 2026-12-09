@@ -1,0 +1,34 @@
+name: Validate skills
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.18
+          cache: npm
+
+      - run: npm ci
+
+      - name: Type-check scripts and validate skills against the Agent Skills spec
+        run: npm run validate
+
+      - name: Generated files are up to date
+        run: |
+          npm run build:tocs
+          npm run build:agents
+          git diff --exit-code -- skills AGENTS.md || {
+            echo "::error::Generated files are stale. Run 'npm run build' locally and commit the result."
+            exit 1
+          }

@@ -1,5 +1,26 @@
 # assets.config.json reference
 
+<!-- toc:start -->
+**Contents**
+
+- [Full example](#full-example)
+- [Top-level keys](#top-level-keys)
+  - [Keys every section shares](#keys-every-section-shares)
+  - [preload tiers](#preload-tiers)
+- [Packages and library values](#packages-and-library-values)
+- [icon](#icon)
+  - [@alias resolution](#alias-resolution)
+  - [Built-in icon aliases](#built-in-icon-aliases)
+  - [CLI-seeded aliases](#cli-seeded-aliases)
+- [loader](#loader)
+- [illustration](#illustration)
+- [flag](#flag)
+- [fileType](#filetype)
+- [emoji](#emoji)
+- [logo and colorLogo](#logo-and-colorlogo)
+- [Removed and invalid keys](#removed-and-invalid-keys)
+<!-- toc:end -->
+
 `assets.config.json` owns **asset libraries and `@alias` maps**: icons, loaders, illustrations, flags, file-type icons, emoji, logos and color logos. Its type is `IUIAssetsConfig` from `@inventive-ui/framework/config`. It is plain JSON: never import it into `theme.config.ts`. The CLI merges it with the theme config at bootstrap.
 
 ## Full example

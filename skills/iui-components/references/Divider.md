@@ -2,6 +2,21 @@
 
 # Divider Component
 
+<!-- toc:start -->
+**Contents**
+
+- [Divider with Text](#divider-with-text)
+- [Divider with Prefix, Infix & Postfix](#divider-with-prefix-infix--postfix)
+- [Vertical Divider](#vertical-divider)
+- [Styled Divider](#styled-divider)
+- [Layout & Sizing](#layout--sizing)
+- [Appearance](#appearance)
+- [Content](#content)
+- [Accessibility & DOM](#accessibility--dom)
+- [Changes in this version](#changes-in-this-version)
+  - [Colour System migration](#colour-system-migration)
+<!-- toc:end -->
+
 The **Divider** is a lightweight layout component that visually separates sections of content. It supports **horizontal** and **vertical** orientations, line styles and thickness, palette colours, sizing through `className`, gap spacing, and content at its start, middle and end: text, assets (icons, flags, logos, …) or any React element.
 
 ---

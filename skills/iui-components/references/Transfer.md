@@ -2,6 +2,37 @@
 
 # Transfer
 
+<!-- toc:start -->
+**Contents**
+
+- [Import](#import)
+- [Props](#props)
+  - [Transfer Props (TransferProps)](#transfer-props-transferprops)
+  - [TransferItem](#transferitem)
+  - [TransferFieldNames](#transferfieldnames)
+  - [operations](#operations)
+- [Examples](#examples)
+  - [Two-Way (default)](#two-way-default)
+  - [One-Way with Search](#one-way-with-search)
+  - [Custom Field Names](#custom-field-names)
+  - [Reorder Only / Transfer Only](#reorder-only--transfer-only)
+  - [Drag and Drop](#drag-and-drop)
+  - [Custom Action Buttons](#custom-action-buttons)
+  - [Titles and Accessible Names](#titles-and-accessible-names)
+  - [Loading and Disabled](#loading-and-disabled)
+  - [Styling the Inner Lists](#styling-the-inner-lists)
+- [Special Configuration / Notes](#special-configuration--notes)
+  - [Dependencies](#dependencies)
+  - [cTag (Configuration Tag)](#ctag-configuration-tag)
+  - [Controlled Only](#controlled-only)
+  - [Search Semantics](#search-semantics)
+  - [Reorder Semantics](#reorder-semantics)
+  - [One-Way Semantics](#one-way-semantics)
+  - [Keyboard](#keyboard)
+  - [Accessibility](#accessibility)
+  - [Known Limits](#known-limits)
+<!-- toc:end -->
+
 Dual-list control for moving items between a **source** and a **target** list, with optional reordering, search, a one-way mode and drag-and-drop. It is data-driven (`options`) and controlled (`value` + `onChange`) or uncontrolled (`defaultValue`). The two lists are `Listbox` parts, the action buttons are `Button` parts and the search boxes are `InputSearch` parts, imported statically; configure them through `listboxProps`, `operations` and `searchProps`.
 
 ---

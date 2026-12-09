@@ -2,6 +2,66 @@
 
 # Telephone Input
 
+<!-- toc:start -->
+**Contents**
+
+- [Overview](#overview)
+- [Import](#import)
+- [Basic Configuration](#basic-configuration)
+  - [Example](#example)
+- [Base Field Props](#base-field-props)
+- [Telephone-Specific Props](#telephone-specific-props)
+- [Telephone Formatting](#telephone-formatting)
+  - [Important](#important)
+- [Telephone Validation](#telephone-validation)
+  - [Example](#example-1)
+- [Required Telephone Input](#required-telephone-input)
+- [Country Selection](#country-selection)
+  - [Country Select Is Optional](#country-select-is-optional)
+  - [Example](#example-2)
+- [Country Select Configuration](#country-select-configuration)
+  - [Configuration](#configuration)
+- [Country Filtering](#country-filtering)
+  - [Example](#example-3)
+- [Country Grouping](#country-grouping)
+- [Country Display](#country-display)
+  - [Example](#example-4)
+  - [Display Options](#display-options)
+- [Prefix and Suffix](#prefix-and-suffix)
+  - [Prefix](#prefix)
+  - [Suffix](#suffix)
+- [Addons](#addons)
+  - [Prefix Addon](#prefix-addon)
+  - [Suffix Addon](#suffix-addon)
+  - [Prefix Addon + Suffix Addon](#prefix-addon--suffix-addon)
+- [Controlled Telephone Input](#controlled-telephone-input)
+- [Uncontrolled Telephone Input](#uncontrolled-telephone-input)
+- [Read-only Telephone Input](#read-only-telephone-input)
+- [Disabled Telephone Input](#disabled-telephone-input)
+- [Loading Telephone Input](#loading-telephone-input)
+- [Full Width Telephone Input](#full-width-telephone-input)
+- [Colors](#colors)
+  - [Example](#example-5)
+- [Different Sizes](#different-sizes)
+  - [Example](#example-6)
+- [Appearance](#appearance)
+  - [Example](#example-7)
+- [Variants](#variants)
+  - [Example](#example-8)
+- [Border Radius](#border-radius)
+- [Spacing](#spacing)
+- [Autofocus](#autofocus)
+- [Placeholder](#placeholder)
+- [Floating Label](#floating-label)
+- [Accessibility](#accessibility)
+  - [Supported Accessibility Properties](#supported-accessibility-properties)
+  - [Accessibility Example](#accessibility-example)
+- [Dependent Slots](#dependent-slots)
+  - [Telephone Country Select Dependency](#telephone-country-select-dependency)
+- [Dependencies](#dependencies)
+- [Implementation Notes](#implementation-notes)
+<!-- toc:end -->
+
 ---
 
 ## Overview
@@ -111,20 +171,20 @@ The following properties are available through `BaseFieldProps` and the shared I
 
 Telephone Input provides additional properties for country selection and country-specific telephone behavior.
 
-| Prop                 | Type                                  | Required | Default | Description                                                                                  |
-| -------------------- | ------------------------------------- | -------- | ------- | -------------------------------------------------------------------------------------------- |
-| `defaultCountry`     | `CountryCode`                         | No       | `"IN"`  | Sets the initially selected country.                                                         |
-| `selectedCountry`    | `PhoneCountryConfig`                  | No       | -       | Controls the selected country.                                                               |
-| `countrySelect`      | `InputTelephoneCountrySelect`         | No       | -       | Shows a country picker (Select props plus `placement`, `countryDisplay` and `listboxProps`). |
-| `countryCodes`       | `CountryCode[]`                       | No       | -       | Limits the available countries to these codes.                                               |
-| `regions`            | `CountryRegion[] \| CountryRegionMap` | No       | -       | Restricts the available countries to one or more regions.                                    |
-| `subregions`         | `CountrySubregion[]`                  | No       | -       | Restricts the available countries to one or more sub-regions.                                |
-| `preferredCountries` | `CountryCode[]`                       | No       | -       | Places selected countries in the preferred country list.                                     |
-| `excludedCountries`  | `CountryCode[]`                       | No       | -       | Removes specified countries from the country selector.                                       |
-| `prefixAddon`        | `InputAffix`                          | No       | -       | Provides content before the input. The country picker sits here by default.                  |
-| `suffixAddon`        | `InputAffix`                          | No       | -       | Provides additional content after the input.                                                 |
-| `prefix`             | `InputAffix`                          | No       | -       | Provides content inside the input before the telephone value.                                |
-| `suffix`             | `InputAffix`                          | No       | -       | Provides content inside the input after the telephone value.                                 |
+| Prop                 | Type                                  | Required | Default | Description                                                                             |
+| -------------------- | ------------------------------------- | -------- | ------- | --------------------------------------------------------------------------------------- |
+| `defaultCountry`     | `CountryCode`                         | No       | `"IN"`  | Sets the initially selected country.                                                    |
+| `selectedCountry`    | `PhoneCountryConfig`                  | No       | -       | Controls the selected country.                                                          |
+| `countrySelect`      | `InputTelephoneCountrySelect`         | No       | -       | Shows a country picker (Select props plus `placement`, `countryDisplay` and `listbox`). |
+| `countryCodes`       | `CountryCode[]`                       | No       | -       | Limits the available countries to these codes.                                          |
+| `regions`            | `CountryRegion[] \| CountryRegionMap` | No       | -       | Restricts the available countries to one or more regions.                               |
+| `subregions`         | `CountrySubregion[]`                  | No       | -       | Restricts the available countries to one or more sub-regions.                           |
+| `preferredCountries` | `CountryCode[]`                       | No       | -       | Places selected countries in the preferred country list.                                |
+| `excludedCountries`  | `CountryCode[]`                       | No       | -       | Removes specified countries from the country selector.                                  |
+| `prefixAddon`        | `InputAffix`                          | No       | -       | Provides content before the input. The country picker sits here by default.             |
+| `suffixAddon`        | `InputAffix`                          | No       | -       | Provides additional content after the input.                                            |
+| `prefix`             | `InputAffix`                          | No       | -       | Provides content inside the input before the telephone value.                           |
+| `suffix`             | `InputAffix`                          | No       | -       | Provides content inside the input after the telephone value.                            |
 
 ---
 
@@ -262,9 +322,9 @@ you must provide the `countrySelect` prop.
 <InputTelephone
   defaultCountry="IN"
   countrySelect={{
-    searchable: true,
+    showSearch: true,
     countryDisplay: "flag-dialCode",
-    listboxProps: {
+    listbox: {
       className: "min-w-[18rem]",
     },
   }}
@@ -281,10 +341,10 @@ A typical telephone country select configuration is:
 
 ```tsx
 const countrySelect = {
-  searchable: true,
+  showSearch: true,
   countryDisplay: "flag-dialCode" as const,
 
-  listboxProps: {
+  listbox: {
     className: "min-w-[18rem]",
   },
 };
@@ -301,9 +361,9 @@ It can then be supplied to `countrySelect`:
 | Property         | Description                                                                                           |
 | ---------------- | ----------------------------------------------------------------------------------------------------- |
 | `placement`      | Where the picker sits: `prefix`, `suffix`, `prefixAddon` or `suffixAddon`. Defaults to `prefixAddon`. |
-| `searchable`     | Enables searching within the country list.                                                            |
+| `showSearch`     | Enables searching within the country list (was `searchable`).                                         |
 | `countryDisplay` | Controls how the selected country is displayed. Defaults to `dialCode`.                               |
-| `listboxProps`   | Configures the select listbox.                                                                        |
+| `listbox`        | Configures the select listbox (was `listboxProps`).                                                   |
 
 `countrySelect` also accepts the other Select props.
 
@@ -392,9 +452,9 @@ export type CountryDisplay =
 <InputTelephone
   defaultCountry="IN"
   countrySelect={{
-    searchable: true,
+    showSearch: true,
     countryDisplay: "flag-dialCode",
-    listboxProps: {
+    listbox: {
       className: "min-w-[18rem]",
     },
   }}
@@ -456,7 +516,7 @@ Use these when additional input-affix content is required.
   defaultCountry="IN"
   countrySelect={{
     placement: "prefix",
-    listboxProps: {
+    listbox: {
       className: "min-w-[18rem]",
     },
   }}
@@ -494,9 +554,9 @@ A common use of `prefixAddon` is the telephone country selector.
 <InputTelephone
   defaultCountry="IN"
   countrySelect={{
-    searchable: true,
+    showSearch: true,
     countryDisplay: "flag-dialCode",
-    listboxProps: {
+    listbox: {
       className: "min-w-[18rem]",
     },
   }}
@@ -522,9 +582,9 @@ A common use of `prefixAddon` is the telephone country selector.
 <InputTelephone
   defaultCountry="US"
   countrySelect={{
-    searchable: true,
+    showSearch: true,
     countryDisplay: "flag-dialCode",
-    listboxProps: {
+    listbox: {
       className: "min-w-[18rem]",
     },
   }}

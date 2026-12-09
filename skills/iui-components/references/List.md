@@ -2,6 +2,31 @@
 
 # List Component
 
+<!-- toc:start -->
+**Contents**
+
+- [Import](#import)
+- [Props](#props)
+  - [ListProps — <List>](#listprops)
+  - [ListItemProps — <ListItem>](#listitemprops)
+  - [ListIconProps — <ListIcon>](#listiconprops)
+- [Usage Examples](#usage-examples)
+  - [1. Basic Unordered List](#1-basic-unordered-list)
+  - [2. Basic Ordered List](#2-basic-ordered-list)
+  - [3. Unstyled List (No Markers)](#3-unstyled-list-no-markers)
+  - [4. Custom Style Types](#4-custom-style-types)
+  - [5. Style Position — Inside vs Outside](#5-style-position--inside-vs-outside)
+  - [6. Nested Lists](#6-nested-lists)
+  - [7. Prefix Slots](#7-prefix-slots)
+  - [8. Custom Text Color](#8-custom-text-color)
+  - [9. Dark Mode](#9-dark-mode)
+  - [10. Component Config via cTag](#10-component-config-via-ctag)
+  - [11. Custom Element via as](#11-custom-element-via-as)
+  - [12. ListIcon Usage](#12-listicon-usage)
+- [Changes in this version](#changes-in-this-version)
+  - [Colour System migration](#colour-system-migration)
+<!-- toc:end -->
+
 A flexible, composable list component for rendering ordered, unordered, and unstyled lists. Supports custom marker styles, prefix slots (icons, avatars, flags, file-types, loaders), dark-mode adaptation, and nested list structures.
 
 ---

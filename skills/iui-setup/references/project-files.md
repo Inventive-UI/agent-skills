@@ -1,5 +1,22 @@
 # Project files
 
+<!-- toc:start -->
+**Contents**
+
+- [Ownership model](#ownership-model)
+- [Files in the app](#files-in-the-app)
+- [The three config files](#the-three-config-files)
+- [.iui/ metadata](#iui-metadata)
+- [Project .npmrc](#project-npmrc)
+- [.gitignore entries the CLI appends](#gitignore-entries-the-cli-appends)
+- [What to commit](#what-to-commit)
+- [Files outside the project](#files-outside-the-project)
+- [Monorepo layouts](#monorepo-layouts)
+  - [Per-app (default, recommended)](#per-app-default-recommended)
+  - [Shared root (--workspace, opt-in)](#shared-root---workspace-opt-in)
+  - [Commands in a monorepo](#commands-in-a-monorepo)
+<!-- toc:end -->
+
 What `iui init` creates, what the CLI keeps managing afterwards, who owns each file, and what goes into git.
 
 ## Ownership model

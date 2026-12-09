@@ -10,6 +10,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
+import { ensureToc } from "./lib/markdown.ts";
 
 const repoRoot = path.resolve(import.meta.dirname, "..");
 const srcRoot = path.resolve(process.argv[2] ?? path.join(repoRoot, "../components/src/components"));
@@ -121,7 +122,7 @@ function main(): void {
     if (mentionsInitConfigSync(text)) stale.push(path.relative(destRoot, dest));
 
     fs.mkdirSync(path.dirname(dest), { recursive: true });
-    fs.writeFileSync(dest, HEADER + text);
+    fs.writeFileSync(dest, ensureToc(HEADER + text));
   }
 
   console.log(`Wrote ${mapping.size} reference files to ${path.relative(repoRoot, destRoot)}`);

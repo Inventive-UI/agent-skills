@@ -2,6 +2,16 @@
 
 # TreeSelect
 
+<!-- toc:start -->
+**Contents**
+
+- [Composition](#composition)
+- [Props](#props)
+- [Keyboard](#keyboard)
+- [Accessibility](#accessibility)
+- [Changes from the old API](#changes-from-the-old-api)
+<!-- toc:end -->
+
 Picks one or several nodes of a tree from a dropdown. The field is a WAI-ARIA combobox whose popup is a `Tree`; typing in the field filters the tree.
 
 ```tsx

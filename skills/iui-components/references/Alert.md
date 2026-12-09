@@ -2,6 +2,31 @@
 
 # Alert Component
 
+<!-- toc:start -->
+**Contents**
+
+- [Import and Usage](#import-and-usage)
+  - [Importing the Component](#importing-the-component)
+  - [Basic Usage](#basic-usage)
+- [Composing with parts](#composing-with-parts)
+- [Props Reference](#props-reference)
+  - [BaseAlertProps (Common Props)](#basealertprops-common-props)
+  - [Component-Specific Props](#component-specific-props)
+- [Detailed Config Objects](#detailed-config-objects)
+  - [AlertActionConfig](#alertactionconfig)
+  - [Slot Prefix Configuration](#slot-prefix-configuration)
+- [Sample Usage Examples](#sample-usage-examples)
+  - [1. Semantic Status Alerts](#1-semantic-status-alerts)
+  - [2. Layouts and Alignment (Inline vs Stacked, Start vs Center)](#2-layouts-and-alignment-inline-vs-stacked-start-vs-center)
+  - [3. Action Buttons and Custom Prefixes](#3-action-buttons-and-custom-prefixes)
+  - [4. Collapsible & Long Text Wrapping](#4-collapsible--long-text-wrapping)
+  - [5. Accent Border Positioning & Appearance Styling](#5-accent-border-positioning--appearance-styling)
+  - [6. Fixed Bottom Notification Banner](#6-fixed-bottom-notification-banner)
+- [Changes in this version](#changes-in-this-version)
+  - [Removed API](#removed-api)
+  - [Colour system](#colour-system)
+<!-- toc:end -->
+
 The `Alert` component is a flexible, accessible, and highly customizable UI component used to display status messages, system notifications, banners, or feedback to the user. It supports semantic colours (such as success, warning, danger, and info), various layout configurations, collapsible text, action buttons, custom prefixes (icons, flags, logos, emojis, or any React element), and custom themes.
 
 The component is divided into two primary layout variants:

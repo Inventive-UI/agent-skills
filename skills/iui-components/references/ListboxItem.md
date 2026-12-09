@@ -2,6 +2,51 @@
 
 # ListboxItem
 
+<!-- toc:start -->
+**Contents**
+
+- [Import](#import)
+- [Props](#props)
+  - [ListboxItem Props (StandaloneListboxItemProps)](#listboxitem-props-standalonelistboxitemprops)
+  - [IndicatorConfig](#indicatorconfig)
+  - [AssetOrNode](#assetornode)
+- [Examples](#examples)
+  - [Basic Item with Selection](#basic-item-with-selection)
+  - [Search Highlight (rich label)](#search-highlight-rich-label)
+  - [With Tick Indicator (Default)](#with-tick-indicator-default)
+  - [With Default Indicator (Multi-Select)](#with-default-indicator-multi-select)
+  - [With Default Indicator (Single-Select)](#with-default-indicator-single-select)
+  - [Indicator at End](#indicator-at-end)
+  - [With Prefix Icon](#with-prefix-icon)
+  - [With Prefix Avatar](#with-prefix-avatar)
+  - [With Suffix Badge](#with-suffix-badge)
+  - [With Infix (Middle Slot)](#with-infix-middle-slot)
+  - [With Description (Below)](#with-description-below)
+  - [With Description (Top)](#with-description-top)
+  - [Loading State](#loading-state)
+  - [Disabled State](#disabled-state)
+  - [Tree Node with Expand Button](#tree-node-with-expand-button)
+  - [Tree Node with Indentation](#tree-node-with-indentation)
+  - [Inline Editing](#inline-editing)
+  - [With "NEW" Badge](#with-new-badge)
+  - [With prefixAddon & suffixAddon](#with-prefixaddon--suffixaddon)
+  - [Custom Select & Hover Styles](#custom-select--hover-styles)
+- [Special Configuration / Notes](#special-configuration--notes)
+  - [Dependencies](#dependencies)
+  - [Context (Drag State)](#context-drag-state)
+  - [framer-motion drag props (drag, dragSnapToOrigin, …)](#framer-motion-drag-props-drag-dragsnaptoorigin)
+  - [Prop naming convention](#prop-naming-convention)
+  - [selectOnRowClick](#selectonrowclick)
+  - [Inline Editing](#inline-editing-1)
+  - [Tree Integration](#tree-integration)
+  - [NEW Badge](#new-badge)
+  - [Accessible naming](#accessible-naming)
+  - [Performance note](#performance-note)
+  - [Styling Variants & Appearances](#styling-variants--appearances)
+- [Changes in this version](#changes-in-this-version)
+  - [Colour system](#colour-system)
+<!-- toc:end -->
+
 A standalone selectable item row component supporting selection indicators (tick, default), slot-based content (prefix, suffix, infix, prefixAddon, suffixAddon), inline editing, helper text, loading/disabled states, and tree-node nesting with indentation and expand buttons. Can be used independently or inside compound components like Listbox / Tree / Menu.
 
 ---

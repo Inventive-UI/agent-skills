@@ -2,6 +2,34 @@
 
 # NativeSelect
 
+<!-- toc:start -->
+**Contents**
+
+- [Overview](#overview)
+- [Import](#import)
+- [Props](#props)
+  - [NativeSelect-specific props](#nativeselect-specific-props)
+  - [NativeSelectOption](#nativeselectoption)
+  - [Commonly used inherited Input props](#commonly-used-inherited-input-props)
+- [System and accessibility props](#system-and-accessibility-props)
+- [Basic Usage](#basic-usage)
+- [Controlled NativeSelect](#controlled-nativeselect)
+- [Multiple Selection](#multiple-selection)
+- [NativeSelect with Disabled Options](#nativeselect-with-disabled-options)
+- [Required NativeSelect](#required-nativeselect)
+- [Disabled NativeSelect](#disabled-nativeselect)
+- [Invalid NativeSelect](#invalid-nativeselect)
+- [NativeSelect with Helper Text](#nativeselect-with-helper-text)
+- [NativeSelect with Infotip](#nativeselect-with-infotip)
+- [Loading State](#loading-state)
+- [Full Width NativeSelect](#full-width-nativeselect)
+- [Using Custom Option Children](#using-custom-option-children)
+- [JSON Configuration Example](#json-configuration-example)
+- [Dependencies](#dependencies)
+- [Accessibility](#accessibility)
+- [Notes](#notes)
+<!-- toc:end -->
+
 ## Overview
 
 The `NativeSelect` component provides a native HTML `<select>` dropdown built on top of the Input system. It supports single and multiple selection, controlled values, disabled options, placeholder options, validation states, loading states, helper text, status messaging, and Input-system styling.
