@@ -76,20 +76,31 @@ skills/
   <name>/references/*.md            # detail loaded only when needed
 AGENTS.md                           # fallback for agents without skill support
 scripts/
-  sync-component-docs.mjs           # regenerates skills/iui-components/references
-  build-agents-md.mjs               # regenerates the guide index in AGENTS.md
+  sync-component-docs.ts            # regenerates skills/iui-components/references
+  build-agents-md.ts                # regenerates the guide index in AGENTS.md
+package.json, tsconfig.json         # maintainer tooling only — not needed to use the skills
 ```
 
 One `skills/` folder serves every agent; the Claude Code plugin reads it from the repo root.
 
 ## Maintaining
 
+The maintenance scripts are TypeScript, run directly by Node's built-in type stripping — no build step. Requires **Node 22.18+**.
+
+```bash
+npm install          # typescript + @types/node, for type-checking only
+npm run build        # sync component references, then rebuild the AGENTS.md index
+npm run typecheck    # strict type-check of scripts/
+npm run validate     # typecheck + claude plugin validate
+```
+
 ### Component references
 
 `skills/iui-components/references/` is generated from each component's `component-usage.md` in the components repo. After component docs change:
 
 ```bash
-node scripts/sync-component-docs.mjs ../components/src/components
+npm run sync:components                                  # expects ../components next to this repo
+npm run sync:components -- /path/to/components/src/components
 ```
 
 Don't edit files in `references/` by hand — fix the source doc, then re-run the script.
@@ -99,10 +110,10 @@ Don't edit files in `references/` by hand — fix the source doc, then re-run th
 The guide index between the `skills-index` markers is generated from the skills' frontmatter:
 
 ```bash
-node scripts/build-agents-md.mjs
+npm run build:agents
 ```
 
-The **Must follow** rules above it are hand-written: when a skill's core rule changes, update them too.
+It also fails if a skill's frontmatter `name` doesn't match its folder or the `description` is missing. The **Must follow** rules above the index are hand-written: when a skill's core rule changes, update them too.
 
 ### Writing skills
 
@@ -113,8 +124,8 @@ The **Must follow** rules above it are hand-written: when a skill's core rule ch
 
 ### Releasing
 
-1. Run both scripts above.
-2. Bump `version` in `.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json`.
-3. Validate: `claude plugin validate .`
+1. `npm run build`, and review the diff in `skills/iui-components/references/` — component API changes (renamed props) may need matching edits in `skills/iui-components/SKILL.md`.
+2. Bump `version` in `package.json`, `.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json`.
+3. `npm run validate`
 4. Test locally: `npx skills add ./ -a <agent>` or `/plugin marketplace add ./` in Claude Code.
 5. Push to `main`. `skills` CLI users update by re-running `npx skills add Inventive-UI/agent-skills`; Claude Code plugin users with `/plugin marketplace update inventive-ui`.

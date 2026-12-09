@@ -1,0 +1,21 @@
+{
+  "name": "@inventive-ui/agent-skills",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Agent Skills for building apps with the Inventive UI design system",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "sync:components": "node scripts/sync-component-docs.ts",
+    "build:agents": "node scripts/build-agents-md.ts",
+    "build": "npm run sync:components && npm run build:agents",
+    "typecheck": "tsc",
+    "validate": "npm run typecheck && claude plugin validate ."
+  },
+  "devDependencies": {
+    "@types/node": "^22.18.0",
+    "typescript": "^5.9.0"
+  }
+}

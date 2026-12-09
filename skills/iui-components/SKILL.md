@@ -153,7 +153,7 @@ The matching asset package must be installed (`iui install assets icons-lucide f
 Form and selection components work both ways: `value` + `onChange` (controlled) or `defaultValue` (uncontrolled). Check each reference for the exact `onChange` signature — many pass the value, not a DOM event.
 
 ### Data-driven components
-`Menu`, `Listbox`, `Select`, `Tree`, `Transfer`, `Cascader`, `Tabs` and others accept an `options`/data array of plain JSON (see each reference's *Sample JSON configuration*). Prefer that for lists coming from an API.
+`Menu`, `Listbox`, `Select`, `Tree`, `Transfer`, `Cascader`, `Tabs` and others accept a data array of plain JSON — the prop name varies (`options` for most, `items` for `Tree`), so check each reference's *Props reference* and *Sample JSON configuration*. Prefer that for lists coming from an API.
 
 ### Accessibility — required
 - `IconButton` and any icon-only control **must** have `aria-label` (or `aria-labelledby`).
