@@ -36,11 +36,11 @@ import { Link } from "@inventive-ui/components/Link"; // for link actions
 ```tsx
 <Emptystate
   cTag="no-results"
-  title={{ content: "No results found", tag: "h2" }}
+  title="No results found"
   description="We couldn't find anything matching your search. Try adjusting your filters."
   color="brand"
   column="single"
-  illustrationPosition="AboveText"
+  illustrationPosition="aboveText"
   align="center"
   illustration={{ type: "illustration", name: "@placeholder" }}
   primaryAction={{
@@ -75,13 +75,13 @@ import { Link } from "@inventive-ui/components/Link"; // for link actions
 
 ### Content
 
-| Prop                                                   | Type                                                                                                                   | Required | Default | Description                                                                                                                                                                                                                          |
-| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- | -------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `title`                                                | `string \| { content?: string; children?: React.ReactNode; tag?: "h1"–"h6"; color?: PaletteName; className?: string }` | No\*     | —       | Heading text. The object form forwards any extra keys (e.g. `as`, `size`, `weight`) to the underlying `Text`; `children` is an alias for `content`. See [shapes](#title-and-description-shapes).                                     |
-| `description`                                          | `React.ReactNode \| Record<string, unknown>`                                                                           | No\*     | —       | Body copy under the title. Accepts a plain string, arbitrary JSX (e.g. with an inline `Link`), or a plain object of `Text` props (e.g. `{ children: "…", size: "base" }`).                                                           |
-| `children`                                             | `React.ReactNode`                                                                                                      | No       | —       | Extra custom content rendered after the actions row.                                                                                                                                                                                 |
-| `illustration`                                         | `AssetOrNode`                                                                                                          | No       | —       | The illustration/graphic: an asset alias (`"@name"`), an asset descriptor (e.g. `{ type: "illustration", name }`), or your own element. Descriptors paint in `currentColor` (the `color` palette) unless they set their own `color`. |
-| `primaryAction` / `secondaryAction` / `tertiaryAction` | `ButtonProps \| React.ReactNode`                                                                                       | No       | —       | Up to three actions, rendered left-to-right (or stacked, per your layout): a Button config (defaults `size="base"` and the Emptystate `color`), or your own element such as `<Link>`.                                                |
+| Prop                                                   | Type                             | Required | Default | Description                                                                                                                                                                                                                          |
+| ------------------------------------------------------ | -------------------------------- | -------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `title`                                                | `string \| React.ReactNode`      | No\*     | —       | Heading, rendered as an `<h2>` (bold, size xl). A string or JSX; change its level or styling through `componentConfig.Text["empty-state-heading"]`. See [shapes](#title-and-description-shapes).                                     |
+| `description`                                          | `string \| React.ReactNode`      | No\*     | —       | Body copy under the title: a plain string or JSX (e.g. with an inline `Link`). Styled through `componentConfig.Text["empty-state-description"]`.                                                                                     |
+| `children`                                             | `React.ReactNode`                | No       | —       | Extra custom content rendered after the actions row.                                                                                                                                                                                 |
+| `illustration`                                         | `AssetOrNode`                    | No       | —       | The illustration/graphic: an asset alias (`"@name"`), an asset descriptor (e.g. `{ type: "illustration", name }`), or your own element. Descriptors paint in `currentColor` (the `color` palette) unless they set their own `color`. |
+| `primaryAction` / `secondaryAction` / `tertiaryAction` | `ButtonProps \| React.ReactNode` | No       | —       | Up to three actions, rendered left-to-right (or stacked, per your layout): a Button config (defaults `size="base"` and the Emptystate `color`), or your own element such as `<Link>`.                                                |
 
 \* **At least one of `title` or `description` is required by accessibility policy** — see [gotchas](#special-configuration--gotchas).
 
@@ -90,7 +90,7 @@ import { Link } from "@inventive-ui/components/Link"; // for link actions
 | Prop                   | Type                                               | Required | Default       | Description                                                                                                                                                                                                                               |
 | ---------------------- | -------------------------------------------------- | -------- | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `column`               | `"single" \| "double"`                             | No       | `"single"`    | `single`: illustration and text stack in one column, positioned per `illustrationPosition`. `double`: illustration sits beside the text block — see [note](#layout-combinations) about `illustrationPosition` being ignored in this mode. |
-| `illustrationPosition` | `"AboveText" \| "BetweenText" \| "BelowText"`      | No       | `"AboveText"` | Where the illustration sits relative to the title/description. **Only applies when `column="single"`.**                                                                                                                                   |
+| `illustrationPosition` | `"aboveText" \| "betweenText" \| "belowText"`      | No       | `"aboveText"` | Where the illustration sits relative to the title/description. **Only applies when `column="single"`.**                                                                                                                                   |
 | `align`                | `"center" \| "start" \| "end"`                     | No       | `"center"`    | Text alignment.                                                                                                                                                                                                                           |
 | `fullWidth`            | `boolean`                                          | No       | `false`       | `false`: fixed max-width container (`30rem`). `true`: fills its parent's width.                                                                                                                                                           |
 | `as`                   | `EmptystateAs` (`"div" \| "section" \| "article"`) | No       | `"div"`       | Root element. Any other tag falls back to `div` with a development warning (the title is a heading, so phrasing or interactive roots are out).                                                                                            |
@@ -124,8 +124,8 @@ import { Link } from "@inventive-ui/components/Link"; // for link actions
 // title: plain string — rendered as an <h2>, bold, size xl
 <Emptystate cTag="x" title="Nothing here yet" />
 
-// title: object — control the heading tag, color, and className
-<Emptystate cTag="x" title={{ content: "Nothing here yet", tag: "h1", color: "danger" }} />
+// title: JSX — rendered inside the <h2>
+<Emptystate cTag="x" title={<>Nothing in <em>Drafts</em></>} />
 
 // description: plain string
 <Emptystate cTag="x" title="..." description="Try creating your first item." />
@@ -168,9 +168,9 @@ The action row (when any action is present) is a `role="group"` container with b
 flowchart TD
     A["column?"] -->|single| B["illustrationPosition applies"]
     A -->|double| C["illustration always beside text — illustrationPosition ignored"]
-    B --> D["AboveText"]
-    B --> E["BetweenText — between title and description"]
-    B --> F["BelowText — after description, before actions"]
+    B --> D["aboveText"]
+    B --> E["betweenText — between title and description"]
+    B --> F["belowText — after description, before actions"]
 ```
 
 ## Sample JSON configuration
@@ -180,11 +180,11 @@ Every prop here is a plain JSON-serializable value (actions as Button props, the
 ```json
 {
   "cTag": "no-results",
-  "title": { "content": "No results found", "tag": "h2" },
+  "title": "No results found",
   "description": "We couldn't find anything matching your search.",
   "color": "brand",
   "column": "single",
-  "illustrationPosition": "AboveText",
+  "illustrationPosition": "aboveText",
   "illustration": { "type": "illustration", "name": "@placeholder" },
   "primaryAction": {
     "label": "Clear search",
@@ -213,9 +213,9 @@ import config from "@inventive-ui/components";
 <Emptystate cTag="x" title="Double column" column="double" illustration={{ type: "illustration", name: "@placeholder" }} />
 
 // Illustration position (single column only)
-<Emptystate cTag="x" title="Above" illustrationPosition="AboveText" illustration={{ type: "illustration", name: "@placeholder" }} />
-<Emptystate cTag="x" title="Between" description="..." illustrationPosition="BetweenText" illustration={{ type: "illustration", name: "@placeholder" }} />
-<Emptystate cTag="x" title="Below" description="..." illustrationPosition="BelowText" illustration={{ type: "illustration", name: "@placeholder" }} />
+<Emptystate cTag="x" title="Above" illustrationPosition="aboveText" illustration={{ type: "illustration", name: "@placeholder" }} />
+<Emptystate cTag="x" title="Between" description="..." illustrationPosition="betweenText" illustration={{ type: "illustration", name: "@placeholder" }} />
+<Emptystate cTag="x" title="Below" description="..." illustrationPosition="belowText" illustration={{ type: "illustration", name: "@placeholder" }} />
 
 // Alignment
 <Emptystate cTag="x" title="Centered" align="center" />
@@ -273,6 +273,14 @@ import config from "@inventive-ui/components";
 | `adaptive` prop (default `true`), also forwarded to action Buttons                 | Removed. Dark classes are always emitted.                                                      |
 | Illustration `text-palette-500` (3.0:1 on white, on the line)                      | `text-palette-600 dark:text-palette-400`, the shared 3:1 graphic shades                        |
 | Title `text-gray-10`, description `text-gray-30`, dark halves only with `adaptive` | `text-gray-10 dark:text-gray-80` and `text-gray-30 dark:text-gray-60` always (the old default) |
+
+### Prop changes
+
+| Before                                                             | After                                                                                                                                                                                                                         |
+| ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `illustrationPosition="AboveText" \| "BetweenText" \| "BelowText"` | `"aboveText" \| "betweenText" \| "belowText"`. The old values still work, with a development warning.                                                                                                                         |
+| `title={{ content, tag, color, className, … }}`                    | `title` takes a string or JSX only. An object still shows its `content`/`children` text, with a development warning; its other keys are ignored. Set the level/styling through `componentConfig.Text["empty-state-heading"]`. |
+| `description={{ children, size, … }}`                              | `description` takes a string or JSX only (same fallback). Style it through `componentConfig.Text["empty-state-description"]`.                                                                                                 |
 
 ## Related docs
 

@@ -15,7 +15,7 @@ import { fileURLToPath } from "node:url";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const srcRoot = path.resolve(process.argv[2] ?? path.join(repoRoot, "../components/src/components"));
-const destRoot = path.join(repoRoot, "plugins/inventive-ui/skills/iui-components/references");
+const destRoot = path.join(repoRoot, "skills/iui-components/references");
 
 if (!fs.existsSync(srcRoot)) {
   console.error(`Components source not found: ${srcRoot}`);

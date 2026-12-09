@@ -1,42 +1,90 @@
-# Inventive UI — Claude Code plugin
+# Inventive UI — Agent Skills
 
-Skills that teach Claude Code how to build apps with the [Inventive UI](https://inventiveui.com) design system.
+Skills that teach AI coding agents how to build apps with the [Inventive UI](https://inventiveui.com) design system: which component to use and its exact props, project setup, deploys, configuration and styling.
 
-## Install
-
-In Claude Code:
-
-```
-/plugin marketplace add Inventive-UI/claude-plugins
-/plugin install inventive-ui@inventive-ui
-```
-
-Update later with `/plugin marketplace update inventive-ui`.
+The skills follow the open [Agent Skills](https://agentskills.io) format (`skills/<name>/SKILL.md`), so they work in **Claude Code, Cursor, OpenAI Codex, GitHub Copilot, OpenCode** and any other agent that supports Agent Skills. Agents without skill support can use [`AGENTS.md`](AGENTS.md) instead.
 
 ## Skills
 
-| Skill | Claude uses it when you… |
+| Skill | The agent uses it when you… |
 |---|---|
-| `iui-components` | build UI — picks the right component and reads its full props reference (55 components, 11 input types) |
-| `iui-setup` | add Inventive UI to a project, join a team repo, wire Vite/Webpack/Next, run `iui` commands |
-| `iui-deploy` | deploy to Vercel/Netlify/GitHub Actions/Docker, or hit `401 Unauthorized` from the registry |
-| `iui-config` | change theme colors, dark mode, icons, or default component props |
-| `iui-styling` | write `className` code, or a utility class has no effect |
+| [`iui-components`](skills/iui-components/SKILL.md) | build UI — picks the right component and reads its full props reference (55 components, 11 input types) |
+| [`iui-setup`](skills/iui-setup/SKILL.md) | add Inventive UI to a project, join a team repo, wire Vite/Webpack/Next.js, run `iui` commands |
+| [`iui-deploy`](skills/iui-deploy/SKILL.md) | deploy to Vercel/Netlify/GitHub Actions/Docker, or hit `401 Unauthorized` from the registry |
+| [`iui-config`](skills/iui-config/SKILL.md) | change theme colors, dark mode, icons, or component presets |
+| [`iui-styling`](skills/iui-styling/SKILL.md) | write `className` code, or a utility class has no effect |
 
-Skills load automatically when relevant — no commands to remember.
+Skills load automatically when the task matches — there are no commands to remember. Only each skill's short description is always in context; the body and reference files are read when needed.
+
+## Install
+
+### Any agent — `skills` CLI (recommended)
+
+```bash
+npx skills add Inventive-UI/agent-skills
+```
+
+It asks which agents to install into. Useful flags:
+
+```bash
+npx skills add Inventive-UI/agent-skills -a cursor          # one agent (claude-code, codex, cursor, …)
+npx skills add Inventive-UI/agent-skills -g                 # for your user, all projects
+npx skills add Inventive-UI/agent-skills --skill iui-deploy # one skill only
+npx skills add Inventive-UI/agent-skills -y                 # non-interactive (CI, scripts)
+```
+
+Without `-g`, skills are installed into the project (e.g. `.claude/skills/`, `.cursor/skills/`, `.codex/skills/`) — commit them so the whole team gets them.
+
+### GitHub CLI
+
+```bash
+gh skill install Inventive-UI/agent-skills --agent cursor
+```
+
+### Claude Code plugin (auto-updates)
+
+```
+/plugin marketplace add Inventive-UI/agent-skills
+/plugin install inventive-ui@inventive-ui
+```
+
+Update with `/plugin marketplace update inventive-ui`.
+
+### Manual
+
+Copy the folders in [`skills/`](skills/) into your agent's skills directory, keeping each folder whole (the `references/` next to a `SKILL.md` are part of the skill):
+
+| Agent | Project folder |
+|---|---|
+| Claude Code | `.claude/skills/` |
+| Cursor | `.cursor/skills/` |
+| OpenAI Codex | `.codex/skills/` |
+| Others | see the agent's Agent Skills docs |
+
+### Agents without Agent Skills support
+
+Copy [`AGENTS.md`](AGENTS.md) into your project root (or append it to an existing one). It holds the must-follow rules and links to each full guide. For tools that read their own instruction file, paste the same content into it — e.g. `.github/copilot-instructions.md` or a Cursor rule.
 
 ## Repo layout
 
 ```
-.claude-plugin/marketplace.json     # marketplace catalog
-plugins/inventive-ui/
-  .claude-plugin/plugin.json        # plugin manifest (bump "version" on release)
-  skills/<name>/SKILL.md            # one folder per skill
-  skills/<name>/references/*.md     # detail loaded only when needed
-scripts/sync-component-docs.mjs     # regenerates iui-components/references
+.claude-plugin/
+  marketplace.json                  # Claude Code marketplace catalog
+  plugin.json                       # Claude Code plugin manifest (repo root is the plugin)
+skills/
+  <name>/SKILL.md                   # one folder per skill (Agent Skills format)
+  <name>/references/*.md            # detail loaded only when needed
+AGENTS.md                           # fallback for agents without skill support
+scripts/
+  sync-component-docs.mjs           # regenerates skills/iui-components/references
+  build-agents-md.mjs               # regenerates the guide index in AGENTS.md
 ```
 
-## Keeping component docs in sync
+One `skills/` folder serves every agent; the Claude Code plugin reads it from the repo root.
+
+## Maintaining
+
+### Component references
 
 `skills/iui-components/references/` is generated from each component's `component-usage.md` in the components repo. After component docs change:
 
@@ -44,12 +92,29 @@ scripts/sync-component-docs.mjs     # regenerates iui-components/references
 node scripts/sync-component-docs.mjs ../components/src/components
 ```
 
-Commit the regenerated files with a plugin version bump. Don't edit files in `references/` by hand — fix the source doc instead.
+Don't edit files in `references/` by hand — fix the source doc, then re-run the script.
 
-## Contributing
+### AGENTS.md
 
-- Keep each `SKILL.md` focused and under ~500 lines; move long reference material into files next to it and link them.
-- The `description` field decides when a skill triggers — name concrete situations and error messages.
-- Bump `version` in both `plugin.json` and `marketplace.json` when releasing.
-- Validate before pushing: `claude plugin validate .`
-- Test locally: `/plugin marketplace add ./path/to/this/repo`, then `/plugin install inventive-ui@inventive-ui`.
+The guide index between the `skills-index` markers is generated from the skills' frontmatter:
+
+```bash
+node scripts/build-agents-md.mjs
+```
+
+The **Must follow** rules above it are hand-written: when a skill's core rule changes, update them too.
+
+### Writing skills
+
+- Keep skills agent-neutral: no tool names, slash commands or features specific to one agent.
+- `name` must match the folder name; the `description` decides when the skill loads — name concrete tasks, file names and error messages.
+- Keep each `SKILL.md` under ~500 lines; move detail into `references/` and link it with a relative path.
+- Prefer facts from the code over existing docs when they disagree, and never document an option you could not confirm.
+
+### Releasing
+
+1. Run both scripts above.
+2. Bump `version` in `.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json`.
+3. Validate: `claude plugin validate .`
+4. Test locally: `npx skills add ./ -a <agent>` or `/plugin marketplace add ./` in Claude Code.
+5. Push to `main`. `skills` CLI users update by re-running `npx skills add Inventive-UI/agent-skills`; Claude Code plugin users with `/plugin marketplace update inventive-ui`.

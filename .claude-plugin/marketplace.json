@@ -9,7 +9,7 @@
   "plugins": [
     {
       "name": "inventive-ui",
-      "source": "./plugins/inventive-ui",
+      "source": "./",
       "description": "Skills for building apps with Inventive UI: all 55 components with full prop references, project setup, CI/hosting deploys, config files, and compile-first styling.",
       "version": "0.2.0"
     }

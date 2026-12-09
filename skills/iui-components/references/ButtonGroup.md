@@ -68,9 +68,10 @@ import {
 | `size`        | `ButtonSize`                 | No       | —              | Default `size` for every button in the group; a button's own prop wins. Same for `variant`, `appearance`, `color`. |
 | `variant`     | `ButtonVariant`              | No       | —              | Group default.                                                                                                     |
 | `appearance`  | `ButtonAppearance`           | No       | —              | Group default.                                                                                                     |
-| `color`       | `SemanticButtonColor`        | No       | —              | Group default.                                                                                                     |
-| `disabled`    | `boolean`                    | No       | —              | Disables every button; a button's own `disabled` wins.                                                             |
+| `color`       | `PaletteName`                | No       | —              | Group default: any palette the theme defines, a semantic colour or a project's own.                                |
+| `disabled`    | `boolean`                    | No       | `false`        | Disables every button (a button's own `disabled` wins) and sets `aria-disabled="true"` on the group.               |
 | `fullWidth`   | `boolean`                    | No       | `false`        | Stretches the group to its container. Give a segment `className="flex-1"` to take the remaining space.             |
+| `id`          | `string`                     | No       | generated      | The root's id. Generated with `useId` when omitted.                                                                |
 | `aria-label`  | `string`                     | No       | —              | The group is `role="group"`; name it when the buttons need context.                                                |
 | `cTag`        | `string`                     | No       | —              | Looks up `componentConfig.ButtonGroup[cTag]`.                                                                      |
 

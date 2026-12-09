@@ -9,28 +9,20 @@ A flexible, composable list component for rendering ordered, unordered, and unst
 ## Import
 
 ```tsx
-import {
-  List,
-  OrderedList,
-  UnorderedList,
-  ListItem,
-  ListIcon,
-} from "@inventive-ui/components";
+import { List, ListItem, ListIcon } from "@inventive-ui/components";
 ```
 
-| Export          | Description                                            |
-| --------------- | ------------------------------------------------------ |
-| `List`          | Base list component — renders as `<ul>` by default     |
-| `OrderedList`   | Pre-configured `<ol>` with `styleType="decimal"`       |
-| `UnorderedList` | Pre-configured `<ul>` with `styleType="disc"`          |
-| `ListItem`      | Individual list item (`<li>`)                          |
-| `ListIcon`      | Decorative SVG icon rendered inline within a list item |
+| Export     | Description                                            |
+| ---------- | ------------------------------------------------------ |
+| `List`     | Base list component — renders as `<ul>` by default     |
+| `ListItem` | Individual list item (`<li>`)                          |
+| `ListIcon` | Decorative SVG icon rendered inline within a list item |
 
 ---
 
 ## Props
 
-### `ListProps` — `<List>`, `<OrderedList>`, `<UnorderedList>`
+### `ListProps` — `<List>`
 
 > Extends `React.HTMLAttributes<HTMLUListElement | HTMLOListElement>` (omitting `color` and `prefix`).
 
@@ -41,12 +33,20 @@ import {
 | `stylePosition` | `"inside" \| "outside"`                                                                                                     | No       | `"outside"` | CSS `list-style-position` — controls marker placement.                                                                                                       |
 | `prefix`        | `AssetOrNode`                                                                                                               | No       | —           | Asset (or element) passed to all child `ListItem`s as the default prefix. Also suppresses the list's `styleType` marker.                                     |
 | `color`         | `string`                                                                                                                    | No       | —           | Text color applied to all child list items via context. See [Custom Text Color](#8-custom-text-color).                                                       |
-| `cTag`          | `string`                                                                                                                    | No       | —           | Lookup key for component-level config overrides via `IUIContext` (`componentConfig.List[cTag]`; `OrderedList`/`UnorderedList` use the same `List` key).      |
+| `cTag`          | `string`                                                                                                                    | No       | —           | Lookup key for component-level config overrides via `IUIContext` (`componentConfig.List[cTag]`).                                                             |
+| `id`            | `string`                                                                                                                    | No       | generated   | The list element's id. Generated with `useId` when omitted.                                                                                                  |
 | `className`     | `string`                                                                                                                    | No       | —           | Additional CSS class names.                                                                                                                                  |
 | `style`         | `React.CSSProperties`                                                                                                       | No       | —           | Inline styles.                                                                                                                                               |
 | `children`      | `React.ReactNode`                                                                                                           | No       | —           | `ListItem` elements (and/or nested lists).                                                                                                                   |
 
-> **Note:** `OrderedList` and `UnorderedList` accept the same props as `List` except `as` is omitted — `OrderedList` always renders `<ol>` and `UnorderedList` always renders `<ul>`, even if a JS caller passes `as`.
+> **`OrderedList` and `UnorderedList` were removed.** Use `List` with `as`:
+>
+> | Before            | After                                |
+> | ----------------- | ------------------------------------ |
+> | `<OrderedList>`   | `<List as="ol" styleType="decimal">` |
+> | `<UnorderedList>` | `<List as="ul" styleType="disc">`    |
+>
+> `styleType` is spelled out because `List` defaults to `"none"`; the removed wrappers set it for you.
 
 ---
 
@@ -80,11 +80,11 @@ import {
 ### 1. Basic Unordered List
 
 ```tsx
-<UnorderedList>
+<List as="ul" styleType="disc">
   <ListItem>Lorem ipsum dolor sit amet</ListItem>
   <ListItem>Consectetur adipiscing elit</ListItem>
   <ListItem>Integer molestie lorem at massa</ListItem>
-</UnorderedList>
+</List>
 ```
 
 ---
@@ -92,11 +92,11 @@ import {
 ### 2. Basic Ordered List
 
 ```tsx
-<OrderedList>
+<List as="ol" styleType="decimal">
   <ListItem>First item</ListItem>
   <ListItem>Second item</ListItem>
   <ListItem>Third item</ListItem>
-</OrderedList>
+</List>
 ```
 
 ---
@@ -118,41 +118,41 @@ import {
 #### Circle Markers
 
 ```tsx
-<UnorderedList styleType="circle">
+<List as="ul" styleType="circle">
   <ListItem>Item one</ListItem>
   <ListItem>Item two</ListItem>
   <ListItem>Item three</ListItem>
-</UnorderedList>
+</List>
 ```
 
 #### Square Markers
 
 ```tsx
-<UnorderedList styleType="square">
+<List as="ul" styleType="square">
   <ListItem>Item one</ListItem>
   <ListItem>Item two</ListItem>
   <ListItem>Item three</ListItem>
-</UnorderedList>
+</List>
 ```
 
 #### Lower Alpha
 
 ```tsx
-<OrderedList styleType="lower-alpha">
+<List as="ol" styleType="lower-alpha">
   <ListItem>First item</ListItem>
   <ListItem>Second item</ListItem>
   <ListItem>Third item</ListItem>
-</OrderedList>
+</List>
 ```
 
 #### Upper Roman
 
 ```tsx
-<OrderedList styleType="upper-roman">
+<List as="ol" styleType="upper-roman">
   <ListItem>First item</ListItem>
   <ListItem>Second item</ListItem>
   <ListItem>Third item</ListItem>
-</OrderedList>
+</List>
 ```
 
 ---
@@ -163,18 +163,18 @@ import {
 {
   /* Markers positioned inside the content flow */
 }
-<UnorderedList styleType="disc" stylePosition="inside">
+<List as="ul" styleType="disc" stylePosition="inside">
   <ListItem>Inside-positioned marker</ListItem>
   <ListItem>Text wraps around the marker</ListItem>
-</UnorderedList>;
+</List>;
 
 {
   /* Markers positioned outside (default) */
 }
-<UnorderedList styleType="disc" stylePosition="outside">
+<List as="ul" styleType="disc" stylePosition="outside">
   <ListItem>Outside-positioned marker</ListItem>
   <ListItem>Text stays indented from the marker</ListItem>
-</UnorderedList>;
+</List>;
 ```
 
 ---
@@ -182,23 +182,23 @@ import {
 ### 6. Nested Lists
 
 ```tsx
-<UnorderedList styleType="disc">
+<List as="ul" styleType="disc">
   <ListItem>
     Fruits
-    <UnorderedList styleType="circle" className="mt-2 ms-4">
+    <List as="ul" styleType="circle" className="mt-2 ms-4">
       <ListItem>Apple</ListItem>
       <ListItem>Banana</ListItem>
       <ListItem>Orange</ListItem>
-    </UnorderedList>
+    </List>
   </ListItem>
   <ListItem>
     Vegetables
-    <OrderedList styleType="decimal" className="mt-2 ms-4">
+    <List as="ol" styleType="decimal" className="mt-2 ms-4">
       <ListItem>Carrot</ListItem>
       <ListItem>Broccoli</ListItem>
-    </OrderedList>
+    </List>
   </ListItem>
-</UnorderedList>
+</List>
 ```
 
 ---
@@ -311,19 +311,19 @@ import { Avatar } from "@inventive-ui/components";
 ### 8. Custom Text Color
 
 ```tsx
-<UnorderedList color="danger">
+<List as="ul" styleType="disc" color="danger">
   <ListItem>Danger-colored text item</ListItem>
   <ListItem>Another danger-colored item</ListItem>
-</UnorderedList>;
+</List>;
 
 {
   /* Override color on a specific item */
 }
-<UnorderedList color="neutral">
+<List as="ul" styleType="disc" color="neutral">
   <ListItem>Neutral item</ListItem>
   <ListItem color="info">Info override item</ListItem>
   <ListItem>Neutral item</ListItem>
-</UnorderedList>;
+</List>;
 ```
 
 `color` takes any palette configured in `theme.config.ts`, your own accents included. A palette paints its `-700` shade, and `-300` in dark mode (4.5:1 on a page for every palette). The item gets `text-palette-700 dark:text-palette-300` plus a `palette-<color>` scope that points it at the real palette. `white` and `black` use fixed classes and invert in dark mode; `transparent`, `current` and `inherit` pass straight through. A name the theme doesn't define sets no colour, so the text inherits its parent's. `gray` does the same: it's a lightness scale (`gray-2` … `gray-98`) with no `-700`. Use `neutral` for grey text.
