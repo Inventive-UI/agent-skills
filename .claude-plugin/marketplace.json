@@ -1,0 +1,17 @@
+{
+  "name": "inventive-ui",
+  "owner": {
+    "name": "Inventive UI"
+  },
+  "metadata": {
+    "description": "Claude Code plugins for the Inventive UI design system"
+  },
+  "plugins": [
+    {
+      "name": "inventive-ui",
+      "source": "./plugins/inventive-ui",
+      "description": "Skills for building apps with Inventive UI: all 55 components with full prop references, project setup, CI/hosting deploys, config files, and compile-first styling.",
+      "version": "0.2.0"
+    }
+  ]
+}
