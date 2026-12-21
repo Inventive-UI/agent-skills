@@ -138,7 +138,7 @@ Use **named imports**. `import * as UI from "@inventive-ui/components"` makes th
 | Add / remove asset packages | `iui install assets <ids>` / `iui assets remove <id>` |
 | Who am I / license window | `iui whoami`, `iui license` |
 
-Asset package ids: `icons-lucide`, `icons-material`, `icons-phosphor`, `material-symbols`, `illustrations`, `logos`, `color-logos`, `flags`, `emoji`, `loaders`, `file-types`.
+Asset package ids: `icons-lucide`, `icons-material`, `icons-phosphor`, `material-symbols`, `logos`, `color-logos`, `flags`, `emoji`, `loaders`, `file-types`.
 
 ## Reference files
 

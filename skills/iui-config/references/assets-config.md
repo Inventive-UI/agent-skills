@@ -21,7 +21,7 @@
 - [Removed and invalid keys](#removed-and-invalid-keys)
 <!-- toc:end -->
 
-`assets.config.json` owns **asset libraries and `@alias` maps**: icons, loaders, illustrations, flags, file-type icons, emoji, logos and color logos. Its type is `IUIAssetsConfig` from `@inventive-ui/framework/config`. It is plain JSON: never import it into `theme.config.ts`. The CLI merges it with the theme config at bootstrap.
+`assets.config.json` owns **asset libraries and `@alias` maps**: icons, loaders, flags, file-type icons, emoji, logos and color logos. Its type is `IUIAssetsConfig` from `@inventive-ui/framework/config`. It is plain JSON: never import it into `theme.config.ts`. The CLI merges it with the theme config at bootstrap.
 
 ## Full example
 
@@ -49,16 +49,10 @@
     "globalLoaders": { "default": "ring", "spinner": "line-spinner" },
     "fallback": "ring"
   },
-  "illustration": {
-    "library": "storyset",
-    "style": "Amico",
-    "globalIllustrations": { "empty": "amico-empty-hidden" },
-    "fallback": "amico-empty-hidden"
-  },
-  "flag": { "library": "flagpack", "globalFlags": { "us": "US" }, "fallback": "US" },
+  "flag": { "library": "flag-icons", "globalFlags": { "us": "US" }, "fallback": "US" },
   "fileType": { "library": "vscode", "globalFileTypes": { "document": "pdf" }, "fallback": "pdf" },
   "emoji": {
-    "family": "apple",
+    "family": "native",
     "skinTone": "mediumLight",
     "globalEmojis": { "envelope": "envelope" },
     "fallback": "waving_hand"
@@ -75,9 +69,8 @@
 | `preload` | `"none" \| "configured" \| "scanned"` | Default preload tier for all asset kinds |
 | `icon` | object | Icon library, options, `globalIcons` aliases |
 | `loader` | object | Loader library (LDRS) defaults and `globalLoaders` |
-| `illustration` | object | Storyset illustrations |
-| `flag` | object | Flagpack flags |
-| `fileType` | object | VS Code file-type icons |
+| `flag` | object | Country flags (flag-icons artwork) |
+| `fileType` | object | File-type icons (vscode-icons artwork) |
 | `emoji` | object | Emoji family, skin tone, `globalEmojis` |
 | `logo` | object | Monochrome brand logos, `globalLogos` |
 | `colorLogo` | object | Full-color brand logos, `globalColorLogos` |
@@ -115,8 +108,7 @@ Install and remove packages with the CLI so `assets.config.json` stays in sync. 
 | `icon` | `"lucide"` | `icons-lucide` | `@inventive-ui/icons-lucide` |
 | `icon` | `"phosphor"` | `icons-phosphor` | `@inventive-ui/icons-phosphor` |
 | `loader` | `"ldrs"` (only value) | `loaders` | `@inventive-ui/loaders` |
-| `illustration` | `"storyset"` (only value) | `illustrations` | `@inventive-ui/illustrations` |
-| `flag` | `"flagpack"` (only value) | `flags` | `@inventive-ui/flags` |
+| `flag` | `"flag-icons"` (only value; `"flagpack"` is its former name, still accepted) | `flags` | `@inventive-ui/flags` |
 | `fileType` | `"vscode"` (only value) | `file-types` | `@inventive-ui/file-types` |
 | `emoji` | no `library` key | `emoji` | `@inventive-ui/emoji` |
 | `logo` | no `library` key | `logos` | `@inventive-ui/logos` |
@@ -170,7 +162,7 @@ When `icon` is omitted entirely the framework uses `{ style: "outlined", filled:
 5. `@placeholder` renders `icon.placeholder`.
 6. A name without `@` is a literal glyph in the slot's `library` (or the configured one).
 
-The other kinds resolve the same way through their own map: `globalLoaders`, `globalIllustrations`, `globalFlags`, `globalFileTypes`, `globalEmojis`, `globalLogos`, `globalColorLogos`.
+The other kinds resolve the same way through their own map: `globalLoaders`, `globalFlags`, `globalFileTypes`, `globalEmojis`, `globalLogos`, `globalColorLogos`.
 
 Prefer aliases in app code. Switching icon sets is then a config change:
 
@@ -197,7 +189,7 @@ The seeded **values are Material Symbols glyph names** (e.g. `left` → `keyboar
 > [!IMPORTANT]
 > When you switch `icon.library` to `lucide` or `phosphor`, every seeded alias still points at a Material name, and they override the built-in aliases for the new library. Re-map every key in `globalIcons`, plus `placeholder.name` and `fallback`, to glyphs of the new set. Deleting a seeded key does not stick: the CLI merges it back on its next write. Then run `iui doctor`, which lists any glyph that is missing.
 
-Other seeded maps: `globalEmojis` (`bust_in_silhouette`, `credit_card`, `envelope`, `link`, `magnifying_glass_tilted_left`, `placeholder`), `globalLogos` (`apple`, `gmail`, `google`, `placeholder`, `youtube`), `globalColorLogos` (`amex`, `chrome`, `discover`, `google`, `mastercard`, `placeholder`, `visa`, `youtube`), `globalLoaders` (`default` → `ring`, `spinner` → `line-spinner`), `globalIllustrations` (`empty` → `amico-empty-hidden`), `globalFlags` (`default` → `IN`, `us` → `US`), `globalFileTypes` (`document` → `pdf`, `spreadsheet` → `excel`).
+Other seeded maps: `globalEmojis` (`bust_in_silhouette`, `credit_card`, `envelope`, `link`, `magnifying_glass_tilted_left`, `placeholder`), `globalLogos` (`apple`, `gmail`, `google`, `placeholder`, `youtube`), `globalColorLogos` (`amex`, `chrome`, `discover`, `google`, `mastercard`, `placeholder`, `visa`, `youtube`), `globalLoaders` (`default` → `ring`, `spinner` → `line-spinner`), `globalFlags` (`default` → `IN`, `us` → `US`), `globalFileTypes` (`document` → `pdf`, `spreadsheet` → `excel`).
 
 ---
 
@@ -220,19 +212,13 @@ Loader ids: `ring` `ring-2` `tailspin` `line-spinner` `squircle` `square` `reule
 
 ## illustration
 
-| Option | Type | Default |
-|---|---|---|
-| `library` | `"storyset"` | `"storyset"` |
-| `style` | `"Amico" \| "Bro" \| "Cuate" \| "Pana" \| "Rafiki"` | `"Amico"` |
-| `globalIllustrations` | `Record<alias, id>` | `{}` |
-| `placeholder` | object | `{ "name": "amico-empty-hidden" }` |
-| `fallback` | `string` | `"amico-empty-hidden"` |
+No illustration library is available. Storyset (`"storyset"`, package `@inventive-ui/illustrations`) is retired: its licence does not allow redistributing the illustrations. Leave the `illustration` section out of `assets.config.json`; with `"storyset"` set the build warns and illustration assets render nothing. For an empty state, use an icon, emoji or logo asset, or your own artwork in an `<Addon>`.
 
 ## flag
 
 | Option | Type | Default |
 |---|---|---|
-| `library` | `"flagpack"` | `"flagpack"` |
+| `library` | `"flag-icons"` | `"flag-icons"` |
 | `defaults.size` | `"sm" \| "md" \| "lg"` | |
 | `globalFlags` | `Record<alias, ISO code>` | `{}` |
 | `placeholder` | `{ "code": "IN" }` (a bare code string also works) | code `"US"` |
@@ -251,7 +237,7 @@ Loader ids: `ring` `ring-2` `tailspin` `line-spinner` `squircle` `square` `reule
 
 | Option | Type | Default | Notes |
 |---|---|---|---|
-| `family` | `"apple" \| "google" \| "facebook" \| "twitter" \| "native"` | `"apple"` | Image style of the emoji package |
+| `family` | `"native" \| "google" \| "twitter"` | `"native"` | `native` draws with the device's emoji font; `google` and `twitter` load the same image everywhere. `apple` and `facebook` are retired and draw like `native` |
 | `skinTone` | `"" \| "light" \| "mediumLight" \| "medium" \| "mediumDark" \| "dark"` | | camelCase values only |
 | `globalEmojis` | `Record<alias, emojiName>` | `{}` | Emoji names use underscores, e.g. `waving_hand` |
 | `placeholder` | object | `{ "name": "waving_hand" }` | |

@@ -276,11 +276,11 @@ iui list -a
 | `remove -y, --yes` | Skip confirmation (required without a TTY). |
 | `list` | All packages by category with installed status. |
 
-Package ids: `icons-lucide`, `icons-material`, `icons-phosphor`, `material-symbols`, `illustrations`, `logos`, `color-logos`, `flags`, `emoji`, `loaders`, `file-types` (npm names are `@inventive-ui/<id>`).
+Package ids: `icons-lucide`, `icons-material`, `icons-phosphor`, `material-symbols`, `logos`, `color-logos`, `flags`, `emoji`, `loaders`, `file-types` (npm names are `@inventive-ui/<id>`). Storyset illustrations (`illustrations`) are retired: their licence does not allow redistribution.
 
 ```bash
 iui assets add
-iui assets add illustrations flags
+iui assets add flags emoji
 iui assets remove icons-lucide --yes
 ```
 
@@ -322,7 +322,6 @@ iui -C apps/docs doctor
 | `IUI_DEBUG=1` | Print stack traces (same as `--debug`). |
 | `IUI_DOCTOR_STRICT=1` | Treat doctor's compile-first warnings as failures. |
 | `IUI_ICON_DEFAULT_CHOICE` | `keep` or `switch`: answer the "which icon library is default" prompt when installing a second icon set. |
-| `IUI_ILLUSTRATION_STYLE_CHOICE` | Pre-select the illustration style (case-insensitive style name). |
 | `IUI_EMOJI_FAMILY_CHOICE` | Pre-select the emoji family. |
 | `NO_COLOR` / `FORCE_COLOR=0` | Disable colors. |
 | `NPM_CONFIG_USERCONFIG` | Alternate path for the user `.npmrc` the CLI writes the registry token to. |

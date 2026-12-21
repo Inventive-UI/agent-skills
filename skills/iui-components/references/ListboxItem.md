@@ -144,7 +144,7 @@ import { ListboxItem } from "@inventive-ui/components";
 
 Content props (`prefixAddon`, `prefix`, `prefixHover`, `infix`, `suffix`, `suffixAddon`, `indeterminateIcon`, `loader`) are typed `AssetOrNode` from `@inventive-ui/framework/assets`:
 
-- An asset keeps its syntax, with no import: an `"@alias"` string (`"@search"`) or an object whose `type` is one of the asset kinds `"icon"`, `"flag"`, `"logo"`, `"color-logo"`, `"emoji"`, `"file-type"`, `"illustration"`, `"loader"` (e.g. `{ type: "icon", name: "@search" }`).
+- An asset keeps its syntax, with no import: an `"@alias"` string (`"@search"`) or an object whose `type` is one of the asset kinds `"icon"`, `"flag"`, `"logo"`, `"color-logo"`, `"emoji"`, `"file-type"`, `"loader"` (e.g. `{ type: "icon", name: "@search" }`).
 - Anything else is rendered as an element or text: pass components as elements (`<Avatar />`, `<BadgeCounter />`, `<Kbd />`, …).
 
 Component-type objects such as `{ type: "avatar" }`, `{ type: "badge-counter" }` or `{ type: "status-indicator" }` are no longer accepted.
@@ -390,7 +390,7 @@ const [label, setLabel] = useState("Click to edit");
 ListboxItem needs no slot registration. It imports what it renders directly:
 
 - **Checkbox / Radio** — rendered by the `"default"` selection indicator type
-- **`Asset`** (`@inventive-ui/framework/assets`) — renders asset content: icons (prefix/suffix and tick indicators), flags, file types, logos, color logos, emoji, illustrations and the loading-state loader
+- **`Asset`** (`@inventive-ui/framework/assets`) — renders asset content: icons (prefix/suffix and tick indicators), flags, file types, logos, color logos, emoji and the loading-state loader
 
 Other content (Avatar, Badge Dot / Badge Counter / Badge Label / Badge Status Indicator, Kbd, …) is an element you import and pass yourself.
 

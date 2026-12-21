@@ -14,7 +14,7 @@ An Inventive UI app has **three sibling config files**, each with one job. `iui 
 | File | Owns | Never put here |
 |---|---|---|
 | `theme.config.ts` | `theme` (mode, direction, colors, typography, spacing, rounded), `states`, `core`, `scan` | Icons, asset libraries, component presets |
-| `assets.config.json` | `icon` (library, `globalIcons`, preload), `loader`, `illustration`, `flag`, `fileType`, `emoji`, `logo`, `colorLogo` | Theme tokens, component presets |
+| `assets.config.json` | `icon` (library, `globalIcons`, preload), `loader`, `flag`, `fileType`, `emoji`, `logo`, `colorLogo` | Theme tokens, component presets |
 | `component.config.ts` | Named prop presets (cTags) per component, `Badge.presets` | `library`, `globalIcons`, theme colors |
 
 Hard rules:
@@ -120,7 +120,7 @@ Typography, spacing, rounded, `states` (focus ring, disabled, loading) and `core
     }
   },
   "loader": { "library": "ldrs", "name": "ring" },
-  "emoji": { "family": "apple", "globalEmojis": {} },
+  "emoji": { "family": "native", "globalEmojis": {} },
   "logo": { "globalLogos": {} }
 }
 ```

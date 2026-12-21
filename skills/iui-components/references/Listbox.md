@@ -565,10 +565,7 @@ The empty state shows whenever there are no options or children. Pass a config t
   emptyContent={{
     title: "No results found",
     description: "Try adjusting your search or filters.",
-    illustration: {
-      type: "illustration",
-      name: "amico-404-error-page-not-found-with-people-connecting-a-plug-hidden",
-    },
+    illustration: { type: "icon", name: "search_off", size: "3xl" },
   }}
 />
 ```

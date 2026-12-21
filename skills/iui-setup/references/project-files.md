@@ -61,7 +61,7 @@ Never edit `src/iui/bootstrap.ts` or anything in `.iui/generated/`; they are reg
 | File | Type (import) | Contains | Must not contain |
 |---|---|---|---|
 | `theme.config.ts` | `IUIThemeConfig` from `@inventive-ui/framework/config` | `theme` (mode, colors, typography, spacing, rounded…), `states`, `core`, optional `scan`, `compile` | An import of `assets.config.json`, `assets`, `globalIcons`, `icon.library`, component keys (`Button:`, `Badge:` …) |
-| `assets.config.json` | `IUIAssetsConfig` | `binding`, `preload`, per-kind blocks (`icon`, `logo`, `colorLogo`, `emoji`, `illustration`…) with `library`, `global*` alias maps, `placeholder`, `fallback` | — |
+| `assets.config.json` | `IUIAssetsConfig` | `binding`, `preload`, per-kind blocks (`icon`, `logo`, `colorLogo`, `emoji`, `flag`…) with `library`, `global*` alias maps, `placeholder`, `fallback` | — |
 | `component.config.ts` | `ComponentConfig` from `@inventive-ui/components/config` | Per-component `default` props, presets | `globalIcons`, `globalLogos`, `globalEmojis`, `library:` |
 
 The generated bootstrap merges them at runtime; you never nest assets into the theme config.

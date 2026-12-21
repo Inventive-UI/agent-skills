@@ -175,7 +175,7 @@ If a link needs a route, it is not an in-page anchor — render an
 
 `prefix` / `suffix` render through `<Asset>` from `@inventive-ui/framework/assets`:
 
-- **Assets keep the no-import syntax:** `"@alias"` strings and `{ type: "icon" | "flag" | "logo" | "color-logo" | "emoji" | "file-type" | "illustration" | "loader", … }` objects. Icons, logos, flags and file types follow the anchor on a three-step scale (`xs`/`sm` → `sm`, `base` → `md`, `lg`/`xl` → `lg`); emoji, colour logos and loaders get a pixel size (16–32); a `size` on the asset wins.
+- **Assets keep the no-import syntax:** `"@alias"` strings and `{ type: "icon" | "flag" | "logo" | "color-logo" | "emoji" | "file-type" | "loader", … }` objects. Icons, logos, flags and file types follow the anchor on a three-step scale (`xs`/`sm` → `sm`, `base` → `md`, `lg`/`xl` → `lg`); emoji, colour logos and loaders get a pixel size (16–32); a `size` on the asset wins.
 - **Components are elements**, sized by you: `prefix={<BadgeCounter count={3} size="sm" />}`, `suffix={<Kbd keys="command" size="xs" />}`. The old component slot objects (`{ type: "badge-counter", … }`) are gone.
 - **Any other string is text.** A bare icon name (`prefix: "settings"`) used to become a Lucide icon; write `"@settings"` (an alias) or `{ type: "icon", library: "lucide", name: "settings" }`. An object without a `type` is no longer read as an icon.
 

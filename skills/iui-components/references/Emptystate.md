@@ -42,7 +42,7 @@ import { Link } from "@inventive-ui/components/Link"; // for link actions
   column="single"
   illustrationPosition="aboveText"
   align="center"
-  illustration={{ type: "illustration", name: "@placeholder" }}
+  illustration={{ type: "icon", name: "@placeholder" }}
   primaryAction={{
     label: "Clear search",
     variant: "solid",
@@ -80,7 +80,7 @@ import { Link } from "@inventive-ui/components/Link"; // for link actions
 | `title`                                                | `string \| React.ReactNode`      | No\*     | —       | Heading, rendered as an `<h2>` (bold, size xl). A string or JSX; change its level or styling through `componentConfig.Text["empty-state-heading"]`. See [shapes](#title-and-description-shapes).                                     |
 | `description`                                          | `string \| React.ReactNode`      | No\*     | —       | Body copy under the title: a plain string or JSX (e.g. with an inline `Link`). Styled through `componentConfig.Text["empty-state-description"]`.                                                                                     |
 | `children`                                             | `React.ReactNode`                | No       | —       | Extra custom content rendered after the actions row.                                                                                                                                                                                 |
-| `illustration`                                         | `AssetOrNode`                    | No       | —       | The illustration/graphic: an asset alias (`"@name"`), an asset descriptor (e.g. `{ type: "illustration", name }`), or your own element. Descriptors paint in `currentColor` (the `color` palette) unless they set their own `color`. |
+| `illustration`                                         | `AssetOrNode`                    | No       | —       | The illustration/graphic: an asset alias (`"@name"`), an asset descriptor (e.g. `{ type: "icon", name }`), or your own element. Descriptors paint in `currentColor` (the `color` palette) unless they set their own `color`.         |
 | `primaryAction` / `secondaryAction` / `tertiaryAction` | `ButtonProps \| React.ReactNode` | No       | —       | Up to three actions, rendered left-to-right (or stacked, per your layout): a Button config (defaults `size="base"` and the Emptystate `color`), or your own element such as `<Link>`.                                                |
 
 \* **At least one of `title` or `description` is required by accessibility policy** — see [gotchas](#special-configuration--gotchas).
@@ -155,7 +155,7 @@ import { Link } from "@inventive-ui/components/Link"; // for link actions
 
 | Prop                                                   | Accepts                         | Key fields                                                                                                                                            |
 | ------------------------------------------------------ | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `illustration`                                         | `"@alias"`, descriptor, element | descriptor: `type` (e.g. `"illustration"`), `name`, `color`, `size`, `className`                                                                      |
+| `illustration`                                         | `"@alias"`, descriptor, element | descriptor: `type` (e.g. `"icon"`), `name`, `color`, `size`, `className`                                                                              |
 | `primaryAction` / `secondaryAction` / `tertiaryAction` | `ButtonProps` object, element   | `label`, `variant` (`solid \| outline \| solid-outline \| ghost`), `appearance`, `color`, `size`, `disabled`, `loading`, `prefix`/`suffix`, `onClick` |
 
 A link action is an element: pass `<Link href="/docs">Learn more</Link>` (from `@/components/Link`) as any action. An action object is always read as Button props; `type: "link"` objects are no longer special.
@@ -185,7 +185,7 @@ Every prop here is a plain JSON-serializable value (actions as Button props, the
   "color": "brand",
   "column": "single",
   "illustrationPosition": "aboveText",
-  "illustration": { "type": "illustration", "name": "@placeholder" },
+  "illustration": { "type": "icon", "name": "@placeholder" },
   "primaryAction": {
     "label": "Clear search",
     "variant": "solid",
@@ -209,13 +209,13 @@ import config from "@inventive-ui/components";
 
 ```tsx
 // Column layouts
-<Emptystate cTag="x" title="Single column" column="single" illustration={{ type: "illustration", name: "@placeholder" }} />
-<Emptystate cTag="x" title="Double column" column="double" illustration={{ type: "illustration", name: "@placeholder" }} />
+<Emptystate cTag="x" title="Single column" column="single" illustration={{ type: "icon", name: "@placeholder" }} />
+<Emptystate cTag="x" title="Double column" column="double" illustration={{ type: "icon", name: "@placeholder" }} />
 
 // Illustration position (single column only)
-<Emptystate cTag="x" title="Above" illustrationPosition="aboveText" illustration={{ type: "illustration", name: "@placeholder" }} />
-<Emptystate cTag="x" title="Between" description="..." illustrationPosition="betweenText" illustration={{ type: "illustration", name: "@placeholder" }} />
-<Emptystate cTag="x" title="Below" description="..." illustrationPosition="belowText" illustration={{ type: "illustration", name: "@placeholder" }} />
+<Emptystate cTag="x" title="Above" illustrationPosition="aboveText" illustration={{ type: "icon", name: "@placeholder" }} />
+<Emptystate cTag="x" title="Between" description="..." illustrationPosition="betweenText" illustration={{ type: "icon", name: "@placeholder" }} />
+<Emptystate cTag="x" title="Below" description="..." illustrationPosition="belowText" illustration={{ type: "icon", name: "@placeholder" }} />
 
 // Alignment
 <Emptystate cTag="x" title="Centered" align="center" />
