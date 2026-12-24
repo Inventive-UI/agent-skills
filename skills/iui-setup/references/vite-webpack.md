@@ -24,7 +24,7 @@ Inventive UI is **compile-first**: class names are scanned and CSS is generated 
 | Bundler | `iui init` preset | Config written by the CLI |
 |---|---|---|
 | Vite 6+ | `-f vite` | `vite.config.ts` scaffolded or patched, `tsconfig.node.json` |
-| Webpack 5 | `-f react` | None: add the plugin yourself |
+| Webpack 5 | `-f webpack` | `webpack.config.js` patched: the plugin is added to `plugins` |
 
 ## Vite
 
@@ -156,7 +156,7 @@ Browser console: `globalThis.__IUI_BUILD__` → `{ mode: "compile", … }`. DevT
 
 ```bash
 iui login
-iui init -y -f react
+iui init -y -f webpack
 npm install -D webpack webpack-cli webpack-dev-server html-webpack-plugin \
   css-loader mini-css-extract-plugin esbuild-loader
 ```

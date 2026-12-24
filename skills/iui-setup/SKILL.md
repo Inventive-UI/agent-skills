@@ -1,6 +1,6 @@
 ---
 name: iui-setup
-description: "Sets up Inventive UI (@inventive-ui/framework, @inventive-ui/components, asset packages) in React projects with the iui CLI, covering new projects, cloned team repos, monorepos, and Vite, Webpack or Next.js wiring. Use when adding Inventive UI to an app, running iui login/init/setup/install/update/doctor, or when @inventive-ui packages fail to install locally."
+description: "Sets up Inventive UI (@inventive-ui/framework, @inventive-ui/components, asset packages) in React projects with the iui CLI, covering new projects, cloned team repos, monorepos, and Vite or Webpack wiring. Use when adding Inventive UI to an app, running iui login/init/setup/install/update/doctor, or when @inventive-ui packages fail to install locally."
 compatibility: "Projects using Inventive UI (@inventive-ui/framework, @inventive-ui/components) with React 19 and Node.js 20+, managed with the iui CLI (npm package inventive-ui)."
 metadata:
   author: Inventive UI
@@ -32,14 +32,14 @@ Always prefer the CLI over hand-editing: it writes configs, `.npmrc`, and the ge
 ```bash
 npm install -g inventive-ui
 iui login                     # device code → approve in browser (GitHub)
-iui init                      # interactive; or: iui init -y -f vite   (presets: vite | react)
+iui init                      # interactive; or: iui init -y -f vite   (presets: vite | webpack)
 iui install assets            # optional picker; or: iui install assets icons-lucide material-symbols
 iui doctor
 ```
 
 `iui init` registers the project, writes `theme.config.ts`, `component.config.ts`, `assets.config.json`, the project `.npmrc` (scope line only), `.iui/` metadata and `.iui/generated/bootstrap.generated.tsx`, and installs both `@inventive-ui/framework` and `@inventive-ui/components`. (`iui install components` is only needed to reinstall.)
 
-The `vite` preset also writes `vite.config.ts`. For **Next.js and Webpack apps use `-f react` and wire the bundler by hand** (below) — `init` does not write `next.config` or `webpack.config`.
+The `vite` preset also writes `vite.config.ts`. For **Webpack apps use `-f webpack`**: `init` adds the plugin to `webpack.config.js`, or shows the lines to add when it cannot patch the file.
 
 ### Joining a team repo
 
@@ -62,9 +62,9 @@ If login reports no seat, the license admin must run `iui team add <github-email
 
 ## Bundler wiring (compile-first CSS)
 
-Inventive UI generates CSS at dev/build time in Node. **Without the bundler plugin no utility CSS is produced.** `iui init -f vite` scaffolds the Vite config; Next.js and Webpack are wired by hand. Verify the wiring whenever styles are missing.
+Inventive UI generates CSS at dev/build time in Node. **Without the bundler plugin no utility CSS is produced.** `iui init` scaffolds the Vite config and patches the Webpack config. Verify the wiring whenever styles are missing.
 
-Full file-by-file setups: [references/vite-webpack.md](references/vite-webpack.md) and [references/nextjs.md](references/nextjs.md).
+Full file-by-file setups: [references/vite-webpack.md](references/vite-webpack.md).
 
 **Vite** — `vite.config.ts`:
 
@@ -83,12 +83,7 @@ Never add `@inventive-ui/framework` to `optimizeDeps.include` or `exclude` — t
 
 **Webpack** — `plugins: [...inventiveUiWebpack()]` from `@inventive-ui/framework/webpack`, plus `html-webpack-plugin` in the app.
 
-**Next.js**
-- `next.config.*`: `export default withIUI({ ... })` from `@inventive-ui/framework/next`
-- Root layout: `import "@inventive-ui/framework/next/bootstrap"`, wrap with `<IUIRegistry>` (from `@inventive-ui/framework/next/registry`), and `<IUIProvider>` (from `@inventive-ui/framework`) inside it
-- Add `suppressHydrationWarning` to `<html>` (theme class is set before hydration)
-- **Turbopack is not supported** — `withIUI()` hooks Next's webpack build. On Next 16+, run `next dev --webpack` and `next build --webpack` (update the `package.json` scripts).
-- App Router only, and React 19 is required (so Next 15+).
+**Next.js** — Next.js is not supported yet: some components do not work in it. Supported bundlers are Vite and Webpack. When a user asks to add Inventive UI to a Next.js app, tell them this first and do not present it as a supported setup. Only when they choose to experiment anyway, follow [references/nextjs.md](references/nextjs.md).
 
 **App entry (Vite / Webpack)** — import the CLI-managed bootstrap bridge, then wrap the app:
 
@@ -116,7 +111,7 @@ import { Button, Tag } from "@inventive-ui/components";
 
 Use **named imports**. `import * as UI from "@inventive-ui/components"` makes the compiler scan the whole package (larger CSS, logs a warning).
 
-`iui list -a` shows every component available in the registry; `iui list` shows what the project has installed. Component docs: https://docs.inventiveui.com
+`iui list -a` shows every component available in the registry; `iui list` shows what the project has installed. Component docs: https://inventiveui.com/docs
 
 ## What to commit
 
@@ -148,7 +143,7 @@ Read these when the summary above isn't enough:
 |---|---|
 | [references/cli-reference.md](references/cli-reference.md) | Every `iui` command, option, environment variable and exit code |
 | [references/vite-webpack.md](references/vite-webpack.md) | Complete Vite and Webpack setups, plugin options, Storybook |
-| [references/nextjs.md](references/nextjs.md) | Complete Next.js App Router setup, server/client import rules, errors |
+| [references/nextjs.md](references/nextjs.md) | Next.js App Router wiring, for experiments only: Next.js is not supported yet |
 | [references/project-files.md](references/project-files.md) | Every file the CLI creates, who owns it, `.gitignore`, monorepo layouts |
 | [references/troubleshooting.md](references/troubleshooting.md) | Every `iui doctor` warning and fix; install, login, license, seat and device errors |
 

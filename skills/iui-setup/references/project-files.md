@@ -186,7 +186,7 @@ Installs always run at the **workspace root** (npm/pnpm/yarn/bun workspaces), an
 
 ```bash
 cd apps/web && iui init -y -f vite
-cd ../docs && iui init -y -f react
+cd ../docs && iui init -y -f webpack
 ```
 
 ```
@@ -214,7 +214,7 @@ Each app has its own theme, components and assets. Other workspace apps are unto
 ### Shared root (`--workspace`, opt-in)
 
 ```bash
-iui init -y -f react --workspace     # from anywhere in the repo; runs at the workspace root
+iui init -y -f webpack --workspace     # from anywhere in the repo; runs at the workspace root
 ```
 
 ```

@@ -9,7 +9,7 @@ The skills follow the open [Agent Skills](https://agentskills.io) format (`skill
 | Skill | The agent uses it when you… |
 |---|---|
 | [`iui-components`](skills/iui-components/SKILL.md) | build UI — picks the right component and reads its full props reference (55 components, 11 input types) |
-| [`iui-setup`](skills/iui-setup/SKILL.md) | add Inventive UI to a project, join a team repo, wire Vite/Webpack/Next.js, run `iui` commands |
+| [`iui-setup`](skills/iui-setup/SKILL.md) | add Inventive UI to a project, join a team repo, wire Vite or Webpack, run `iui` commands |
 | [`iui-deploy`](skills/iui-deploy/SKILL.md) | deploy to Vercel/Netlify/GitHub Actions/Docker, or hit `401 Unauthorized` from the registry |
 | [`iui-config`](skills/iui-config/SKILL.md) | change theme colors, dark mode, icons, or component presets |
 | [`iui-styling`](skills/iui-styling/SKILL.md) | write `className` code, or a utility class has no effect |

@@ -194,15 +194,15 @@ Refuses when there is no `package.json`; prints "This project is already initial
 
 | Option | Purpose |
 |---|---|
-| `-f, --framework <preset>` | `react` or `vite` only. Use `react` for Next.js and Webpack apps (the CLI does not write `next.config` or `webpack.config`). |
-| `-y, --yes` | Non-interactive; accept default confirmations. Without `-f`, the preset is auto-detected (Vite config or `vite` installed → `vite`, else React). |
+| `-f, --framework <preset>` | `vite` or `webpack`: the bundler the project builds with. |
+| `-y, --yes` | Non-interactive; accept default confirmations. Without `-f`, the preset is auto-detected (Vite config or `vite` installed → `vite`, else `webpack`). |
 | `--workspace` | Monorepo only: one shared `.iui/` at the workspace root, linked to every workspace package. |
 
 ```bash
 iui init
 iui init -y -f vite
-iui init -y -f react            # Next.js / Webpack apps
-iui init -y -f react --workspace
+iui init -y -f webpack            # Webpack apps
+iui init -y -f webpack --workspace
 ```
 
 ### `iui setup`

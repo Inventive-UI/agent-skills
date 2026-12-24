@@ -1,5 +1,7 @@
 # Next.js setup (App Router)
 
+> **Not supported yet.** Some Inventive UI components do not work in Next.js. Supported bundlers are Vite and Webpack. Tell the user this before following anything below; this page is for experiments only.
+
 <!-- toc:start -->
 **Contents**
 
@@ -27,13 +29,13 @@ Inventive UI generates its CSS in Node during `next dev` / `next build`. In Next
 | React | 19.x (`iui init` refuses React 18, so Next.js 15+ in practice) |
 | Router | App Router. `IUIRegistry` uses `useServerInsertedHTML` from `next/navigation`, which only exists in the App Router. There is no Pages Router registry. |
 | Bundler | **Webpack.** `withIUI()` only hooks `webpack()`; under Turbopack no CSS is generated. On Next 16+, where Turbopack is the default, run `next dev --webpack` and `next build --webpack`. On Next 15, do not pass `--turbopack`. |
-| Init preset | `iui init -f react` (the `vite` preset is for Vite apps only). |
+| Init preset | `iui init -f webpack` (the `vite` preset is for Vite apps only). |
 
 ## 1. Initialize
 
 ```bash
 iui login
-iui init -y -f react
+iui init -y -f webpack
 iui install assets            # optional
 ```
 
