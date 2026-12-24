@@ -5,17 +5,18 @@ This project uses the **Inventive UI** design system (`@inventive-ui/framework`,
 ## Must follow
 
 1. **Use Inventive UI components** from `@inventive-ui/components` before hand-building UI. Use named imports only (`import { Button } from "@inventive-ui/components"`), never `import * as`.
-2. **Never guess component props.** Look them up in the component reference (index below). Sizes are `xs | sm | base | lg | xl` (`base`, not `md`); `Button` takes `label`; `variant` and `appearance` are separate props.
-3. **Class names must be complete static strings.** CSS is generated at build time by scanning source files; `` `bg-${color}-500` `` produces no CSS. Use a lookup map of full class strings, or palette scopes (`bg-palette-500` + a `palette-danger` class on an ancestor). `` `palette-${name}` `` is the one dynamic class that is supported.
-4. **Only configured palettes exist:** `brand`, `neutral`, `success`, `warning`, `danger`, `info`, and the keys of `theme.colors.accent` in `theme.config.ts`. `bg-red-500` does nothing unless `red` is an accent key. Prefer semantic colors.
-5. **Icons use `@alias` names** (`{ type: "icon", name: "@save" }` or `"@save"`) resolved through `assets.config.json` `icon.globalIcons`. Don't hard-code an icon `library`.
-6. **Icon-only controls need `aria-label`.** Don't re-implement focus traps, Escape handling or roles that overlays (`Modal`, `Drawer*`, `Popover`, `Menu`) already provide.
-7. **Three config files, one job each:** `theme.config.ts` (theme, states, scan), `assets.config.json` (icons and asset libraries), `component.config.ts` (named prop presets applied with `cTag`). Never mix keys between them; never import `assets.config.json` into `theme.config.ts`.
-8. **Theme colors are hex values or names of your own `accent` keys.** There are no built-in named palettes (`brand: { set: "indigo" }` produces nothing).
-9. **Don't edit CLI-managed files:** `.iui/generated/*`, `src/iui/bootstrap.ts`. Use `iui` commands instead of hand-editing package setup.
-10. **Never commit registry tokens.** CI and hosting use `IUI_DEPLOY_TOKEN`; the project `.npmrc` may only contain `//api.inventiveui.com/registry/npm/:_authToken=${IUI_DEPLOY_TOKEN}` (an environment reference).
-11. **Dark mode:** use `dark:` variants; switch modes with `useTheme().updateTheme({ mode })`. Don't toggle `.dark` or write `localStorage` yourself.
-12. After changing setup or config, run `iui doctor`.
+2. **Never guess component props or parts.** Look them up in the component reference (index below). Sizes are `xs | sm | base | lg | xl` (`base`, not `md`); `variant` and `appearance` are separate props.
+3. **Content is children, not props.** Icons are `<Asset value="@save" />` children, labels and affixes are parts (`FieldLabel`, `InputLabel`, `InputControl`, `ButtonIndicator`…), and list rows are mapped to option parts (`SelectOption`, `TreeItem`…). `prefix`, `suffix`, `indicator`, `loader` and `IconButton` are removed; an icon-only control is a `Button` with one `<Asset>` child and `aria-label`.
+4. **Class names must be complete static strings.** CSS is generated at build time by scanning source files; `` `bg-${color}-500` `` produces no CSS. Use a lookup map of full class strings, or palette scopes (`bg-palette-500` + a `palette-danger` class on an ancestor). `` `palette-${name}` `` is the one dynamic class that is supported.
+5. **Only configured palettes exist:** `brand`, `neutral`, `success`, `warning`, `danger`, `info`, and the keys of `theme.colors.accent` in `theme.config.ts`. `bg-red-500` does nothing unless `red` is an accent key. Prefer semantic colors.
+6. **Icons use `@alias` names** (`{ type: "icon", name: "@save" }` or `"@save"`) resolved through `assets.config.json` `icon.globalIcons`. Don't hard-code an icon `library`.
+7. **Icon-only controls need `aria-label`.** Don't re-implement focus traps, Escape handling or roles that overlays (`Modal`, `Drawer*`, `Popover`, `Menu`) already provide.
+8. **Three config files, one job each:** `theme.config.ts` (theme, states, scan), `assets.config.json` (icons and asset libraries), `component.config.ts` (named prop presets applied with `cTag`). Never mix keys between them; never import `assets.config.json` into `theme.config.ts`.
+9. **Theme colors are hex values or names of your own `accent` keys.** There are no built-in named palettes (`brand: { set: "indigo" }` produces nothing).
+10. **Don't edit CLI-managed files:** `.iui/generated/*`, `src/iui/bootstrap.ts`. Use `iui` commands instead of hand-editing package setup.
+11. **Never commit registry tokens.** CI and hosting use `IUI_DEPLOY_TOKEN`; the project `.npmrc` may only contain `//api.inventiveui.com/registry/npm/:_authToken=${IUI_DEPLOY_TOKEN}` (an environment reference).
+12. **Dark mode:** use `dark:` variants; switch modes with `useTheme().updateTheme({ mode })`. Don't toggle `.dark` or write `localStorage` yourself.
+13. After changing setup or config, run `iui doctor`.
 
 ## Detailed guides
 

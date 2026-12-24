@@ -7,6 +7,7 @@
 
 - [Overview](#overview)
 - [Import](#import)
+- [Composition](#composition)
 - [Props](#props)
   - [Textarea-Specific Props](#textarea-specific-props)
   - [Commonly Used Inherited Input Props](#commonly-used-inherited-input-props)
@@ -26,6 +27,8 @@
   - [Dependencies](#dependencies)
 - [Accessibility](#accessibility)
 - [Notes](#notes)
+- [Changes in this version](#changes-in-this-version)
+  - [allowClear is clearable](#allowclear-is-clearable)
 <!-- toc:end -->
 
 ## Overview
@@ -53,9 +56,54 @@ The component supports:
 
 ```tsx
 import { Textarea } from "@inventive-ui/components";
+import type { TextareaProps } from "@inventive-ui/components";
 ```
 
 ---
+
+## Composition
+
+A textarea is written as **one element with props**: `Textarea` has no child parts, and everything around the field is a prop it draws for you.
+
+```text
+Textarea
+├── prefixAddon=                outside the frame, before
+├── prefix=                     inside, top start
+├── floatingLabel=
+├── field                       value · rows= · resize=
+├── counter=                    top or bottom
+├── clearable=
+├── infotip=
+├── loading=
+├── suffix=                     inside, top end
+├── suffixAddon=                outside the frame, after
+└── message                     validation message under the field
+```
+
+| Piece           | What it is                                         | How you write it                                            |
+| --------------- | -------------------------------------------------- | ----------------------------------------------------------- |
+| Field           | The multi-line input                               | `value` or `defaultValue`, `rows`, `resize`, `placeholder`  |
+| Floating label  | A label that names the field                       | The `floatingLabel` prop                                    |
+| Prefix / suffix | Content inside the frame, at the top start and end | The `prefix` and `suffix` props                             |
+| Addons          | Content outside the frame, before and after it     | The `prefixAddon` and `suffixAddon` props                   |
+| Counter         | The character count                                | `counter`, placed by `counterPlacement` (`top` or `bottom`) |
+| Clear button    | Empties the field                                  | The `clearable` prop, icon from `clearIcon`                 |
+| Infotip         | A control-status marker                            | The `infotip` prop                                          |
+| Loader          | Shown while `loading`                              | The `loading` prop                                          |
+| Message         | The validation message under the field             | Drawn for you; hide it with `showValidationMessage={false}` |
+
+```tsx
+<Textarea
+  floatingLabel={{ label: "Message" }}
+  rows={4}
+  resize="auto-8"
+  counter
+  maxLength={200}
+  clearable
+/>
+```
+
+Internally the field is built from the shared `Input` pieces (frame, label, affixes, counter, loader, message); customise them through the `Input` props `Textarea` inherits.
 
 ## Props
 
@@ -64,6 +112,7 @@ import { Textarea } from "@inventive-ui/components";
 | Prop             | Type                                                                                 | Required | Default                       | Description                                                                                                                                                       |
 | ---------------- | ------------------------------------------------------------------------------------ | -------- | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | rows             | `number`                                                                             | No       | `1`                           | Number of visible text rows; also sets the minimum height.                                                                                                        |
+| maxLength        | `number`                                                                             | No       | -                             | Native hard cap on characters (`minLength` is passed through too). Unlike a `max` validation rule, it stops typing.                                               |
 | cols             | `number`                                                                             | No       | Browser default               | Width of the textarea in character columns.                                                                                                                       |
 | resize           | `"none" \| "horizontal" \| "vertical" \| "both" \| "auto"` \| `` `auto-${number}` `` | No       | `"vertical"`                  | Controls textarea resize behaviour. `"auto"` grows the height with the content; `"auto-N"` grows up to `N` rows, then scrolls. A disabled textarea never resizes. |
 | counterPlacement | `"inline" \| "top" \| "bottom"`                                                      | No       | `"bottom"`                    | Where the character counter renders: above, below, or inside the bottom-end corner of the textarea.                                                               |
@@ -75,39 +124,39 @@ import { Textarea } from "@inventive-ui/components";
 
 > **Note:** Textarea extends the Input component and supports all Input properties unless explicitly overridden.
 
-| Prop                  | Type                    | Required | Default             | Description                                                      |
-| --------------------- | ----------------------- | -------- | ------------------- | ---------------------------------------------------------------- |
-| value                 | `string`                | No       | -                   | Current textarea value.                                          |
-| defaultValue          | `string`                | No       | -                   | Initial textarea value.                                          |
-| allowClear            | `boolean`               | No       | `false`             | Displays a clear button.                                         |
-| clearIcon             | `AssetOrNode`           | No       | `"@close"`          | Icon of the clear button.                                        |
-| loading               | `boolean`               | No       | `false`             | Displays loading state.                                          |
-| disabled              | `boolean`               | No       | `false`             | Disables user interaction.                                       |
-| invalid               | `boolean`               | No       | `false`             | Displays validation styling.                                     |
-| state                 | `InputState`            | No       | -                   | Validation state: `"success"`, `"error"`, `"warning"`, `"info"`. |
-| required              | `boolean`               | No       | `false`             | Marks field as required.                                         |
-| readOnly              | `boolean`               | No       | `false`             | Makes textarea read-only.                                        |
-| focused               | `boolean`               | No       | -                   | Applies focused styling.                                         |
-| fullWidth             | `boolean`               | No       | `false`             | Expands component to available width.                            |
-| validationRules       | `ValidationRule[]`      | No       | -                   | Validation rules applied to the field.                           |
-| showValidationMessage | `boolean`               | No       | `true`              | Whether the validation message renders below the field.          |
-| counter               | `any`                   | No       | -                   | Displays character counter.                                      |
-| floatingLabel         | `any`                   | No       | -                   | Floating label configuration.                                    |
-| prefix                | `InputAffix`            | No       | -                   | Content displayed before textarea.                               |
-| suffix                | `InputAffix`            | No       | -                   | Content displayed after textarea.                                |
-| prefixAddon           | `InputAffix`            | No       | -                   | Addon displayed before component.                                |
-| suffixAddon           | `InputAffix`            | No       | -                   | Addon displayed after component.                                 |
-| infotipProps          | `Partial<InfotipProps>` | No       | -                   | Shows an Infotip (control status) next to the field.             |
-| appearance            | `"soft" \| "dualTone"`  | No       | `"dualTone"`        | Controls visual appearance.                                      |
-| variant               | `ExtendedVariant`       | No       | `"outline"`         | Controls visual variant.                                         |
-| color                 | `InputColor`            | No       | theme `globalColor` | Colour theme.                                                    |
-| size                  | `Size`                  | No       | Component default   | Controls component size.                                         |
-| radius                | `ComponentRadius`       | No       | Component default   | Border radius styling.                                           |
-| spacing               | `ComponentSpacing`      | No       | Component default   | Internal spacing.                                                |
-| font                  | `ComponentFont`         | No       | Component default   | Font family: `"sans"`, `"serif"`, `"mono"`.                      |
-| focusStyle            | `object`                | No       | -                   | Custom focus styling configuration.                              |
-| className             | `string`                | No       | -                   | Custom CSS class names.                                          |
-| style                 | `React.CSSProperties`   | No       | -                   | Custom inline styles.                                            |
+| Prop                  | Type                    | Required | Default             | Description                                                                       |
+| --------------------- | ----------------------- | -------- | ------------------- | --------------------------------------------------------------------------------- |
+| value                 | `string`                | No       | -                   | Current textarea value.                                                           |
+| defaultValue          | `string`                | No       | -                   | Initial textarea value.                                                           |
+| clearable             | `boolean`               | No       | `false`             | Displays a clear button.                                                          |
+| clearIcon             | `AssetOrNode`           | No       | `"@close"`          | Icon of the clear button.                                                         |
+| loading               | `boolean`               | No       | `false`             | Displays loading state.                                                           |
+| disabled              | `boolean`               | No       | `false`             | Disables user interaction.                                                        |
+| invalid               | `boolean`               | No       | `false`             | Displays validation styling.                                                      |
+| state                 | `InputState`            | No       | -                   | Validation state: `"success"`, `"error"`, `"warning"`, `"info"`.                  |
+| required              | `boolean`               | No       | `false`             | Marks field as required.                                                          |
+| readOnly              | `boolean`               | No       | `false`             | Makes textarea read-only.                                                         |
+| focused               | `boolean`               | No       | -                   | Applies focused styling.                                                          |
+| fullWidth             | `boolean`               | No       | `false`             | Expands component to available width.                                             |
+| validationRules       | `ValidationRule[]`      | No       | -                   | Validation rules applied to the field.                                            |
+| showValidationMessage | `boolean`               | No       | `true`              | Whether the validation message renders below the field.                           |
+| counter               | `any`                   | No       | -                   | Shows the character count; `count / limit` with a `max` or `min` validation rule. |
+| inlineMessage         | `Record<string, any>`   | No       | -                   | Message under the field: `{ description, state }`.                                |
+| floatingLabel         | `string \| object`      | No       | -                   | Floating label: a string, or `{ label, float: "in" \| "on" \| "over" }`.          |
+| prefix                | `InputAffix`            | No       | -                   | Content displayed before textarea.                                                |
+| suffix                | `InputAffix`            | No       | -                   | Content displayed after textarea.                                                 |
+| prefixAddon           | `InputAffix`            | No       | -                   | Addon displayed before component.                                                 |
+| suffixAddon           | `InputAffix`            | No       | -                   | Addon displayed after component.                                                  |
+| infotip               | `Partial<InfotipProps>` | No       | -                   | Shows an Infotip (control status) next to the field.                              |
+| appearance            | `"soft" \| "dualTone"`  | No       | `"dualTone"`        | Controls visual appearance.                                                       |
+| variant               | `ExtendedVariant`       | No       | `"outline"`         | Controls visual variant.                                                          |
+| color                 | `InputColor`            | No       | theme `globalColor` | Colour theme.                                                                     |
+| size                  | `Size`                  | No       | Component default   | `"xs" \| "sm" \| "base" \| "lg" \| "xl"`.                                         |
+| radius                | `ComponentRadius`       | No       | Component default   | Border radius styling.                                                            |
+| spacing               | `ComponentSpacing`      | No       | Component default   | Internal spacing.                                                                 |
+| focusStyle            | `object`                | No       | -                   | Custom focus styling configuration.                                               |
+| className             | `string`                | No       | -                   | Classes for the field wrapper around the textarea.                                |
+| style                 | `React.CSSProperties`   | No       | -                   | Inline styles for the `<textarea>`.                                               |
 
 ---
 
@@ -128,28 +177,28 @@ import { Textarea } from "@inventive-ui/components";
 
 ### System Props
 
-| Prop    | Type        | Description                                   |
-| ------- | ----------- | --------------------------------------------- |
-| id      | `string`    | Component identifier.                         |
-| inputId | `string`    | Input element identifier.                     |
-| name    | `string`    | Form field name.                              |
-| ref     | `React.Ref` | Reference to textarea element.                |
-| cTag    | `string`    | Analytics or design system configuration tag. |
+| Prop    | Type                             | Description                                                       |
+| ------- | -------------------------------- | ----------------------------------------------------------------- |
+| id      | `string`                         | Component identifier.                                             |
+| inputId | `string`                         | Input element identifier.                                         |
+| name    | `string`                         | Form field name.                                                  |
+| ref     | `React.Ref<HTMLTextAreaElement>` | Reference to the textarea element.                                |
+| cTag    | `string`                         | Merges `componentConfig.Textarea[cTag]`; rendered as `data-ctag`. |
 
 ---
 
 ### Accessibility Props
 
-| Prop             | Type      | Description                                                       |
-| ---------------- | --------- | ----------------------------------------------------------------- |
-| aria-label       | `string`  | Accessibility label.                                              |
-| aria-labelledby  | `string`  | Set automatically to the floating label's id when one renders.    |
-| aria-describedby | `string`  | Set automatically to the validation message's id while one shows. |
-| aria-invalid     | `boolean` | Set automatically from `invalid` or an error message.             |
-| aria-required    | `boolean` | Set automatically from `required`.                                |
-| aria-live        | `string`  | Defines live region behaviour.                                    |
-| aria-atomic      | `boolean` | Controls screen reader announcement behaviour.                    |
-| role             | `string`  | Accessibility role.                                               |
+| Prop             | Type      | Description                                                                           |
+| ---------------- | --------- | ------------------------------------------------------------------------------------- |
+| aria-label       | `string`  | Accessibility label.                                                                  |
+| aria-labelledby  | `string`  | Set automatically to the floating label's id when one renders; a caller's value wins. |
+| aria-describedby | `string`  | Set automatically to the validation message's id while one shows.                     |
+| aria-invalid     | `boolean` | Set automatically from `invalid` or an error message.                                 |
+| aria-required    | `boolean` | Set automatically from `required`.                                                    |
+| aria-live        | `string`  | Defines live region behaviour.                                                        |
+| aria-atomic      | `boolean` | Controls screen reader announcement behaviour.                                        |
+| role             | `string`  | Accessibility role.                                                                   |
 
 ---
 
@@ -274,17 +323,21 @@ function StatusTextarea() {
   return (
     <Textarea
       rows={4}
-      infotipProps={{
-        icon: "@info",
+      infotip={{
         color: "neutral",
-        tooltipProps: {
-          title: "Description Guidelines",
-          description:
-            "Provide enough details so other users can understand the purpose and context.",
+        tooltip: {
           placement: "bottom",
-          trigger: "hover",
-          showArrow: true,
+          withArrow: true,
         },
+        children: (
+          <TooltipContent>
+            <TooltipTitle>Description Guidelines</TooltipTitle>
+            <TooltipDescription>
+              Provide enough details so other users can understand the purpose
+              and context.
+            </TooltipDescription>
+          </TooltipContent>
+        ),
       }}
     />
   );
@@ -343,7 +396,8 @@ Usage:
 
 Textarea uses the following components:
 
-- **Input** — Provides the base structure and styling for the Textarea component.
+- **Input** — Provides the base structure and styling (`InputConfigProvider`, `Label`, `Affix`, `Addon`, `Counter`, `ClearBtn`, `Loader`, `InlineMessage`).
+- **Infotip** — Rendered through Input's `ControlStatus` when `infotip` is set.
 
 ---
 
@@ -368,6 +422,16 @@ The Textarea component supports:
 - Use `resize` to control user resizing behaviour.
 - Supports controlled and uncontrolled usage patterns.
 - `onChange` receives the native `HTMLTextAreaElement` change event.
-- Character counters work with validation rules and max limits.
+- `counter` shows the count alone; a `max` (or `min`) validation rule adds the limit (`count / limit`). The rule flags an error past the limit but does not stop typing; use `maxLength` for a hard cap.
+- `rows` defaults to `1`; the placeholder defaults to `"Type your message here..."` when there is no floating label.
+- `max` and `min` are not Textarea props; set limits with validation rules or `maxLength` / `minLength`.
 - Floating labels, addons, affixes, and the infotip behave consistently with other Input components.
 - Refer to the Input documentation for the complete list of inherited properties and styling options.
+
+## Changes in this version
+
+### `allowClear` is `clearable`
+
+`allowClear` is renamed `clearable`, the same name in every component that has a clear button
+(Input, Textarea, Select, NativeSelect, Cascader, TreeSelect, Rating). No alias: TypeScript
+rejects `allowClear`.

@@ -7,6 +7,7 @@ A polymorphic typography primitive: renders as any HTML tag, with size/weight/co
 ## Table of contents
 
 - [Import & setup](#import--setup)
+- [Composition](#composition)
 - [Quick usage](#quick-usage)
 - [Props reference](#props-reference)
 - [Semantic `variant` presets](#semantic-variant-presets)
@@ -30,6 +31,31 @@ The `Text` barrel exports the component as the named export `Text`, along with e
 > [!WARNING]
 > **`cTag` is optional** on `TextProps`. Pass one to merge a `componentConfig.Text[cTag]` entry under the props; an unregistered value resolves to no overrides (`{}`).
 
+## Composition
+
+Text is written as **one element**: its children are the text, and everything else is a prop. It has no parts and reads no `Asset`.
+
+```text
+Text                            as= picks the element; variant= the look
+├── text                        children
+└── ellipsis                    overflow="truncate" or "clamp-N" only
+```
+
+| Piece    | What it is                                                   | How you write it                                                    |
+| -------- | ------------------------------------------------------------ | ------------------------------------------------------------------- |
+| Content  | The text, or any inline nodes                                | Children                                                            |
+| Element  | The tag, which sets the document level (`h2`, `p`, `label`…) | The `as` prop; `htmlFor` when it is a `label`                       |
+| Look     | Size, weight and element defaults from a semantic preset     | The `variant` prop; explicit props win                              |
+| Ellipsis | The trailing `…` of a clipped line or block                  | Drawn for you; turn it on with `overflow="truncate"` or `"clamp-N"` |
+
+```tsx
+<Text variant="h2" overflow="truncate">
+  Quarterly report
+</Text>
+```
+
+Around the text: other components render `Text` for their own label and description text, so the same `size`, `weight` and `color` props apply when they pass them through.
+
 ## Quick usage
 
 ```tsx
@@ -46,7 +72,7 @@ The `Text` barrel exports the component as the named export `Text`, along with e
 </Text>
 
 // Truncated heading
-<Text as="h2" size="2xl" weight="semibold" truncate block cTag="heading">
+<Text as="h2" size="2xl" weight="semibold" overflow="truncate" cTag="heading">
   This is a long heading that will be truncated with an ellipsis
 </Text>
 
@@ -67,7 +93,7 @@ The `Text` barrel exports the component as the named export `Text`, along with e
 | `children` | `React.ReactNode`                                                                                                                                    | No       | —        | Text content.                                                                                                                                                                                                                                          |
 | `as`       | `"b" \| "blockquote" \| "cite" \| "code" \| "div" \| "em" \| "h1"–"h6" \| "i" \| "label" \| "mark" \| "p" \| "pre" \| "small" \| "span" \| "strong"` | No       | `"span"` | The semantic element — `as` sets the document level (heading level, paragraph, label), `variant`/`size` set the look. Only these text tags are accepted; anything else (`"button"`, `"input"`, a component) falls back to `"span"` with a dev warning. |
 | `htmlFor`  | `string`                                                                                                                                             | No       | —        | The labelled control's id. Rendered only when the element is a `<label>` (`as="label"`).                                                                                                                                                               |
-| `variant`  | `TextVariant`                                                                                                                                        | No       | —        | Semantic preset that fills in `size`/`weight`/`as`/`fontFamily`/`transform` defaults. See [table below](#semantic-variant-presets). Explicit props always win over variant defaults.                                                                   |
+| `variant`  | `TextVariant`                                                                                                                                        | No       | —        | Semantic preset that fills in `size`/`weight`/`as`/`fontFamily`/`textTransform` defaults. See [table below](#semantic-variant-presets). Explicit props always win over variant defaults.                                                               |
 
 ### Typography
 
@@ -76,20 +102,18 @@ The `Text` barrel exports the component as the named export `Text`, along with e
 | `size`                                   | `"2xs" \| "xs" \| "sm" \| "base" \| "lg" \| "xl" \| "2xl" \| "3xl" \| "4xl" \| "5xl" \| "6xl" \| "7xl" \| "8xl" \| "9xl"`  | No       | `"base"`                     | Font size.                                                                                                        |
 | `weight`                                 | `"thin" \| "extralight" \| "light" \| "normal" \| "regular" \| "medium" \| "semibold" \| "bold" \| "extrabold" \| "black"` | No       | `"regular"`                  | Font weight. `"normal"` and `"regular"` are equivalent (both map to `font-normal`).                               |
 | `fontFamily`                             | `"inter" \| "arial" \| "mono" \| "sans" \| "serif"`                                                                        | No       | inherited (no class applied) | Font family override.                                                                                             |
-| `leading`                                | `"none" \| "tight" \| "snug" \| "normal" \| "relaxed" \| "loose"`                                                          | No       | inherited                    | Line-height.                                                                                                      |
-| `tracking`                               | `"tighter" \| "tight" \| "normal" \| "wide" \| "wider" \| "widest"`                                                        | No       | inherited                    | Letter-spacing.                                                                                                   |
-| `transform`                              | `"uppercase" \| "lowercase" \| "capitalize" \| "none"`                                                                     | No       | `"none"`                     | Text-transform.                                                                                                   |
+| `lineHeight`                             | `"none" \| "tight" \| "snug" \| "normal" \| "relaxed" \| "loose"`                                                          | No       | inherited                    | Line-height.                                                                                                      |
+| `letterSpacing`                          | `"tighter" \| "tight" \| "normal" \| "wide" \| "wider" \| "widest"`                                                        | No       | inherited                    | Letter-spacing.                                                                                                   |
+| `textTransform`                          | `"uppercase" \| "lowercase" \| "capitalize" \| "none"`                                                                     | No       | `"none"`                     | Text-transform.                                                                                                   |
 | `italic` / `underline` / `strikethrough` | `boolean`                                                                                                                  | No       | `false`                      | Style toggles. Setting both `underline` and `strikethrough` applies both simultaneously (not mutually exclusive). |
 
 ### Layout
 
-| Prop       | Type                                               | Required | Default   | Description                                                                                                                                                                                                           |
-| ---------- | -------------------------------------------------- | -------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `align`    | `"start" \| "center" \| "end" \| "justify"`        | No       | `"start"` | Text alignment. **Only visible on block-level content** — has no visible effect on inline elements (e.g. default `as="span"`) unless combined with `block` or a block-level `as`.                                     |
-| `block`    | `boolean`                                          | No       | `false`   | Forces `display: block`.                                                                                                                                                                                              |
-| `wrap`     | `boolean`                                          | No       | `true`    | `true`: normal wrapping. `false`: `whitespace-nowrap` (single line, no wrap). When `as="pre"` and `wrap` is left unset, whitespace is preserved natively (`whitespace-pre`) instead of defaulting to normal wrapping. |
-| `truncate` | `boolean`                                          | No       | `false`   | Single-line ellipsis truncation. **Automatically forces `block` layout** even if you didn't pass `block` (needed for `text-overflow: ellipsis` to take effect). For multi-line clamping use `lines` instead.          |
-| `lines`    | `"1" \| "2" \| "3" \| "4" \| "5" \| "6" \| "none"` | No       | —         | Multi-line clamp with trailing ellipsis (`line-clamp-N`). `"none"` explicitly removes a previously set clamp.                                                                                                         |
+| Prop       | Type                                                                                  | Required | Default                                | Description                                                                                                                                                                                                                                                                                 |
+| ---------- | ------------------------------------------------------------------------------------- | -------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `align`    | `"start" \| "center" \| "end" \| "justify"`                                           | No       | `"start"`                              | Text alignment. **Only visible on block-level content** — has no visible effect on inline elements (e.g. default `as="span"`) unless combined with `block` or a block-level `as`.                                                                                                           |
+| `block`    | `boolean`                                                                             | No       | `false`                                | Forces `display: block`.                                                                                                                                                                                                                                                                    |
+| `overflow` | `"wrap" \| "nowrap" \| "preserve" \| "truncate" \| "line-clamp-1"` … `"line-clamp-6"` | No       | `"wrap"` (`"preserve"` for `as="pre"`) | How text that does not fit behaves. `wrap`: normal wrapping. `nowrap`: one line, overflowing. `preserve`: keeps whitespace and line breaks. `truncate`: one line with an ellipsis, and the box becomes `block` (needed for the ellipsis). `clamp-N`: wraps, then an ellipsis after N lines. |
 
 ### Color
 
@@ -106,25 +130,25 @@ The `Text` barrel exports the component as the named export `Text`, along with e
 
 ## Semantic `variant` presets
 
-Passing `variant` fills in defaults for `size`, `weight`, `as`, `fontFamily`, and `transform` — any of those props you set explicitly still win.
+Passing `variant` fills in defaults for `size`, `weight`, `as`, `fontFamily`, and `textTransform` — any of those props you set explicitly still win.
 
-| `variant`   | Sets                                                                               |
-| ----------- | ---------------------------------------------------------------------------------- |
-| `display`   | `size: "9xl"`, `weight: "bold"`                                                    |
-| `h1`        | `as: "h1"`, `size: "5xl"`, `weight: "bold"`                                        |
-| `h2`        | `as: "h2"`, `size: "4xl"`, `weight: "semibold"`                                    |
-| `h3`        | `as: "h3"`, `size: "3xl"`, `weight: "semibold"`                                    |
-| `h4`        | `as: "h4"`, `size: "2xl"`, `weight: "medium"`                                      |
-| `h5`        | `as: "h5"`, `size: "xl"`, `weight: "medium"`                                       |
-| `h6`        | `as: "h6"`, `size: "lg"`, `weight: "medium"`                                       |
-| `subtitle1` | `size: "lg"`, `weight: "normal"`                                                   |
-| `subtitle2` | `size: "base"`, `weight: "medium"`                                                 |
-| `body`      | `as: "p"`, `size: "base"`, `weight: "normal"`                                      |
-| `body2`     | `as: "p"`, `size: "sm"`, `weight: "normal"`                                        |
-| `caption`   | `size: "xs"`, `weight: "normal"`                                                   |
-| `overline`  | `size: "xs"`, `weight: "semibold"`, `transform: "uppercase"`, `tracking: "widest"` |
-| `label`     | `size: "sm"`, `weight: "medium"`                                                   |
-| `code`      | `as: "code"`, `size: "sm"`, `fontFamily: "mono"`                                   |
+| `variant`   | Sets                                                                                        |
+| ----------- | ------------------------------------------------------------------------------------------- |
+| `display`   | `size: "9xl"`, `weight: "bold"`                                                             |
+| `h1`        | `as: "h1"`, `size: "5xl"`, `weight: "bold"`                                                 |
+| `h2`        | `as: "h2"`, `size: "4xl"`, `weight: "semibold"`                                             |
+| `h3`        | `as: "h3"`, `size: "3xl"`, `weight: "semibold"`                                             |
+| `h4`        | `as: "h4"`, `size: "2xl"`, `weight: "medium"`                                               |
+| `h5`        | `as: "h5"`, `size: "xl"`, `weight: "medium"`                                                |
+| `h6`        | `as: "h6"`, `size: "lg"`, `weight: "medium"`                                                |
+| `subtitle1` | `size: "lg"`, `weight: "normal"`                                                            |
+| `subtitle2` | `size: "base"`, `weight: "medium"`                                                          |
+| `body`      | `as: "p"`, `size: "base"`, `weight: "normal"`                                               |
+| `body2`     | `as: "p"`, `size: "sm"`, `weight: "normal"`                                                 |
+| `caption`   | `size: "xs"`, `weight: "normal"`                                                            |
+| `overline`  | `size: "xs"`, `weight: "semibold"`, `textTransform: "uppercase"`, `letterSpacing: "widest"` |
+| `label`     | `size: "sm"`, `weight: "medium"`                                                            |
+| `code`      | `as: "code"`, `size: "sm"`, `fontFamily: "mono"`                                            |
 
 ## Sample JSON configuration
 
@@ -176,9 +200,9 @@ export const componentConfig = {
 <Text block align="center" cTag="default">Centered text</Text>
 
 // Wrapping / truncation
-<Text wrap={false} cTag="default">This will not wrap and overflows its container</Text>
-<Text truncate cTag="default">This will truncate with an ellipsis…</Text>
-<Text lines="3" cTag="default">This clamps to three lines then ellipsizes…</Text>
+<Text overflow="nowrap" cTag="default">This will not wrap and overflows its container</Text>
+<Text overflow="truncate" cTag="default">This will truncate with an ellipsis…</Text>
+<Text overflow="line-clamp-3" cTag="default">This clamps to three lines then ellipsizes…</Text>
 
 // Style toggles
 <Text italic cTag="default">Italic</Text>
@@ -187,8 +211,8 @@ export const componentConfig = {
 <Text underline strikethrough cTag="default">Both at once</Text>
 
 // Transform
-<Text transform="uppercase" cTag="default">shout this</Text>
-<Text transform="capitalize" cTag="default">title case this</Text>
+<Text textTransform="uppercase" cTag="default">shout this</Text>
+<Text textTransform="capitalize" cTag="default">title case this</Text>
 
 // Color
 <Text color="brand" cTag="default">Brand colored</Text>
@@ -210,13 +234,24 @@ export const componentConfig = {
 line two`}</Text>
 ```
 
+## Title, label and description parts
+
+Every component's title, label and description part (`AccordionTitle`, `CheckboxLabel`, `TooltipDescription`, `AlertTitle`…) renders a `Text` and takes Text's props, typed `TextPartProps` (`TextProps` without `htmlFor` and `variant`). A part's element carries its meaning (a dialog's `h2` title, an inline label inside a control), so its look is set directly (`size`, `weight`, `textTransform`…) rather than with a `variant`, which can also switch the element. A part sets its own defaults (its element, and any size or weight its design needs); a size, weight, alignment or wrapping it leaves unset adds no class, so the host's own classes decide, and an unset `color` is `"inherit"`. Its `cTag` reads the part's own config key (`componentConfig.CheckboxLabel`), not `componentConfig.Text`.
+
+```tsx
+<CheckboxLabel weight="semibold" textTransform="uppercase">Remember me</CheckboxLabel>
+<TooltipDescription overflow="line-clamp-2" italic>Saved a minute ago</TooltipDescription>
+```
+
+Hosts build these props with `textPartProps(part, defaults)` (`core/part.ts`).
+
 ## Special configuration & gotchas
 
 > [!NOTE]
 > **Prop merge priority (lowest → highest): `cTag` config < `variant` defaults < explicit props.** A `variant="h1"` sets `as="h1"`, but passing `as="div"` explicitly still overrides it — same for any other prop the variant would otherwise set.
 
 > [!NOTE]
-> **`truncate` auto-applies `block`.** If you set `truncate` without `block`, the component still renders as `display: block` under the hood (required for ellipsis truncation to work) — you don't need to pass `block` yourself, but it does mean `truncate` on an otherwise-inline `<Text>` changes its box layout, not just its text overflow.
+> **`overflow="truncate"` makes the box `block`.** An ellipsis needs a block box, so a truncated `<Text>` renders as `display: block` even without `block` — which changes its box layout, not just its text overflow.
 
 > [!NOTE]
 > **`align` needs a block box to be visible.** The default element is an inline `<span>`; `align="center"` (etc.) won't visibly do anything until you also set `block` or use a block-level `as` (`p`, `div`, `h1`–`h6`). The Storybook control for `align` is hidden unless `block` is enabled, for this reason.
@@ -230,7 +265,7 @@ line two`}</Text>
 > [!WARNING]
 > **Only `#hex`, `rgb(...)` and `hsl(...)` count as custom colors.** Any other CSS color function (`oklch(...)`, `lab(...)`, `hwb(...)`, `color(...)`) is treated as a palette name, isn't found, and falls back to neutral. Stick to `#hex`, `rgb(...)`, `hsl(...)`, or a palette name.
 >
-> Custom colors are applied as an inline `style={{ color }}` on the root element, not a class. Inline styles beat any `className` you also pass, so a CSS class can't override a custom `color`.
+> Custom colors are applied as an inline `style={{ color }}` on the root element, not a class. Inline styles beat any `className` you also pass, so a CSS class can't override a custom `color`. A `style` you pass is merged over it (a `style.color` of yours wins; other properties keep the custom colour).
 
 - **No slot system, no compound sub-components** — unlike `Button`/`Tag`, `Text` is a single component with a flat prop surface.
 - **`as` is limited to semantic text tags** — `TextElement` (the list above). Interactive, void and structural tags are refused (falling back to `<span>`), so Text can never become a button, an input or a nested interactive element. **`variant` sets size, `as` sets the level**: `<Text variant="h1" as="h2">` is an `<h2>` that looks like an h1. Use `as="label"` with `htmlFor` for a form label.
@@ -238,6 +273,31 @@ line two`}</Text>
 - **No other dependencies** — self-contained, per the module's original README.
 
 ## Changes in this version
+
+### `overflow={null}` adds no class
+
+An explicit `null` `overflow` adds no wrapping class, so a part whose host sets its own wrapping keeps it. Unset, `overflow` is still `"wrap"`.
+
+- **`leading` → `lineHeight`, `tracking` → `letterSpacing`, `transform` → `textTransform`**, named after the CSS properties they set (also in `componentConfig.Text` presets). The types follow: `TextLeading` → `TextLineHeight`, `TextTracking` → `TextLetterSpacing`. No aliases.
+- **`overflow`: `"clamp-1"` … `"clamp-6"` are renamed `"line-clamp-1"` … `"line-clamp-6"`**, matching the `line-clamp-N` values other components take. No aliases.
+
+### One `overflow` prop
+
+| Before                           | After                                           |
+| -------------------------------- | ----------------------------------------------- |
+| `wrap` (default) / `wrap={true}` | `overflow="wrap"` (default)                     |
+| `wrap={false}`                   | `overflow="nowrap"`                             |
+| `as="pre"` with `wrap` unset     | `overflow="preserve"` (still the `pre` default) |
+| `truncate`                       | `overflow="truncate"`                           |
+| `lines="3"`                      | `overflow="line-clamp-3"`                       |
+| `lines="none"`                   | leave `overflow` unset                          |
+
+`wrap`, `truncate`, `lines` and the `TextLines` type are removed; `TextOverflow` is added. Popover's header text config takes `overflow` in place of `wrap` / `truncate`.
+
+### Fixes and layout
+
+- A `style` passed together with a custom `color` (`#hex`, `rgb()`, `hsl()`) used to replace the inline colour; it is now merged over it.
+- The body moved to `core/TextCore.tsx` (with `utils.ts` → `core/utils.ts`); `Text.tsx` is a thin re-export, and `index.ts` lists its type exports by name.
 
 ### Colour System migration
 

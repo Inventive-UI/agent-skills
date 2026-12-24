@@ -2,20 +2,22 @@
 
 # Button — Component Usage
 
-Two parts: a standard `Button` and an icon-only `IconButton`. A dropdown button is a `Button` handed to `Menu` as its `trigger`; a split button is a [`ButtonGroup`](ButtonGroup.md), a separate component, holding a `Button` and such a trigger.
+Two parts: `Button`, and the content written beside a `Button`'s text: the framework's `Asset` for icons, flags and logos, the library's avatar, key and badge parts written directly, and `Addon` for any other element. To join buttons into one control, use [`ButtonGroup`](ButtonGroup.md), a separate component.
 
 ## Table of contents
 
 - [Which API do I use?](#which-api-do-i-use)
 - [Import & setup](#import--setup)
+- [Composition](#composition)
 - [Quick usage](#quick-usage)
 - [Props reference](#props-reference)
 - [Variant-specific differences](#variant-specific-differences)
-- [Dropdown and split buttons](#dropdown-and-split-buttons)
-- [Slot props (`prefix`, `suffix`, `slots`, `IconButton` `icon`)](#slot-props-prefix-suffix-slots-iconbutton-icon)
+- [Content: text, `Asset` and `Addon`](#content-text-asset-and-addon)
+- [Migrating from `prefix` / `suffix`](#migrating-from-prefix--suffix)
 - [Sample JSON configuration](#sample-json-configuration)
 - [Usage examples for every type](#usage-examples-for-every-type)
 - [Special configuration & gotchas](#special-configuration--gotchas)
+- [Changes in this version](#changes-in-this-version)
 - [Related docs](#related-docs)
 
 ## Which API do I use?
@@ -24,70 +26,121 @@ Two parts: a standard `Button` and an icon-only `IconButton`. A dropdown button 
 flowchart TD
     A[Need a clickable action?] --> B{What should it do?}
     B -->|Single action, has a text label| C["Button"]
-    B -->|Single action, icon only, no visible label| D["IconButton"]
-    B -->|Click opens a dropdown menu| E["Menu with trigger={&lt;Button indicator /&gt;}"]
-    B -->|Primary action + separate dropdown trigger| F["ButtonGroup: Button + Menu trigger"]
+    B -->|Single action, icon only, no visible label| D["Button with one Asset + aria-label"]
     B -->|Several related actions side by side| G["ButtonGroup"]
 ```
 
-`Button` and `IconButton` share one implementation (`useButtonCore`). [`ButtonGroup`](ButtonGroup.md) is its own component and layout only: it flattens the corners where its buttons meet and hands them group-wide defaults. The popup, focus and keyboard handling of a dropdown come from `Menu`.
+An icon-only button is a `Button` whose only child is one `Asset` (or only a `ButtonIndicator`), named by `aria-label`. [`ButtonGroup`](ButtonGroup.md) is its own component and layout only: it flattens the corners where its buttons meet and hands them group-wide defaults.
 
 ## Import & setup
 
 ```tsx
-import {
-  Button,
-  ButtonGroup,
-  IconButton,
-  Menu,
-  MenuItem,
-} from "@inventive-ui/components";
+import { Addon, Asset, Button, ButtonGroup } from "@inventive-ui/components";
 // Parts are named exports — there is no Button.Group dot syntax.
 ```
 
 > [!NOTE]
 > Colors, radius, spacing and typography come from `theme.config.ts`, applied by the bootstrap that `iui init` wires into the app entry. No per-component setup call is needed. See the `iui-setup` and `iui-config` skills.
 
+## Composition
+
+A button is written as one element whose **children are its content row**, in the order written. Everything else is a prop the button draws for you.
+
+```text
+ButtonGroup                     optional: joins buttons into one control
+├── BadgeCounter | BadgeDot …   optional: wraps the button, sits at its placement
+│   └── Button
+│       ├── Asset …             start: written before the text (or a media part, Addon)
+│       ├── text | label=
+│       │   └── description=    stacked on the label
+│       ├── Asset …             end: written after the text (or a media part, Addon)
+│       ├── ButtonIndicator     open/close chevron, where written (usually last)
+│       └── loader              replaces the content while loading (the theme's spinner)
+└── Button aria-label=          icon-only: one Asset, no text
+    └── Asset
+```
+
+| Piece       | What it is                                                                     | How you write it                                                                     |
+| ----------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------ |
+| Text        | The label area (with `description` stacked on it)                              | Text children, or the `label` prop                                                   |
+| `Asset`     | An icon, flag, logo or other package glyph, sized for the button               | `<Asset value={…} />` children — before the text for the start, after it for the end |
+| Media parts | `Avatar`, `Kbd`, `BadgeCounter` and the other media parts                      | Written directly among the children, e.g. `<Avatar name="AI" size="xs" />`           |
+| `Addon`     | Any other element or text beside the label                                     | `<Addon>…</Addon>` children                                                          |
+| Indicator   | A trailing chevron for a button that opens a popup; turns with `aria-expanded` | A `<ButtonIndicator />` child, where the chevron goes (usually last)                 |
+| Badge       | A Badge part pinned to a corner or edge of the button                          | Wrap the button: `<BadgeCounter count={3}><Button>…</Button></BadgeCounter>`         |
+| Loader      | Shown while `loading`, with `loadingText` beside it                            | `loading`, spinner from `assets.config.json` → `loader`                              |
+| Icon-only   | One icon, no text: square, named by `aria-label`                               | A `Button` whose only child is one `<Asset>`, plus `aria-label`                      |
+
+```tsx
+<ButtonGroup aria-label="Document" variant="outline">
+  <BadgeCounter count={3}>
+    <BadgeTarget>
+      <Button>
+        <Asset value={{ type: "icon", name: "@check" }} />
+        Save
+      </Button>
+    </BadgeTarget>
+  </BadgeCounter>
+  <Button aria-label="Delete">
+    <Asset value={{ type: "icon", name: "@delete" }} />
+  </Button>
+</ButtonGroup>
+```
+
+An `Asset` takes a package glyph in `value` as an asset object (`{ type: "icon", name: "@check" }`), sized and coloured for the button. The library's media parts are written directly; any other element goes in an `Addon`, drawn as it is.
+
+```tsx
+// An asset: an asset object; an alias goes in its name
+<Button>
+  <Asset value={{ type: "icon", name: "@check" }} />
+  Save
+</Button>
+
+// A media part, written directly
+<Button>
+  Inbox
+  <BadgeCounter count={3} />
+</Button>
+```
+
+Around the button: **`ButtonGroup`** joins buttons into one control — flat inner corners, one shared outline — and hands them group-wide `size` / `variant` / `appearance` / `color`.
+
 ## Quick usage
 
 ```tsx
-// Default button
+// Default button — content is children, in the order written
 <Button
-  label="Save Changes"
   color="brand"
   variant="solid"
   appearance="strong"
   size="base"
-  prefix={{ type: "icon", name: "@save", style: "outlined" }}
   loading={isSaving}
   loadingText="Saving..."
   onClick={handleSave}
-/>
+>
+  <Asset value={{ type: "icon", name: "@check" }} />
+  Save Changes
+</Button>
+
+// Several prefixes and several suffixes: every item before the text is a prefix,
+// every item after it is a suffix, drawn in the order written
+<Button>
+  <Asset value={{ type: "flag", code: "IN" }} />   {/* prefix 1 */}
+  <Avatar name="AI" size="xs" /> {/* prefix 2 */}
+  India
+  <BadgeCounter count={3} />     {/* suffix 1 */}
+  <Asset value={{ type: "icon", name: "@expand" }} />                        {/* suffix 2 */}
+</Button>
 
 // Icon-only button — aria-label (or aria-labelledby) is mandatory
-<IconButton
+<Button
   aria-label="Delete item"
-  icon={{ type: "icon", name: "@trash", style: "outlined" }}
   color="danger"
   variant="ghost"
   onClick={handleDelete}
-/>
-
-// Dropdown button — Menu renders the trigger, opens on click / ArrowDown,
-// and sets aria-haspopup, aria-expanded and aria-controls on it.
-<Menu trigger={<Button label="Actions" indicator />}>
-  <MenuItem value="edit" onClick={handleEdit}>Edit</MenuItem>
-  <MenuItem value="delete" onClick={handleDelete}>Delete</MenuItem>
-</Menu>
-
-// Split button — primary action + dropdown trigger, joined by ButtonGroup
-<ButtonGroup aria-label="Deploy" color="brand" variant="solid">
-  <Button label="Deploy" onClick={handleDeploy} />
-  <Menu placement="bottom-end" trigger={<Button indicator aria-label="More deploy options" />}>
-    <MenuItem value="staging">Deploy to staging</MenuItem>
-    <MenuItem value="preview">Deploy preview</MenuItem>
-  </Menu>
-</ButtonGroup>
+>
+  <Asset value={{ type: "icon", name: "@delete" }} />
+</Button>
 
 // Button group
 <ButtonGroup aria-label="Text alignment" variant="outline">
@@ -99,15 +152,15 @@ import {
 
 ## Props reference
 
-All variants share **`BaseButtonProps`** (aliased as `ButtonProps`). It also extends every native `<button>` HTML attribute (`id`, `name`, `form`, `style`, `data-*`, etc.) except `color`, `onToggle`, `prefix`, and `type`, which are redefined below.
+All variants share **`BaseButtonProps`** (aliased as `ButtonProps`). It also extends every native `<button>` HTML attribute (`id`, `name`, `form`, `style`, `data-*`, etc.) except `color`, `onToggle`, `onChange`, `prefix` and `type` (Button types its own `onChange` and `type`). (`prefix` is the native HTML attribute, left out; Button has no `prefix` prop — see [Content](#content-text-asset-and-addon).)
 
 ### Content
 
-| Prop          | Type                                               | Required | Default | Description                                                                    |
-| ------------- | -------------------------------------------------- | -------- | ------- | ------------------------------------------------------------------------------ |
-| `label`       | `React.ReactNode`                                  | No       | —       | Button text/content.                                                           |
-| `children`    | `React.ReactNode`                                  | No       | —       | Alternative to `label`.                                                        |
-| `description` | `{ text?: string; placement?: "top" \| "bottom" }` | No       | —       | Secondary text line under/above the label. `placement` defaults to `"bottom"`. |
+| Prop          | Type                                               | Required | Default | Description                                                                                                                                      |
+| ------------- | -------------------------------------------------- | -------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `children`    | `React.ReactNode`                                  | No       | —       | The content, in the order written: text, and `Asset`s, media parts or `Addon`s before or after it. See [Content](#content-text-asset-and-addon). |
+| `label`       | `React.ReactNode`                                  | No       | —       | The text as a prop. Text children win over it; with no text children it renders after the other children.                                        |
+| `description` | `{ text?: string; placement?: "top" \| "bottom" }` | No       | —       | Secondary text line under/above the label. `placement` defaults to `"bottom"`.                                                                   |
 
 ### Appearance
 
@@ -127,21 +180,17 @@ All variants share **`BaseButtonProps`** (aliased as `ButtonProps`). It also ext
 
 ### Icon / type / behavior
 
-| Prop          | Type                                     | Required | Default                                | Description                                                                                                                                                                                                                                                                                                                                                              |
-| ------------- | ---------------------------------------- | -------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `type`        | `"button" \| "submit" \| "reset"`        | No       | `"button"`                             | The native `<button type>`, for forms. Defaults to the inert `"button"`, not the browser's implicit `"submit"`. The shape comes from the part you render: `Button` or `IconButton`.                                                                                                                                                                                      |
-| `as`          | `"button" \| "a" \| React.ComponentType` | No       | `"button"` (or `"a"` if `href` is set) | `"button"` or `"a"`, or a routing component (`react-router`'s `Link`, `next/link`) so the button navigates client-side. **Any other string is rejected** (see gotchas). A link host (`"a"` or a component) with neither `href` nor `to` renders `<button type="button">` instead, with a dev warning.                                                                    |
-| `href`        | `string`                                 | No       | —                                      | If set, forces `as="a"` and the button navigates like a link.                                                                                                                                                                                                                                                                                                            |
-| `prefix`      | `AssetOrNode`                            | No       | —                                      | Leading content (an icon/flag/logo asset, or an element such as `<Avatar />` or a badge), before the label. Use `suffix` for content after the label. An icon with no label is an icon-only button.                                                                                                                                                                      |
-| `suffix`      | `AssetOrNode`                            | No       | —                                      | Trailing content.                                                                                                                                                                                                                                                                                                                                                        |
-| `indicator`   | `boolean \| AssetOrNode`                 | No       | —                                      | A trailing open/close chevron after `suffix`, for a button that opens a popup. `true` draws `@expand`; an asset or element replaces it. It turns while `aria-expanded` is true, which `Menu`'s `trigger` sets; without `aria-expanded`, a click turns it and an outside press, Escape or Tab turns it back. Alone (no label/prefix/suffix) it makes an icon-only button. |
-| `loading`     | `boolean`                                | No       | `false`                                | Shows a loader; blocks clicks after the first (see states doc).                                                                                                                                                                                                                                                                                          |
-| `loadingText` | `string`                                 | No       | —                                      | Text shown next to the spinner while `loading` is true.                                                                                                                                                                                                                                                                                                                  |
-| `loader`      | `AssetOrNode` (a `type: "loader"` asset) | No       | —                                      | Overrides the loader's appearance.                                                                                                                                                                                                                                                                                                                                       |
-| `toggle`      | `boolean`                                | No       | `false`                                | Turns the button into a toggle (selected/unselected).                                                                                                                                                                                                                                                                                                                    |
-| `selected`    | `boolean`                                | No       | —                                      | Controlled selected state when `toggle` is true.                                                                                                                                                                                                                                                                                                                         |
-| `onChange`    | `(selected: boolean) => void`            | No       | —                                      | Called with the new selected state when a `toggle` button is pressed, controlled or not.                                                                                                                                                                                                                                                                                 |
-| `selectStyle` | `{ appearance?; color?; variant? }`      | No       | —                                      | Overrides `appearance`/`color`/`variant` while the button is selected.                                                                                                                                                                                                                                                                                                   |
+| Prop          | Type                                     | Required | Default                                | Description                                                                                                                                                                                                                                                                                           |
+| ------------- | ---------------------------------------- | -------- | -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `type`        | `"button" \| "submit" \| "reset"`        | No       | `"button"`                             | The native `<button type>`, for forms. Defaults to the inert `"button"`, not the browser's implicit `"submit"`. An icon-only button (one `Asset`, no text) is square.                                                                                                                                 |
+| `as`          | `"button" \| "a" \| React.ComponentType` | No       | `"button"` (or `"a"` if `href` is set) | `"button"` or `"a"`, or a routing component (`react-router`'s `Link`, `next/link`) so the button navigates client-side. **Any other string is rejected** (see gotchas). A link host (`"a"` or a component) with neither `href` nor `to` renders `<button type="button">` instead, with a dev warning. |
+| `href`        | `string`                                 | No       | —                                      | If set, forces `as="a"` and the button navigates like a link.                                                                                                                                                                                                                                         |
+| `loading`     | `boolean`                                | No       | `false`                                | Shows a loader; clicks are ignored while loading, and the button keeps focus (see states doc).                                                                                                                                                                                        |
+| `loadingText` | `string`                                 | No       | —                                      | Text shown next to the spinner while `loading` is true.                                                                                                                                                                                                                                               |
+| `toggle`      | `boolean`                                | No       | `false`                                | Turns the button into a toggle (selected/unselected).                                                                                                                                                                                                                                                 |
+| `selected`    | `boolean`                                | No       | —                                      | Controlled selected state when `toggle` is true.                                                                                                                                                                                                                                                      |
+| `onChange`    | `(selected: boolean) => void`            | No       | —                                      | Called with the new selected state when a `toggle` button is pressed, controlled or not.                                                                                                                                                                                                              |
+| `selectStyle` | `{ appearance?; color?; variant? }`      | No       | —                                      | Overrides `appearance`/`color`/`variant` while the button is selected.                                                                                                                                                                                                                                |
 
 ### `ButtonGroup`
 
@@ -149,175 +198,265 @@ All variants share **`BaseButtonProps`** (aliased as `ButtonProps`). It also ext
 
 ### Accessibility
 
-| Prop                                   | Type                                                                                  | Required                  | Default | Description                                                                                                                                                        |
-| -------------------------------------- | ------------------------------------------------------------------------------------- | ------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `aria-label`                           | `string`                                                                              | **Yes, for `IconButton`** | —       | Accessible name. Required whenever the button has no visible text (icon-only), unless `aria-labelledby` names it.                                                  |
-| `aria-haspopup`                        | `boolean \| "menu" \| "listbox" \| "tree" \| "grid" \| "dialog" \| "true" \| "false"` | No                        | —       | Popup type indicator; `Menu`'s `trigger` sets `"menu"`.                                                                                                            |
-| `aria-expanded`                        | `boolean`                                                                             | No                        | —       | Popup open state; `Menu`'s `trigger` keeps it in sync. Also turns the `indicator`.                                                                                 |
-| `aria-controls`                        | `string`                                                                              | No                        | —       | ID of the element controlled by the button.                                                                                                                        |
-| `aria-labelledby` / `aria-describedby` | `string`                                                                              | No                        | —       | IDs of labelling/describing elements. `aria-labelledby` satisfies the icon-only name requirement. Helper text (`description`) is already wired as the description. |
+| Prop                                   | Type                                                                                  | Required                | Default | Description                                                                                                                                                        |
+| -------------------------------------- | ------------------------------------------------------------------------------------- | ----------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `aria-label`                           | `string`                                                                              | **Yes, when icon-only** | —       | Accessible name. Required whenever the button has no visible text (icon-only), unless `aria-labelledby` names it.                                                  |
+| `aria-haspopup`                        | `boolean \| "menu" \| "listbox" \| "tree" \| "grid" \| "dialog" \| "true" \| "false"` | No                      | —       | Popup type indicator; set it to the kind of popup the button opens.                                                                                                |
+| `aria-expanded`                        | `boolean`                                                                             | No                      | —       | Popup open state; keep it in sync with the popup. Also turns a `ButtonIndicator`.                                                                                  |
+| `aria-controls`                        | `string`                                                                              | No                      | —       | ID of the element controlled by the button.                                                                                                                        |
+| `aria-labelledby` / `aria-describedby` | `string`                                                                              | No                      | —       | IDs of labelling/describing elements. `aria-labelledby` satisfies the icon-only name requirement. Helper text (`description`) is already wired as the description. |
 
 `aria-disabled` and `aria-busy` are not props: they follow `disabled` and `loading` (a native
 `<button>` gets `disabled`; a link gets `aria-disabled` and leaves the tab order; loading sets
 `aria-busy` only and stays focusable; it is busy, not unavailable). Values passed for them are dropped.
 
-### Badges & advanced slots
+### Badges & other props
 
-| Prop         | Type                                                            | Required | Default | Description                                                                                                                                                                                                                                               |
-| ------------ | --------------------------------------------------------------- | -------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `slots`      | `{ topStart?; topEnd?; bottomStart?; bottomEnd?: AssetOrNode }` | No       | —       | Corner overlays (badges, status dots, icons). Pass a ready element (e.g. `<BadgeCounter />`, or `<Tooltip><BadgeCounter /></Tooltip>`), which renders as-is and keeps pointer events, or an asset, which is sized for the button and stays click-through. |
-| `classNames` | `{ prefix?: string; suffix?: string }`                          | No       | —       | Extra classes for the `prefix` / `suffix` slot wrappers.                                                                                                                                                                                                  |
-| `cTag`       | `string`                                                        | No       | —       | Component-config override tag; looks up `componentConfig.Button[cTag]` from `IUIContext` to apply per-instance default prop overrides. Explicit props win over the config entry.                                                                          |
-| `tabIndex`   | `number`                                                        | No       | —       | Explicit tab order .                                                                                                                                                                                                                                      |
+A button has no badge prop. Wrap it in a Badge part, which sits on the button at its `placement` (default `top-end`; `bottom-end` for `BadgeStatusIndicator`): `<BadgeCounter count={3}><Button>Inbox</Button></BadgeCounter>`. See [Badge — anchoring a badge on an element](Badge.md#anchoring-a-badge-on-an-element).
+
+| Prop       | Type     | Required | Default | Description                                                                                                                                                                      |
+| ---------- | -------- | -------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cTag`     | `string` | No       | —       | Component-config override tag; looks up `componentConfig.Button[cTag]` from `IUIContext` to apply per-instance default prop overrides. Explicit props win over the config entry. |
+| `tabIndex` | `number` | No       | —       | Explicit tab order .                                                                                                                                                             |
 
 ## Variant-specific differences
 
-|                                                     | `Button`           | `IconButton`     |
-| --------------------------------------------------- | ------------------ | ---------------- |
-| `aria-label`                                        | optional           | **required**     |
-| `icon`                                              | n/a (use `prefix`) | **required**     |
-| `prefix` / `suffix`                                 | ✅ supported       | n/a (use `icon`) |
-| `indicator`                                         | ✅ supported       | ✅ supported     |
-| `loading`/ `loadingText` / `loader`                 | ✅ supported       | ✅ supported     |
-| `toggle` / `selectStyle` / `selected` / `onToggle*` | ✅ supported       | ✅ supported     |
+|                                         | With text     | Icon-only (one `Asset`, no text)                 |
+| --------------------------------------- | ------------- | ------------------------------------------------ |
+| `aria-label`                            | optional      | **required** (development and test builds throw) |
+| Shape                                   | text width    | square, the button's height on each side         |
+| Minimum width                           | per size      | none                                             |
+| `Asset` / media part / `Addon` children | ✅ any number | exactly one                                      |
+| `ButtonIndicator` child                 | ✅ supported  | ✅ on its own: the chevron is the icon           |
+| `loading` / `toggle` / `selectStyle`    | ✅ supported  | ✅ supported                                     |
 
-## Dropdown and split buttons
+## Content: text, `Asset` and `Addon`
 
-`Menu` takes the button that opens it as `trigger`. It renders the button in place, anchors to it, keeps its own open state (or follows `open` / `onOpenChange`), opens on click and on ArrowDown/ArrowUp, returns focus to it on close, and sets `aria-haspopup="menu"`, `aria-expanded` and `aria-controls` on it. The menu is named by the trigger unless you pass `aria-label`. Give the trigger `indicator` for the chevron.
+A button's content is its **children, in the order they are written**: text, and, for anything that isn't text, an `Asset` (icons, flags, logos, emoji, file types, loaders), one of the library's media parts written directly (avatars, badges, keyboard keys) or an `Addon` (your own components). An item written before the text sits at the start, one written after it at the end (in a right-to-left page, the other way round). Any number of either.
+
+These are read the same way by every component that takes content among its children — the same `<Asset>`, media parts and `<Addon>` work in `SegmentedControlItem`, `Tag`, `Link`, `Breadcrumb`, `ListboxItem`, `Checkbox`, `Radio`, `Switch` and `Emptystate`. Import `Asset` and `Addon` from the package root (`import { Asset, Addon } from "@inventive-ui/components"`); `Asset` also comes from `@inventive-ui/framework/assets`.
 
 ```tsx
-// Dropdown button
-<Menu trigger={<Button label="Export" prefix={{ type: "icon", name: "download" }} indicator />}>
-  <MenuItem value="pdf">PDF</MenuItem>
-  <MenuItem value="csv">CSV</MenuItem>
-</Menu>
-
-// Icon-only dropdown
-<Menu placement="bottom-end" trigger={<IconButton icon="@more" aria-label="More actions" />}>
-  <MenuItem value="rename">Rename</MenuItem>
-</Menu>
-
-// Split button
-<ButtonGroup aria-label="Save">
-  <Button label="Save" onClick={handleSave} />
-  <Menu placement="bottom-end" trigger={<Button indicator aria-label="More save options" />}>
-    <MenuItem value="draft">Save as draft</MenuItem>
-  </Menu>
-</ButtonGroup>
+<Button>
+  <Asset value={{ type: "icon", name: "@search" }} /> {/* an alias */}
+  <Asset value={{ type: "flag", code: "IN" }} /> {/* an asset object */}
+  <Avatar name="AI" size="xs" /> {/* a media part */}
+  Search
+  <BadgeCounter count={3} />
+</Button>
 ```
 
-Need to drive the menu yourself (a trigger elsewhere on the page, or a popup that isn't a `Menu`)? Use `Menu`'s `anchorEl` + `open` + `onClose`, and set `aria-haspopup` / `aria-expanded` on your `Button`; its `indicator` still turns with `aria-expanded`.
+### Several prefixes and suffixes
 
-### Migrating from `ButtonMenu` / `ButtonSplit`
+There is no limit and no `direction` prop: an item's side is where you write it.
 
-Both were removed in favour of the composition above.
+```tsx
+// Two prefixes
+<Button>
+  <Asset value={{ type: "icon", name: "cloud" }} />
+  <Asset value={{ type: "icon", name: "upload" }} />
+  Upload to cloud
+</Button>
 
-| Before                                                       | After                                                                                                                           |
-| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
-| `<ButtonMenu label="Actions">{renderPopup}</ButtonMenu>`     | `<Menu trigger={<Button label="Actions" indicator />}>…items…</Menu>`                                                           |
-| `<ButtonSplit label="Save" onClick={save}>{…}</ButtonSplit>` | `<ButtonGroup><Button label="Save" onClick={save} /><Menu trigger={<Button indicator aria-label="…" />}>…</Menu></ButtonGroup>` |
-| `prefix` / `suffix` on either                                | the same props on the `Button` (for a split, on the first `Button`)                                                             |
-| the built-in arrow                                           | `indicator` on the trigger `Button`                                                                                             |
-| `switcher={{ expand, collapse }}`                            | `indicator={yourIcon}` (it turns while open)                                                                                    |
-| `defaultOpen`                                                | `Menu` `defaultOpen`                                                                                                            |
-| `disableCloseOnOutsideClick`                                 | control `Menu` with `open` / `onOpenChange` and ignore `"backdropClick"` closes in `onClose`                                    |
-| `onSecondaryClick`                                           | `onClick` on the trigger `Button` (runs before the menu toggles)                                                                |
-| `offset`                                                     | not needed: `Menu` keeps its own gap from the trigger                                                                           |
-| render-prop `({ isOpen, close, anchorEl })`                  | `Menu` children / `options`; `closeOnSelect` closes it                                                                          |
-| `cTag` defaults `btn-menu-default` / `btn-split-default`     | none: pass a `cTag` on the `Button` if your `componentConfig` used those entries                                                |
+// Two suffixes
+<Button>
+  Inbox
+  <BadgeCounter count={12} />
+  <Asset value={{ type: "icon", name: "@expand" }} />
+</Button>
 
-## Slot props (`prefix`, `suffix`, `slots`, `IconButton` `icon`)
+// Prefixes and suffixes together
+<Button>
+  <Asset value={{ type: "logo", name: "github" }} />
+  <Avatar name="AI" size="xs" />
+  ai-team/components
+  <Kbd keys="⌘K" size="xs" />
+  <Asset value={{ type: "icon", name: "open_in_new" }} />
+</Button>
 
-These props are typed `AssetOrNode` (from `@inventive-ui/framework/assets`). Pass either an **asset** — an alias string such as `"@save"` or a descriptor object with a `type` from the asset set below — or **anything React renders** (an element such as `<Avatar />`, `<Kbd />` or `<BadgeCounter />`, or text). There is no slot registry: components are imported and passed as elements. The button sizes assets for its `size` and colours icons/logos with `currentColor` unless you set `color` yourself; elements and text render as given and size themselves.
+// Only components, no text: they render side by side in the order written.
+// With no text there is no "before" or "after", and nothing to name the
+// button by, so give it an aria-label (development throws without one)
+<Button aria-label="Assigned to AI, 3 updates">
+  <Avatar name="AI" size="xs" />
+  <BadgeCounter count={3} />
+</Button>
+
+// With the `label` prop instead of text children, every item is a prefix:
+// `label` renders after them. For suffixes, write the text as a child
+<Button label="Save">
+  <Asset value={{ type: "icon", name: "@check" }} />
+  <Kbd keys="S" size="xs" />
+</Button>
+
+// Text between items is fine too — each run of text stays where it is written
+<Button>
+  <Asset value={{ type: "flag", code: "IN" }} />
+  INR
+  <Asset value={{ type: "icon", name: "arrow_forward" }} />
+  <Asset value={{ type: "flag", code: "US" }} />
+  USD
+</Button>
+```
+
+### Three kinds of content
+
+Anything beside the text is one of three kinds, all written among the children; anything else is text.
+
+| Kind                       | For                                                                                                                        | Example                                              |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| `Asset`                    | Package glyphs: icons, flags, logos, color logos, emoji, file types, loaders                                               | `<Asset value={{ type: "icon", name: "@check" }} />` |
+| Media parts, written as is | The library's `Avatar`, `AvatarGroup`, `Kbd`, `KbdGroup`, `BadgeDot`, `BadgeCounter`, `BadgeStatusIndicator`, `BadgeLabel` | `<Avatar name="AI" size="xs" />`                     |
+| `Addon`                    | Any other element or text beside the label: a custom logo, a third-party widget, a word                                    | `<Addon><MyLogo /></Addon>`                          |
+
+A media part keeps its own `className` (no wrapper is drawn around it); an `Asset`'s or `Addon`'s `className` styles the wrapper the button draws.
+
+```tsx
+<Button>
+  <Asset value={{ type: "icon", name: "auto_awesome" }} />
+  <Avatar name="AI" size="xs" />
+  Ask AI
+  <Addon>
+    <MyBetaPill />
+  </Addon>
+  <BadgeCounter count={3} />
+</Button>
+```
+
+### `Asset` props
+
+`<Asset value={…} />` takes an asset object; the asset types are the ones in the table below. It is for package glyphs only: avatars, keys and badges are written directly, and any other element goes in an `Addon`.
+
+| `Asset` prop | Type       | Description                                                                                                               |
+| ------------ | ---------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `value`      | asset      | What to draw: an asset object with a `type` (table below), e.g. `{ type: "icon", name: "@check" }`. Sized for the button. |
+| `size`       | asset size | Overrides the size the button picks for the asset.                                                                        |
+| `className`  | `string`   | Classes for the wrapper the button draws around it, after its own.                                                        |
+
+### `Addon` props
+
+`import { Addon } from "@inventive-ui/components"`. Outside a host it draws its children plainly.
+
+| `Addon` prop | Type        | Description                                                        |
+| ------------ | ----------- | ------------------------------------------------------------------ |
+| `children`   | `ReactNode` | The element or text to draw beside the label, as given.            |
+| `className`  | `string`    | Classes for the wrapper the button draws around it, after its own. |
+
+- **Sizing.** An asset is sized for the button's `size`, and icons and logos take the button's text colour (`currentColor`) unless you set `color`. Media parts and an `Addon`'s content render as given — size them yourself (e.g. `size="xs"`), or in `1em` with `currentColor` to follow the button.
+- **Icon-only.** One `Asset` (or only a `ButtonIndicator`) and no text is an icon-only button: square, and it needs `aria-label` or `aria-labelledby` (development throws without one). Two items, or any text, is not icon-only.
+- **`label`.** Text children win over the `label` prop. With no text children, `label` renders after the other children — so for an item after the text, write the text as a child.
+- **Fragments are fine.** Items inside `<>…</>` (a conditional group) count as if written directly. An `Asset` inside a component of your own does not: the button can't see into it.
+- **Loading** swaps the content for the spinner and the `loadingText` (or the text), as before.
+- **Write assets as objects.** An alias goes in the object's `name`: `<Asset value={{ type: "icon", name: "@settings" }} />`, with options beside it (`{ type: "icon", name: "@settings", filled: true }`). Don't pass the bare string (`value="@settings"`).
+- **Outside a component** an `Asset` just renders its glyph, and an `Addon` its children.
+
+Corner badges wrap the button: `<BadgeCounter count={3}><Button>…</Button></BadgeCounter>`.
 
 <details>
 <summary><strong>Supported asset types and example shapes</strong></summary>
 
-| `type`                                    | Example                                               | Notes                                                                                                                                                                                                                                        |
-| ----------------------------------------- | ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `prefix` / `suffix` / `IconButton` `icon` | `{ type: "icon", name: "@save", style: "outlined" }`  | Also accepts `library: "materialSymbols" \| "material-symbols" \| "materialIcons" \| "material-icons" \| "lucide" \| "phosphor"`, `filled`, `strokeWidth`. A bare alias string (`"@save"`) is the same as `{ type: "icon", name: "@save" }`. |
-| `loader`                                  | `{ type: "loader", size: 24, strokeWidth: 3 }`        | Used for `loader`; size/stroke auto-derive from button `size` if omitted.                                                                                                                                                                    |
-| `flag`                                    | `{ type: "flag", code: "US", shape: "rectangle" }`    | `shape`: `rectangle \| square \| circle`.                                                                                                                                                                                                    |
-| `logo` / `color-logo`                     | `{ type: "logo", name: "github", size: "md" }`        | From `@inventive-ui/logos` / `@inventive-ui/color-logos`.                                                                                                                                                                                    |
-| `emoji`                                   | `{ type: "emoji", name: "rocket", size: "medium" }`   |                                                                                                                                                                                                                                              |
-| `file-type`                               | `{ type: "file-type", extension: "pdf", size: "lg" }` |                                                                                                                                                                                                                                              |
+| `type`                | Example                                               | Notes                                                                                                                                                                                                     |
+| --------------------- | ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Asset` `value`       | `{ type: "icon", name: "@check" }`                    | Also accepts `style` (defaults to the theme's, `outlined`), `library: "materialSymbols" \| "material-symbols" \| "materialIcons" \| "material-icons" \| "lucide" \| "phosphor"`, `filled`, `strokeWidth`. |
+| `loader`              | `{ type: "loader", size: 24, strokeWidth: 3 }`        | A spinner glyph in an `Asset`; size/stroke auto-derive from the button `size` if omitted.                                                                                                                 |
+| `flag`                | `{ type: "flag", code: "US", shape: "rectangle" }`    | `shape`: `rectangle \| square \| circle`.                                                                                                                                                                 |
+| `logo` / `color-logo` | `{ type: "logo", name: "github", size: "md" }`        | From `@inventive-ui/logos` / `@inventive-ui/color-logos`.                                                                                                                                                 |
+| `emoji`               | `{ type: "emoji", name: "rocket", size: "medium" }`   |                                                                                                                                                                                                           |
+| `file-type`           | `{ type: "file-type", extension: "pdf", size: "lg" }` |                                                                                                                                                                                                           |
 
-Avatars, keyboard keys and badges are components, not assets — pass them as elements, e.g. `prefix={<Avatar name="AI" size="sm" />}` or `slots={{ topEnd: <BadgeCounter count={5} max={10} color="danger" /> }}`.
+Avatars, keyboard keys and badges are components, not assets — write them directly among the children, e.g. `<Avatar name="AI" size="sm" />`, or a badge wrapping the button: `<BadgeCounter count={5} max={10} color="danger"><Button>…</Button></BadgeCounter>`.
 
 </details>
 
+### `ButtonIndicator`
+
+The open/close chevron of a button that opens a popup, drawn where it is written among the
+children — usually last. It turns while the button's `aria-expanded` is true, which `Menu`
+sets for you through its `MenuTrigger`; the button keeps no open state of its own.
+
+```tsx
+<Menu><MenuTrigger><Button>Actions<ButtonIndicator /></Button></MenuTrigger>…</Menu>
+
+// Another glyph in place of `@expand`: an <Asset> child
+<Button aria-expanded={open}>
+  Sort
+  <ButtonIndicator>
+    <Asset value={{ type: "icon", name: "arrow_drop_down" }} />
+  </ButtonIndicator>
+</Button>
+```
+
+| Prop        | Type            | Description                                                                                                                                                                                                           |
+| ----------- | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `children`  | `ReactNode`     | What to draw in place of `@expand`: an `<Asset>` (sized for the button unless it sets `size`) or any other element. Text stays text, as in the button itself. A `cTag` preset may give an `"@alias"` or a descriptor. |
+| `className` | `string`        | Classes on the indicator's wrapper, after its own.                                                                                                                                                                    |
+| `style`     | `CSSProperties` | Inline styles on the indicator's wrapper, merged over its own.                                                                                                                                                        |
+| `cTag`      | `string`        | Merges `componentConfig.ButtonIndicator[cTag]` under these props.                                                                                                                                                     |
+
+Alone (no text and no `Asset`) it makes an icon-only button, which needs `aria-label`. Outside
+a `Button` it draws nothing, with a development warning.
+
+## Migrating from `prefix` / `suffix`
+
+`prefix`, `suffix` and `classNames` are removed. Sent anyway (untyped code, JSON, a `cTag` preset), they are ignored, kept off the DOM, and logged once in development.
+
+| Before                                            | After                                                                                              |
+| ------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `<Button prefix="@check" label="Save" />`         | `<Button><Asset value={{ type: "icon", name: "@check" }} />Save</Button>` (or keep `label="Save"`) |
+| `<Button label="Next" suffix="@arrowRight" />`    | `<Button>Next<Asset value={{ type: "icon", name: "@arrowRight" }} /></Button>`                     |
+| `<Button prefix={<Avatar … />}>Me</Button>`       | `<Button><Avatar … />Me</Button>`                                                                  |
+| `<Button aria-label="Search" prefix="@search" />` | `<Button aria-label="Search"><Asset value={{ type: "icon", name: "@search" }} /></Button>`         |
+| `classNames={{ prefix: "x" }}`                    | `<Asset className="x" … />`                                                                        |
+| Several items in one `prefix` (didn't render)     | several items                                                                                      |
+
+Components that take a data config for a button keep `prefix` / `suffix` as config fields (typed `ButtonSlotConfig`, exported from `Button`) and draw them for you: Toast actions (which also keep `icon`), Modal actions, trigger and close-button config, Popover footer actions, Input affix buttons, and Accordion's `switcher={{ type: "button", … }}`.
+
 ## Sample JSON configuration
 
-A dropdown's items can come from data: `Menu` takes an `options` array. The array is plain JSON (the `MenuItemData` shape: `label`, `value`, icons in `prefix`/`suffix` as asset descriptors, nested submenu entries under `options`) and can be fetched/stored as config, e.g.:
+A row of buttons can come from data. Keep the content as plain JSON — a label and an asset descriptor for the icon — and draw the icon as an `Asset`:
 
 ```json
 [
   {
-    "label": "Profile",
-    "value": "profile",
-    "prefix": {
-      "type": "icon",
-      "library": "materialSymbols",
-      "name": "person",
-      "filled": true
-    }
+    "id": "save",
+    "label": "Save",
+    "variant": "solid",
+    "icon": { "type": "icon", "name": "@check" }
   },
   {
-    "label": "Settings",
-    "value": "settings",
-    "prefix": { "type": "icon", "library": "lucide", "name": "Settings" },
-    "options": [
-      {
-        "label": "Account",
-        "value": "account",
-        "prefix": {
-          "type": "icon",
-          "library": "material",
-          "name": "account_circle"
-        }
-      },
-      {
-        "label": "Theme",
-        "value": "theme",
-        "prefix": { "type": "icon", "library": "phosphor", "name": "Palette" },
-        "options": [
-          {
-            "label": "Light",
-            "value": "light",
-            "prefix": { "type": "icon", "library": "lucide", "name": "Sun" }
-          },
-          {
-            "label": "Dark",
-            "value": "dark",
-            "prefix": { "type": "icon", "library": "lucide", "name": "Moon" }
-          }
-        ]
-      }
-    ]
+    "id": "share",
+    "label": "Share",
+    "variant": "outline",
+    "icon": { "type": "icon", "library": "lucide", "name": "Share2" }
   },
   {
-    "label": "Support",
-    "value": "support",
-    "prefix": { "type": "icon", "library": "material", "name": "help_outline" }
+    "id": "delete",
+    "label": "Delete",
+    "variant": "ghost",
+    "color": "danger",
+    "icon": { "type": "icon", "name": "@delete" }
   }
 ]
 ```
 
-If your stored data uses other key names (e.g. `children` for submenus), map them with `Menu`'s `fieldNames` (`{ options: "children" }`) instead of rewriting the data.
-
-Wire it up like this:
-
 ```tsx
-import { Button, Menu } from "@inventive-ui/components";
-import menuData from "@inventive-ui/components";
+import { Asset, Button, ButtonGroup } from "@inventive-ui/components";
+import actions from "@inventive-ui/components";
 
-<Menu
-  trigger={<Button label="Account" color="brand" variant="solid" indicator />}
-  options={menuData}
-/>;
+<ButtonGroup aria-label="Document actions">
+  {actions.map((a) => (
+    <Button
+      key={a.id}
+      variant={a.variant}
+      color={a.color}
+      onClick={() => handleAction(a.id)}
+    >
+      <Asset value={a.icon} />
+      {a.label}
+    </Button>
+  ))}
+</ButtonGroup>;
 ```
-
-Each item's `onClick` fires when it is chosen, and the menu closes (`closeOnSelect`). Submenus open as flyouts.
 
 (This shape is illustrative — the design system doesn't ship a sample data file for it.)
 
@@ -346,18 +485,22 @@ Each item's `onClick` fires when it is chosen, and the menu closes (`closeOnSele
 <Button label="Loading" loading loadingText="Saving..." />
 <Button label="Full width" fullWidth />
 
-// With prefix icon + description
-<Button
-  label="Upload file"
-  description={{ text: "Max size 10MB", placement: "bottom" }}
-  prefix={{ type: "icon", name: "@upload" }}
-/>
+// With a leading icon + description
+<Button description={{ text: "Max size 10MB", placement: "bottom" }}>
+  <Asset value={{ type: "icon", name: "upload" }} />
+  Upload file
+</Button>
 
-// Icon-only button (a prefix and no label — equivalent to IconButton)
-<Button
-  aria-label="Notifications"
-  prefix={{ type: "icon", name: "@bell" }}
-/>
+// Trailing icon
+<Button>
+  Next
+  <Asset value={{ type: "icon", name: "@arrowRight" }} />
+</Button>
+
+// Icon-only button (one Asset and no text)
+<Button aria-label="Notifications">
+  <Asset value={{ type: "icon", name: "notifications" }} />
+</Button>
 
 // Toggle button
 <Button
@@ -368,11 +511,23 @@ Each item's `onClick` fires when it is chosen, and the menu closes (`closeOnSele
   selectStyle={{ variant: "solid", color: "brand" }}
 />
 
-// With corner badge — badges are components, passed as elements
-<Button
-  label="Inbox"
-  slots={{ topEnd: <BadgeCounter count={3} color="danger" /> }}
-/>
+// With corner badge — the badge wraps its BadgeTarget and sits at its placement
+<BadgeCounter count={3} color="danger">
+  <BadgeTarget>
+    <Button label="Inbox" />
+  </BadgeTarget>
+</BadgeCounter>
+
+// Stacked badges — nest them, each at its own placement
+<BadgeDot placement="top-start">
+  <BadgeTarget>
+    <BadgeCounter count={3}>
+      <BadgeTarget>
+        <Button>Inbox</Button>
+      </BadgeTarget>
+    </BadgeCounter>
+  </BadgeTarget>
+</BadgeDot>
 
 // As a link
 <Button as="a" href="/docs" label="View docs" />
@@ -380,19 +535,6 @@ Each item's `onClick` fires when it is chosen, and the menu closes (`closeOnSele
 // Routed client-side — `as` takes any component that renders an anchor.
 <Button as={Link} to="/docs" label="View docs" />        // react-router
 <Button as={NextLink} href="/docs" label="View docs" />  // next/link
-
-// Icon-only with menu
-<Menu trigger={<IconButton icon="@more" aria-label="More actions" />}>
-  <MenuItem value="rename">Rename</MenuItem>
-</Menu>
-
-// Split button, icon-only main action
-<ButtonGroup aria-label="Run">
-  <IconButton icon={{ type: "icon", name: "play_arrow" }} aria-label="Run" onClick={handleRun} />
-  <Menu trigger={<Button indicator aria-label="Run options" />}>
-    <MenuItem value="debug">Run with debugger</MenuItem>
-  </Menu>
-</ButtonGroup>
 
 // Vertical group
 <ButtonGroup orientation="vertical" variant="outline">
@@ -404,15 +546,13 @@ Each item's `onClick` fires when it is chosen, and the menu closes (`closeOnSele
 ## Special configuration & gotchas
 
 > [!IMPORTANT]
-> **`IconButton` requires `aria-label` or `aria-labelledby`.** It's enforced at the type level — TypeScript fails the build if neither is passed, since an icon-only control with no accessible name is a WCAG violation. Any icon-only `Button` (including one that shows only its `indicator`) rendered without one **throws in development and test builds**, naming the icon, e.g. `icon-only button (share) needs an accessible name`. Production builds skip the check, so a missing name can't take down a live page.
+> **An icon-only `Button` requires `aria-label` or `aria-labelledby`.** An icon-only control with no accessible name is a WCAG violation. Any icon-only `Button` (one `Asset`, or only a `<ButtonIndicator />`) rendered without one **throws in development and test builds**, naming the icon, e.g. `icon-only button (share) needs an accessible name`. Production builds skip the check, so a missing name can't take down a live page.
 >
-> **Corner content goes in `slots`.** The four corners (`topStart`, `topEnd`, `bottomStart`, `bottomEnd`) take any badge, dot, icon or element; give an element its own `className`. A badge has no `disabled` prop: a disabled button fades its corners with its own disabled opacity and makes them `inert`, as it fades `prefix` / `suffix`. `classNames` holds the classes for `prefix` / `suffix`.
+> **Corner badges wrap the button; `corners` is gone.** `Button` no longer takes `corners` (or its old alias `slots`), and `ButtonCorners` is no longer exported. Write the button in a Badge part's `BadgeTarget` instead — `BadgeDot`, `BadgeCounter`, `BadgeStatusIndicator`, `BadgeLabel`, `BadgeRibbon` or `BadgeCorner` — and pick a `placement`. Only Badge parts sit on a button now; for an icon in a corner use `BadgeLabel` with an `<Asset>` child. On a rounded or pill button the badge lands on the visible curve, not the empty box corner. The badge sits beside the `<button>`, so the button's accessible name is unchanged. A disabled button fades the badge with the disabled opacity and makes it `inert`; a `fullWidth` button makes the wrapper full width. A `Tooltip` around the badged button uses the whole button as its trigger. A `Slot` takes its own `className`.
 >
-> **`Button` has no `icon` prop.** Place icons with `prefix` (before the label) or `suffix` (after it). `IconButton` takes `icon`, its single icon.
+> **`Button` has no `icon`, `prefix` or `suffix` prop.** Place icons with `Asset` children, avatars, keys and badges directly, and other elements in an `Addon` — before the text for the start, after it for the end.
 >
 > **Helper text is the description, not part of the name.** A button with `description={{ text: "Bottom text" }}` is announced as "Button, button, Bottom text", not with the helper text twice.
->
-> **A Menu trigger's own handlers run first.** `onClick` / `onKeyDown` on the trigger `Button` run before the menu toggles; call `event.preventDefault()` in them to skip the toggle.
 
 > [!WARNING]
 > **`as` only accepts `"button"` or `"a"` as a string.** Passing any other string (e.g. `"div"`) logs a high-severity accessibility error in development and silently falls back to `<button>` — non-semantic elements are not permitted as interactive buttons. A **component** is accepted and used as given, since it renders its own semantic element; that is how a router's `Link` is plugged in.
@@ -429,9 +569,19 @@ Each item's `onClick` fires when it is chosen, and the menu closes (`closeOnSele
 - **No other dependencies** — the Button component itself is self-contained (per the module's original notes).
 - **`cTag`** lets you apply per-instance default overrides from `theme.config.ts` / `IUIContext.componentConfig.Button[cTag]` without repeating props on every call site — useful for enforcing a house style across an app.
 
+## Changes in this version
+
+- **`IconButton` is removed.** Write a `Button` with one `<Asset>` child and `aria-label`: `<IconButton icon="@delete" aria-label="Delete" />` → `<Button aria-label="Delete"><Asset value={{ type: "icon", name: "@delete" }} /></Button>`. It renders the same square, icon-only button. `IconButtonProps` is gone too. The accessible name is no longer checked by TypeScript; an icon-only `Button` without one throws in development and test builds.
+- **`loader` is removed.** The spinner shown while `loading` is the theme's, set once in `assets.config.json` → `loader`. No alias: an untyped caller's `loader` is no longer read.
+- **`indicator` removed; the chevron is a `ButtonIndicator` child.** Write `<ButtonIndicator />` where the chevron goes (usually last): `<Button>Actions<ButtonIndicator /></Button>`. Empty, it draws `@expand`; an `<Asset>` (or other element) written inside replaces it: `<ButtonIndicator><Asset value={{ type: "icon", name: "@check" }} /></ButtonIndicator>` for `indicator="@check"`. Text written inside stays text. It turns only while the button's `aria-expanded` is true, which `Menu` sets through its `MenuTrigger`; the button no longer keeps an open state of its own (a click, outside press, Escape or Tab used to turn it when nothing set `aria-expanded`). An icon-only `Button` may hold just the `<ButtonIndicator />`, named by `aria-label`. The prop sent anyway is ignored with a one-time development warning.
+
+- **`Slot` removed; use `Asset`.** The shared `Slot` part is gone in favour of the framework's `Asset`, read among a button's children the same way: `<Slot slot={x} />` → `<Asset value={x} />`, `<Slot>{el}</Slot>` → write `Avatar` / `Kbd` / Badge parts directly, or wrap other elements in `<Addon>`. `Asset` is for package glyphs only; its `value` is always an object (`{ type: "icon", name: "@check" }`). `Slot`, `SlotProps`, `SlotValue`, `toSlotValue` and the deprecated aliases (`ButtonSlot`, `CheckboxSlot`, `RadioSlot`, `SwitchSlot`, `EmptystateSlot`, `SegmentedControlSlot` and their `*SlotProps`) are removed, and `componentConfig.Slot` `cTag` presets are no longer read.
+- **`prefix`, `suffix` and `classNames` removed; content is children.** A button's content is its children in the order written: text, and any number of items before or after it: `Asset`s, media parts or `Addon`s. Icon-only detection, the missing-name error, loading and sizing work as before. Removed props sent anyway are ignored with a one-time development warning. See [Migrating from `prefix` / `suffix`](#migrating-from-prefix--suffix).
+- **`corners` removed; badges sit on the button.** `corners`, its alias `slots` and the `ButtonCorners` type are gone. Write `<BadgeCounter count={3}><BadgeTarget><Button>…</Button></BadgeTarget></BadgeCounter>` instead of `corners={{ topEnd: <BadgeCounter count={3} /> }}`; `topStart` / `topEnd` / `bottomStart` / `bottomEnd` become `placement` `top-start` / `top-end` / `bottom-start` / `bottom-end`.
+- **Several items either side now render.** An array in `prefix` drew an empty box; several items draw them all, with the button's gap.
+
 ## Related docs
 
 - `src/components/README.md` — states config (focus ring / disabled / loading) integration guide.
 - `README.md` — repo setup, `theme.config.ts` theme configuration, tree-shaking.
-- `../Menu/README.md` — `Menu`, including `trigger`.
-- [`../ButtonGroup/component-usage.md`](ButtonGroup.md) — `ButtonGroup`, for joined buttons and split buttons.
+- [`../ButtonGroup/component-usage.md`](ButtonGroup.md) — `ButtonGroup`, for joined buttons.

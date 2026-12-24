@@ -8,11 +8,13 @@ A native, accessible radio input with a styled visual indicator, a card layout v
 
 - [Which API do I use?](#which-api-do-i-use)
 - [Import & setup](#import--setup)
+- [Composition](#composition)
 - [Quick usage](#quick-usage)
 - [Composing with parts](#composing-with-parts)
+- [Migrating from `label` / `description`](#migrating-from-label--description)
 - [Props reference](#props-reference)
 - [`RadioGroup` props](#radiogroup-props)
-- [Options from data](#options-from-data)
+- [A group from data](#a-group-from-data)
 - [Standalone vs grouped behavior](#standalone-vs-grouped-behavior)
 - [Sample JSON configuration](#sample-json-configuration)
 - [Usage examples for every type](#usage-examples-for-every-type)
@@ -44,68 +46,40 @@ import {
   RadioIndicator,
   RadioLabel,
   RadioDescription,
-  RadioSlot,
 } from "@inventive-ui/components/Radio";
+import { Addon, Asset } from "@inventive-ui/components";
 // Every part is a named export — there is no dot syntax on Radio.
 ```
 
 > [!NOTE]
 > Colors, radius, spacing and typography come from `theme.config.ts`, applied by the bootstrap that `iui init` wires into the app entry. No per-component setup call is needed. See the `iui-setup` and `iui-config` skills.
 
-## Quick usage
+## Composition
 
-```tsx
-function NotificationPreference() {
-  const [value, setValue] = useState("email");
+A radio is written as one `Radio` (or `RadioCard`) element whose **children are its parts**, in the order they should appear. A radio draws its circle only where a `RadioIndicator` is written. `RadioGroup` wraps the radios.
 
-  return (
-    <RadioGroup
-      value={value}
-      onChange={setValue}
-      aria-label="Notification method"
-    >
-      <Radio
-        value="email"
-        label="Email"
-        description="Receive updates via email"
-      />
-      <Radio
-        value="sms"
-        label="SMS"
-        description="Receive updates via text message"
-      />
-      <Radio value="push" label="Push notification" disabled />
-    </RadioGroup>
-  );
-}
-
-// Card-style layout — same API, use RadioCard inside RadioGroup
-<RadioGroup value={plan} onChange={setPlan} className="flex-row">
-  <RadioCard
-    value="starter"
-    label="Starter"
-    description="Up to 5 users"
-    appearance="soft"
-  />
-  <RadioCard
-    value="pro"
-    label="Pro"
-    description="Unlimited users"
-    selectStyle={{ variant: "solid", appearance: "strong" }}
-  />
-</RadioGroup>;
+```text
+RadioGroup                      optional: lays out and names the radios
+└── Radio | RadioCard
+    ├── RadioIndicator          the circle, only where written
+    ├── Asset                   start: written before the text
+    └── RadioContent            optional: the text column, written out
+        ├── RadioLabel
+        └── RadioDescription    stacked under the label
 ```
 
-## Composing with parts
-
-`Radio` and `RadioCard` can be built from parts instead of the `label` / `description` /
-`indicator` props. The parts render **in the order you write them**, so moving one moves it
-on screen; a `Label` and `Description` written next to each other stack as one text block.
+| Piece              | What it is                                                                                               | How you write it                                                                                                          |
+| ------------------ | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `RadioIndicator`   | The circle (or, on a card, the glyph written as its children)                                            | `<RadioIndicator />`, first for a leading circle and last for a trailing one                                              |
+| `RadioLabel`       | The label text; names the radio                                                                          | `<RadioLabel>Email</RadioLabel>`                                                                                          |
+| `RadioDescription` | Supporting text; the radio's `aria-describedby` points at it                                             | `<RadioDescription>…</RadioDescription>`                                                                                  |
+| `RadioContent`     | Optional: the text column, written out. Without it, each run of label and description is grouped for you | `<RadioContent className="…">` around the label, description and anything that belongs with them (a badge, a helper line) |
+| `Asset`            | An icon, flag or other package glyph, sized to the label's line                                          | `<Asset value={{ type: "icon", name: "bolt" }} />` children                                                               |
 
 ```tsx
-<RadioGroup aria-label="Delivery">
+<RadioGroup aria-label="Delivery" value={value} onChange={setValue}>
   <RadioCard value="fast">
-    <RadioSlot slot={{ type: "icon", name: "bolt" }} />
+    <Asset value={{ type: "icon", name: "bolt" }} />
     <RadioLabel>Fast delivery</RadioLabel>
     <RadioDescription>Arrives tomorrow</RadioDescription>
     <RadioIndicator />
@@ -113,21 +87,162 @@ on screen; a `Label` and `Description` written next to each other stack as one t
 </RadioGroup>
 ```
 
-| Part               | Renders                                                                                                                                                                                           |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `RadioIndicator`   | The circle — or the card's custom `indicator` asset — styled by the component's props (`selectStyle`, `indicator`), or by its own `variant` / `appearance` / `color` / `selectStyle` (see below). |
-| `RadioLabel`       | The label text in the label's type and colour; names the radio.                                                                                                                                   |
-| `RadioDescription` | Supporting text; the radio's `aria-describedby` points at it.                                                                                                                                     |
-| `RadioSlot`        | An asset as `slot` (e.g. `{ type: "icon", … }`) or any children. Draws in the label's colour; an asset is sized to the label's line (16–24px) unless it sets `size`.                              |
+An `Asset` takes a package glyph in `value` (an asset object such as `{ type: "icon", name: "@check" }`), sized and coloured for the radio. The library's media parts (`Avatar`, `Kbd`, `BadgeCounter`…) are written directly, and any other element goes in an `Addon`, drawn as it is.
 
-`RadioLabel`, `RadioDescription` and `RadioSlot` take `className`, applied after their own classes; `RadioIndicator` takes no `className`. The parts read their colours
+```tsx
+// An asset: an alias or an asset object
+<Radio value="fast">
+  <RadioIndicator />
+  <Asset value={{ type: "icon", name: "bolt" }} />
+  <RadioLabel>Fast delivery</RadioLabel>
+</Radio>
+
+// A media part, written directly
+<Radio value="express">
+  <RadioIndicator />
+  <Kbd label="E" size="xs" />
+  <RadioLabel>Express</RadioLabel>
+</Radio>
+```
+
+The label and description are grouped into one text column for you. Write `RadioContent` only to style that column or to keep something else in it — a badge or helper line would otherwise start a column of its own. Avoid links and buttons there: the column sits inside the control's `<label>`. A label or description left outside a written `RadioContent` forms its own column, with a one-time development warning.
+
+```tsx
+// Without RadioContent: the column is built for you
+<Radio>
+  <RadioIndicator />
+  <RadioLabel>Email me</RadioLabel>
+  <RadioDescription>Weekly digest</RadioDescription>
+</Radio>
+
+// With RadioContent: your classes, and a badge kept in the column
+<Radio>
+  <RadioIndicator />
+  <RadioContent className="gap-1">
+    <RadioLabel>Email me</RadioLabel>
+    <RadioDescription>Weekly digest</RadioDescription>
+    <BadgeLabel>New</BadgeLabel>
+  </RadioContent>
+</Radio>
+```
+
+Around the radio:
+
+- **`RadioGroup`** is the `<fieldset role="radiogroup">`: it holds `value` / `onChange`, `name`, `disabled`, and lays its radios out through `className`. Name it with `aria-label` or `aria-labelledby`.
+- **`RadioCard`** is a `Radio` drawn as a bordered card; `attached` on the group joins cards into one panel.
+- For a list from data, map it to `Radio` children — see [A group from data](#a-group-from-data).
+
+A `Radio` with no parts draws only its circle; `Tag` and `ListboxItem` use it that way.
+
+## Quick usage
+
+A radio is written as parts: `RadioIndicator` (the circle), `RadioLabel` and
+`RadioDescription`, in the order they should appear.
+
+```tsx
+function NotificationPreference() {
+  const [value, setValue] = useState("email");
+
+  return (
+    <RadioGroup
+      aria-label="Notification method"
+      value={value}
+      onChange={setValue}
+    >
+      <Radio value="email">
+        <RadioIndicator />
+        <RadioLabel>Email</RadioLabel>
+        <RadioDescription>Receive updates via email</RadioDescription>
+      </Radio>
+      <Radio value="sms">
+        <RadioIndicator />
+        <RadioLabel>SMS</RadioLabel>
+        <RadioDescription>Receive updates via text message</RadioDescription>
+      </Radio>
+      <Radio value="push" disabled>
+        <RadioIndicator />
+        <RadioLabel>Push notification</RadioLabel>
+      </Radio>
+    </RadioGroup>
+  );
+}
+
+// Card-style layout — same API, use RadioCard inside RadioGroup; the circle written last
+<RadioGroup
+  aria-label="Plan"
+  value={plan}
+  onChange={setPlan}
+  className="flex-row"
+>
+  <RadioCard value="starter" appearance="soft">
+    <RadioLabel>Starter</RadioLabel>
+    <RadioDescription>Up to 5 users</RadioDescription>
+    <RadioIndicator />
+  </RadioCard>
+  <RadioCard
+    value="pro"
+    selectStyle={{ variant: "solid", appearance: "strong" }}
+  >
+    <RadioLabel>Pro</RadioLabel>
+    <RadioDescription>Unlimited users</RadioDescription>
+    <RadioIndicator />
+  </RadioCard>
+</RadioGroup>;
+```
+
+For a list from data, map it to `Radio` children — see
+[A group from data](#a-group-from-data).
+
+## Composing with parts
+
+`Radio` and `RadioCard` are built from parts — there are no `label` or `description` props.
+The parts render **in the order you write them**, so moving one moves it on screen; a
+`Label` and `Description` written next to each other stack as one text block.
+
+```tsx
+<RadioGroup aria-label="Delivery">
+  <RadioCard value="fast">
+    <Asset value={{ type: "icon", name: "bolt" }} />
+    <RadioLabel>Fast delivery</RadioLabel>
+    <RadioDescription>Arrives tomorrow</RadioDescription>
+    <RadioIndicator />
+  </RadioCard>
+</RadioGroup>
+```
+
+| Part               | Renders                                                                                                                                                                                |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `RadioIndicator`   | The circle — or, on a card, the glyph in its children — styled by the component's props (`selectStyle`), or by its own `variant` / `appearance` / `color` / `selectStyle` (see below). |
+| `RadioLabel`       | The label text in the label's type and colour; names the radio.                                                                                                                        |
+| `RadioDescription` | Supporting text; the radio's `aria-describedby` points at it.                                                                                                                          |
+| `Asset`            | A package glyph as `value` (e.g. `"@bolt"`, `{ type: "flag", code: "IN" }`). Draws in the label's colour; an asset is sized to the label's line (16–24px) unless it sets `size`.       |
+| `Addon`            | Any other element or text beside the label, as `children`, drawn as given; `className` styles its wrapper. Media parts (`Avatar`, `Kbd`, `BadgeCounter`…) need no wrapper.             |
+
+`RadioLabel`, `RadioDescription` and `Asset` take `className`, applied after their own classes; `RadioLabel`, `RadioDescription` and `RadioContent` also take `style`, merged over their own; `RadioIndicator` takes `className` and `style` too, on the outermost element it draws (the circle's wrapper, or on a card the glyph's). Every part except `Asset` takes `cTag`, which merges `componentConfig.<PartName>[cTag]` (`RadioLabel`, `RadioDescription`, `RadioIndicator`) under its props. The parts read their colours
 from the radio, so they follow a card's selected, hover and dark states.
 
-- **Props still work.** With no parts among the children, `label`, `description` and
-  `indicator` draw the radio exactly as before.
-- **Cards: row or column.** With parts, `indicator.placement` only chooses the card's
-  direction — `start`/`end` a row, `top`/`bottom` a column. The order is always the order
-  written.
+- **Write the circle yourself.** A radio with parts draws its circle only where a
+  `RadioIndicator` is written — leave it out and there is no circle. Put it first for the
+  usual circle-then-label row, last for a circle after the text.
+- **No parts: the circle alone.** A `Radio` with no parts draws just its circle (followed by
+  any other children) — name it with `aria-label`. This is how `Tag` and `ListboxItem` use it.
+- **Layout is your CSS.** As in Radix or shadcn/ui, the radio's `className` lays out its parts:
+  the root is a flex row by default, and the parts inherit its direction, alignment and gap.
+  `className="flex-col items-center text-center"` stacks them; write `<RadioIndicator />`
+  first for start or top, last for end or bottom. The circle lines up with the label's first
+  line in a row and drops that alignment in a column — it follows the layout the CSS produces,
+  breakpoint variants (`md:flex-row`) included.
+- **No circle on a card.** Leave `RadioIndicator` out: selection shows through the card body,
+  and the native input stays focusable, announced and selectable.
+- **Fragments are fine.** Parts inside `<>…</>` — a conditional branch, a shared constant,
+  nested fragments — count exactly as if written directly. Parts inside a component of your
+  own do not: the radio cannot see what it renders.
+- **Empty parts drop out.** A `RadioLabel` or `RadioDescription` with nothing inside
+  (`{undefined}`, `""`) renders nothing and does not name or describe the radio, so an
+  optional field can be written inline: `<RadioDescription>{hint}</RadioDescription>`.
+- **A slot is never part of the name.** With a `RadioLabel`, the input is named from the
+  label text alone (`aria-labelledby`), so an icon beside it — or the
+  description — is not read into the name ("Pro", not "★ Pro").
 - **Styling the circle.** `RadioIndicator` takes `variant`, `appearance`, `color` and
   `selectStyle` (`{ variant, appearance, color }`, the checked look). They style the circle on
   its own: on a card, apart from the card body (the card's `selectStyle` styles the body
@@ -135,13 +250,78 @@ from the radio, so they follow a card's selected, hover and dark states.
   This replaces the removed `radio` prop:
 
   ```tsx
-  <RadioCard label="Pro" selectStyle={{ appearance: "soft" }}>
+  <RadioCard value="pro" selectStyle={{ appearance: "soft" }}>
     <RadioIndicator selectStyle={{ appearance: "strong" }} />
     <RadioLabel>Pro</RadioLabel>
   </RadioCard>
   ```
 
+- **A glyph in place of the circle.** On a card, an `<Asset>` written inside `RadioIndicator`
+  replaces the circle, like `TagFilter`'s indicator:
+  `<RadioIndicator><Asset value={{ type: "icon", name: "@check" }} /></RadioIndicator>`. It is sized to the circle unless
+  it sets `size`; any other element draws as given. Text stays text, as in a `Button`, with a
+  development warning for an `"@alias"`. Empty children keep the circle; a `cTag` preset may
+  give `children` as an `"@alias"` or a descriptor. It
+  shows only while the card is selected, in the card's text colour, and keeps the circle's
+  footprint so the label never moves. A plain radio ignores it and draws its circle.
+
 - **Inside a radio only.** A part used on its own throws an error naming the part.
+
+### `RadioLabel` and `RadioDescription` props
+
+Both parts are a [`Text`](Text.md) and take Text's props (all but
+`htmlFor`): `as`, `size`, `weight`, `color`, `align`, `overflow`, `italic`,
+`underline`, `strikethrough`, `block`, `fontFamily`, `lineHeight`, `letterSpacing`,
+`textTransform` and any HTML attribute, beside `cTag`, `className`, `style` and `children`.
+A prop left unset keeps the part's own look:
+
+| Prop       | `RadioLabel`                                                      | `RadioDescription`                          |
+| ---------- | ----------------------------------------------------------------- | ------------------------------------------- |
+| `as`       | `"span"`                                                          | `"span"`                                    |
+| `size`     | the label size for the radio's `size` (with its line height)      | the description size for the radio's `size` |
+| `weight`   | `"regular"`; a card's label is semibold                           | `"regular"`                                 |
+| `color`    | the label's own colour in every state (selected, hover, dark)     | the description's own colour in every state |
+| `align`    | inherited from the radio (a `text-center` on it reaches the text) | inherited from the radio                    |
+| `overflow` | `"wrap"`                                                          | `"wrap"`                                    |
+
+A Text prop you set replaces the part's own look for that property only: `size="lg"` drops
+the part's size and line height, `color="danger"` its colours in every state, `align` the
+inherited alignment. The parts take no `variant`: set `size`, `weight` and the rest directly.
+`cTag` reads `componentConfig.RadioLabel` / `componentConfig.RadioDescription`,
+never `componentConfig.Text`. The part keeps its own `id`, which the radio's
+`aria-labelledby` / `aria-describedby` point at. Both sit inside the radio's `<label>`, so
+keep `as` to an inline element (`span`, `strong`, `em`, `b`, `i`, `small`, `mark`, `code`,
+`cite`): a `div`, `p`, heading or `label` inside a `<label>` is invalid HTML. The `h1`–`h6`, `body`, `body2`
+variants set a heading or `<p>` element of their own: pass `as="span"` with them.
+
+#### `RadioLabel` form props
+
+Like [`Label`](Label.md), the label also takes the form props:
+
+| Prop             | Type      | Default | Description                                                                               |
+| ---------------- | --------- | ------- | ----------------------------------------------------------------------------------------- |
+| `htmlFor`        | `string`  | —       | Renders a native `<label for>` pointing at the control with this id.                      |
+| `required`       | `boolean` | `false` | Shows the required mark: a `*` in the danger colour, and "(required)" for screen readers. |
+| `invalid`        | `boolean` | `false` | Paints the label in the danger colour, unless it sets its own `color`.                    |
+| `visuallyHidden` | `boolean` | `false` | Hides the label visually; it still names the control for assistive technology.            |
+
+## Migrating from `label` / `description`
+
+The `label` and `description` props are removed. A radio that still receives them (untyped
+code, JSON, a `cTag` preset) ignores them, keeps them off the `<input>`, and logs one development
+warning.
+
+| Before                                                    | After                                                                             |
+| --------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `<Radio value="a" label="Email" />`                       | `<Radio value="a"><RadioIndicator /><RadioLabel>Email</RadioLabel></Radio>`       |
+| `<Radio value="a" label="Email" description="Weekly" />`  | add `<RadioDescription>Weekly</RadioDescription>` after the label                 |
+| `<RadioCard value="a" label="Pro" />` (circle at the end) | `<RadioCard value="a"><RadioLabel>Pro</RadioLabel><RadioIndicator /></RadioCard>` |
+| `indicator={{ placement: "start" }}` on a card            | write `<RadioIndicator />` first                                                  |
+| `<Radio label={maybe} />`                                 | `<RadioLabel>{maybe}</RadioLabel>` — an empty part renders nothing                |
+| `{...item}` spreading `{ value, label, description }`     | destructure `label` / `description` and write the parts                           |
+| A radio named by `label` alone, with no visible text      | `aria-label`                                                                      |
+
+`RadioGroup`'s own `label` was removed too (see [Naming the group](#naming-the-group)).
 
 ## Props reference
 
@@ -149,49 +329,48 @@ Shared by `Radio` and `RadioCard` (`RadioCoreProps` + `RadioExtendedProps`). Top
 
 ### Content
 
-| Prop          | Type              | Required | Default | Description                                                                        |
-| ------------- | ----------------- | -------- | ------- | ---------------------------------------------------------------------------------- |
-| `label`       | `string`          | No       | —       | Text label next to the radio.                                                      |
-| `description` | `string`          | No       | —       | Secondary helper text under the label.                                             |
-| `children`    | `React.ReactNode` | No       | —       | Extra custom content rendered inside the label, after the label/description block. |
+| Prop       | Type              | Required | Default | Description                                                                                                                                                                                                      |
+| ---------- | ----------------- | -------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `children` | `React.ReactNode` | No       | —       | The parts — `RadioIndicator`, `RadioLabel`, `RadioDescription`, `Asset` — in the order they appear (see [Composing with parts](#composing-with-parts)). With no parts, the circle alone, then any other content. |
 
 ### Appearance
 
-| Prop                  | Type                                                                                                               | Required | Default                                                           | Description                                                                                                                                                                                                                                                                    |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------ | -------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `variant`             | `"outline" \| "solid" \| "solid-outline"` (on `RadioCard`, the card body)                                          | No       | `"outline"`                                                       | Variant of the **unselected** radio or card. The checked variant comes from `selectStyle.variant` — unset, a radio checks solid and a card outline.                                                                                                                            |
-| `appearance`          | `"soft" \| "onColor"` (`Radio` and `RadioCard`)                                                                    | No       | `"soft"`                                                          | Appearance of the **unselected** radio or card. The checked look comes from `selectStyle.appearance` (`"strong"` \| `"soft"` \| `"dualTone"` \| `"onColor"`); unset, it checks strong inside a `RadioGroup` and soft on its own — onColor for an `appearance="onColor"` radio. |
-| `color`               | `string`                                                                                                           | No       | `"neutral"`                                                       | Palette of the **unselected** radio or card. The checked colour comes from `selectStyle.color`, else the theme's global colour — never from `color`.                                                                                                                           |
-| `size`                | `"xs" \| "sm" \| "base" \| "lg" \| "xl"`                                                                           | No       | `"base"`                                                          | Radio size. The default is `base`, like `Switch` and most other components.                                                                                                                                                                                                    |
-| `radius`              | `"none" \| "sm" \| "md" \| "lg" \| "full"`                                                                         | No       | theme radius                                                      | Corner radius preset for this radio. Shapes the card body and the focus ring — the dot itself always stays round. `RadioGroup` has no `radius`: set it on each child.                                                                                                          |
-| `spacing`             | `"compact" \| "standard" \| "spacious"`                                                                            | No       | theme spacing                                                     | Density preset for this radio: the gap between the dot and its label, and the card's padding. It does **not** set the gap between items in a group — set that with a `gap-*` class in `RadioGroup`'s `className`.                                                              |
-| `className` / `style` | `string` / `React.CSSProperties`                                                                                   | No       | —                                                                 | Extra classes / inline style overrides.                                                                                                                                                                                                                                        |
-| `invalid`             | `boolean`                                                                                                          | No       | `false`                                                           | Renders the radio in an error/danger visual state (e.g. for form validation).                                                                                                                                                                                                  |
-| `selectStyle`         | `{ variant?, appearance?, color? }`                                                                                | No       | —                                                                 | The **checked** look. Unset fields fall back to the defaults (radio solid, card outline, strong inside a `RadioGroup` and soft on its own, the theme colour), not to the top-level props.                                                                                      |
-| `hoverStyle`          | `{ variant?, appearance?, color?, icon?: boolean }`                                                                | No       | —                                                                 | Overrides visuals on hover. `icon: true` also shows a light neutral fill on the radio dot while unselected + hovered.                                                                                                                                                          |
-| `indicator`           | `{ type?: "default" \| "none"; placement?: … }` \| asset `& { placement?: "start" \| "end" \| "top" \| "bottom" }` | No       | `type: "default"`, `placement: "start"` (`"end"` for `RadioCard`) | Card-only `type: "none"` drops the dot; selection shows through the card body. Card-only asset (e.g. `{ type: "icon", name: "@check" }`) replaces the circle and shows only while selected, in the card's text colour. Plain radios always draw the circle.                    |
+| Prop                  | Type                                                                                                            | Required | Default       | Description                                                                                                                                                                                                                                                                    |
+| --------------------- | --------------------------------------------------------------------------------------------------------------- | -------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `variant`             | `"outline" \| "solid" \| "solid-outline"` (on `RadioCard`, the card body)                                       | No       | `"outline"`   | Variant of the **unselected** radio or card. The checked variant comes from `selectStyle.variant` — unset, a radio checks solid and a card outline.                                                                                                                            |
+| `appearance`          | `"soft" \| "onColor"` (`Radio` and `RadioCard`)                                                                 | No       | `"soft"`      | Appearance of the **unselected** radio or card. The checked look comes from `selectStyle.appearance` (`"strong"` \| `"soft"` \| `"dualTone"` \| `"onColor"`); unset, it checks strong inside a `RadioGroup` and soft on its own — onColor for an `appearance="onColor"` radio. |
+| `color`               | `string`                                                                                                        | No       | `"neutral"`   | Palette of the **unselected** radio or card. The checked colour comes from `selectStyle.color`, else the theme's global colour — never from `color`.                                                                                                                           |
+| `size`                | `"xs" \| "sm" \| "base" \| "lg" \| "xl"`                                                                        | No       | `"base"`      | Radio size. The default is `base`, like `Switch` and most other components.                                                                                                                                                                                                    |
+| `radius`              | `"none" \| "sm" \| "md" \| "lg" \| "full"`                                                                      | No       | theme radius  | Corner radius preset for this radio. Shapes the card body and the focus ring — the dot itself always stays round. `RadioGroup` has no `radius`: set it on each child.                                                                                                          |
+| `spacing`             | `"compact" \| "standard" \| "spacious"`                                                                         | No       | theme spacing | Density preset for this radio: the gap between the dot and its label, and the card's padding. It does **not** set the gap between items in a group — set that with a `gap-*` class in `RadioGroup`'s `className`.                                                              |
+| `className` / `style` | `string` / `React.CSSProperties`                                                                                | No       | —             | Extra classes / inline style overrides.                                                                                                                                                                                                                                        |
+| `invalid`             | `boolean`                                                                                                       | No       | `false`       | Renders the radio in an error/danger visual state (e.g. for form validation).                                                                                                                                                                                                  |
+| `selectStyle`         | `{ variant?, appearance?, color? }`                                                                             | No       | —             | The **checked** look. Unset fields fall back to the defaults (radio solid, card outline, strong inside a `RadioGroup` and soft on its own, the theme colour), not to the top-level props.                                                                                      |
+| `hoverStyle`          | `Radio`: `{ indicatorPreview?: boolean }` · `RadioCard`: `{ variant?, appearance?, color?, indicatorPreview? }` | No       | —             | Hover behaviour. `indicatorPreview: true` shows a light neutral fill in the circle while unselected and hovered. On `RadioCard`, `variant` / `appearance` / `color` set the look the card body hovers into; a plain radio has no body, so it takes only `indicatorPreview`.    |
 
 ### Behavior
 
-| Prop             | Type                                       | Required | Default                                   | Description                                                                                                                                                  |
-| ---------------- | ------------------------------------------ | -------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `value`          | `string \| undefined`                      | No       | —                                         | This radio's value. Required for it to participate meaningfully in a `RadioGroup`.                                                                           |
-| `checked`        | `boolean`                                  | No       | —                                         | Controlled checked state for **standalone** use (ignored inside a `RadioGroup` — selection there is driven by matching `value` against the group's `value`). |
-| `defaultChecked` | `boolean`                                  | No       | `false`                                   | Initial checked state for **standalone uncontrolled** use.                                                                                                   |
-| `onChange`       | `(checked: boolean, val?: string) => void` | No       | —                                         | Fires on selection. Inside a group, also triggers the group's `onChange`.                                                                                    |
-| `disabled`       | `boolean`                                  | No       | `false`                                   | Disables this radio. Combined with the group's `disabled` via OR — either one disables it.                                                                   |
-| `readOnly`       | `boolean`                                  | No       | `false`                                   | Renders non-interactive **without** the dimmed "disabled" look — blocks changes, no focus ring or hover/active feedback. Different from `disabled` visually. |
-| `required`       | `boolean`                                  | No       | inherited from `RadioGroup`, else `false` | Marks the input `required`. Explicit value on the item always wins over the group's.                                                                         |
-| `name`           | `string`                                   | No       | inherited from `RadioGroup` if present    | Native `name` attribute — radios sharing a `name` are mutually exclusive at the browser level.                                                               |
-| `tabIndex`       | `number`                                   | No       | `0` (`-1` if disabled)                    | Normally managed automatically by `RadioGroup`'s roving-tabindex; only set this for standalone radios outside a group.                                       |
+| Prop                 | Type                                              | Required | Default                                   | Description                                                                                                                                                                                                                                         |
+| -------------------- | ------------------------------------------------- | -------- | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `value`              | `string`                                          | No       | —                                         | The value submitted with the form when checked, and this radio's identifier within a `RadioGroup`. It does **not** set the checked state — `checked` / `defaultChecked` (or the group's `value`) do.                                                |
+| `checked`            | `boolean`                                         | No       | —                                         | Controlled checked state. Inside a `RadioGroup` with no `value` / `defaultValue`, the first radio with `checked` is the selection, and the props keep controlling it. A group with `value` / `defaultValue` ignores it, with a development warning. |
+| `defaultChecked`     | `boolean`                                         | No       | `false`                                   | Initial checked state. Inside a `RadioGroup` with no `value` / `defaultValue`, the radio that starts selected; the group then tracks clicks itself. A group with `value` / `defaultValue` ignores it, with a development warning.                   |
+| `onChange`           | `(checked: boolean, val?: string) => void`        | No       | —                                         | Fires on selection. Inside a group, also triggers the group's `onChange`.                                                                                                                                                                           |
+| `onFocus` / `onBlur` | `(e: React.FocusEvent<HTMLInputElement>) => void` | No       | —                                         | Native focus/blur handlers on the input. Other native `<input>` attributes (`autoFocus`, `form`, `data-*`, …) reach it too.                                                                                                                         |
+| `disabled`           | `boolean`                                         | No       | `false`                                   | Disables this radio. Combined with the group's `disabled` via OR — either one disables it.                                                                                                                                                          |
+| `readOnly`           | `boolean`                                         | No       | `false`                                   | Renders non-interactive **without** the dimmed "disabled" look — blocks changes, no focus ring or hover/active feedback. Different from `disabled` visually.                                                                                        |
+| `required`           | `boolean`                                         | No       | inherited from `RadioGroup`, else `false` | Marks the input `required`. Explicit value on the item always wins over the group's.                                                                                                                                                                |
+| `name`               | `string`                                          | No       | inherited from `RadioGroup` if present    | Native `name` attribute — radios sharing a `name` are mutually exclusive at the browser level.                                                                                                                                                      |
+| `tabIndex`           | `number`                                          | No       | `0` (`-1` if disabled)                    | Normally managed automatically by `RadioGroup`'s roving-tabindex; only set this for standalone radios outside a group.                                                                                                                              |
 
 ### Element / accessibility
 
-| Prop                                                  | Type              | Required | Default                            | Description                                                                                                                                                                           |
-| ----------------------------------------------------- | ----------------- | -------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `as`                                                  | `"div" \| "span"` | No       | `"div"`                            | Root wrapper element. It wraps the native input and its `<label>`, so only static elements are allowed; any other value falls back to `"div"` with a dev warning — see gotchas.       |
-| `id`                                                  | `string`          | No       | auto-generated (`radio-{useId()}`) | Explicit ID — recommended for SSR to avoid hydration mismatches.                                                                                                                      |
-| `aria-label` / `aria-labelledby` / `aria-describedby` | `string`          | No       | —                                  | Standard ARIA attributes on the native `<input type="radio">`. `aria-describedby` is automatically combined with the auto-generated description element ID when `description` is set. |
+| Prop                                                  | Type                          | Required | Default                            | Description                                                                                                                                                                     |
+| ----------------------------------------------------- | ----------------------------- | -------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `as`                                                  | `"div" \| "span"`             | No       | `"div"`                            | Root wrapper element. It wraps the native input and its `<label>`, so only static elements are allowed; any other value falls back to `"div"` with a dev warning — see gotchas. |
+| `id`                                                  | `string`                      | No       | auto-generated (`radio-{useId()}`) | The native `<input type="radio">`'s id, not the root's — what a `<label htmlFor>` elsewhere points at. Explicit IDs are recommended for SSR to avoid hydration mismatches.      |
+| `ref`                                                 | `React.Ref<HTMLInputElement>` | No       | —                                  | Forwarded to the inner `<input type="radio">`, not the root wrapper, so `focus()` and form APIs work on it directly.                                                            |
+| `aria-label` / `aria-labelledby` / `aria-describedby` | `string`                      | No       | —                                  | Standard ARIA attributes on the native `<input type="radio">`. `aria-describedby` is automatically combined with the ID of a `RadioDescription` part when one is written.       |
 
 ### Others
 
@@ -201,66 +380,74 @@ Shared by `Radio` and `RadioCard` (`RadioCoreProps` + `RadioExtendedProps`). Top
 
 ## `RadioGroup` props
 
-| Prop                                                  | Type                                          | Required | Default                                  | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| ----------------------------------------------------- | --------------------------------------------- | -------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `children`                                            | `React.ReactNode`                             | No       | —                                        | `Radio` / `RadioCard` elements. Needed unless you pass `options`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| `label`                                               | `React.ReactNode`                             | No       | —                                        | Visible group label, rendered as the fieldset's `<legend>`. The radiogroup is `aria-labelledby` it unless you pass `aria-label` or `aria-labelledby`.                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `value`                                               | `string \| undefined`                         | No       | —                                        | Controlled selected value. Pair with `onChange`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `defaultValue`                                        | `string`                                      | No       | —                                        | Initial selected value for uncontrolled usage. Don't combine with `value`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `onChange`                                            | `(val: string) => void`                       | No       | —                                        | Fires when selection changes, including via arrow-key navigation.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| `attached`                                            | `boolean`                                     | No       | `false`                                  | Joins `RadioCard` children into one panel, whatever the `className` layout (a row, a column or a grid): no gap (a `gap-*` in `className` is overridden), shared edges, and only the panel's outer corners rounded, including under a short last row. In a flex row the cards share each line equally (`flex-1`; a card `className` such as `flex-none` or `basis-*` overrides it, and a card `min-w-*` sets where `flex-wrap` breaks). The group measures where the cards landed and re-measures when it resizes; before that (on the server) every corner is square. No effect on plain radios. |
-| `name`                                                | `string`                                      | No       | auto-generated (`radio-group-{useId()}`) | Native `name` shared by all radios in the group.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `required`                                            | `boolean`                                     | No       | `false`                                  | Propagated to children via context (unless a child sets its own `required`) and to `aria-required` on the `<fieldset>`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| `disabled`                                            | `boolean`                                     | No       | `false`                                  | Disables every radio in the group (OR'd with each child's own `disabled`).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `appearance`                                          | `"soft" \| "onColor"`                         | No       | —                                        | Unselected appearance for every child; a child's own `appearance` wins. See the note below.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `className`                                           | `string`                                      | No       | —                                        | Lays the group out. Unset, the items stack in a column; `flex-row` lines them up, `flex-row flex-wrap gap-4` wraps them, `grid grid-cols-3 gap-3` makes a grid. Equal-width columns: use a grid.                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `style`                                               | `React.CSSProperties`                         | No       | —                                        | Inline style on the group's `<fieldset>`. In an `attached` group its `gap`/`rowGap`/`columnGap` are overridden to `0`, like a `gap-*` class.                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `cTag`                                                | `string`                                      | No       | —                                        | Looks up `componentConfig.RadioGroup[cTag]` from `IUIContext` and merges it under the group's own props.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| `options`                                             | `RadioGroupItem[] \| object[]`                | No       | —                                        | Options as data, rendered as `<Radio>`s **before** any `children`. Entries may use any key names when `fieldNames` maps them. See [Options from data](#options-from-data).                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `fieldNames`                                          | `{ value?, label?, description?, disabled? }` | No       | default key names                        | Which keys of each `options` entry hold the value, label, description and disabled flag. Unset keys keep their defaults.                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| `aria-label` / `aria-labelledby` / `aria-describedby` | `string`                                      | No       | —                                        | Accessible name/description for the `<fieldset role="radiogroup">`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| Prop                                                  | Type                             | Required | Default                                  | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| ----------------------------------------------------- | -------------------------------- | -------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `children`                                            | `React.ReactNode`                | No       | —                                        | `Radio` / `RadioCard` elements, written directly or inside fragments (`<>…</>`, any depth). Not inside a `<div>` or a component of your own — the group can't see into those.                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `value`                                               | `string \| undefined`            | No       | —                                        | Controlled selected value. Pair with `onChange`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `defaultValue`                                        | `string`                         | No       | —                                        | Initial selected value for uncontrolled usage. Don't combine with `value`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `onChange`                                            | `(val: string) => void`          | No       | —                                        | Fires when selection changes, including via arrow-key navigation.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `attached`                                            | `boolean`                        | No       | `false`                                  | Joins `RadioCard` children into one panel, whatever the `className` layout (a row, a column or a grid): no gap (a `gap-*` in `className` is overridden), shared edges, and only the panel's outer corners rounded, including under a short last row. In a flex row the cards share each line equally (`flex-1`; a card `className` such as `flex-none` or `basis-*` overrides it, and a card `min-w-*` sets where `flex-wrap` breaks). The group measures where the cards landed and re-measures when it resizes; before that (on the server) every corner is square. No effect on plain radios. |
+| `name`                                                | `string`                         | No       | auto-generated (`radio-group-{useId()}`) | Native `name` shared by all radios in the group.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `required`                                            | `boolean`                        | No       | `false`                                  | Propagated to children via context (unless a child sets its own `required`) and to `aria-required` on the `<fieldset>`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `disabled`                                            | `boolean`                        | No       | `false`                                  | Disables every radio in the group (OR'd with each child's own `disabled`).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `appearance`                                          | `"soft" \| "onColor"`            | No       | —                                        | Unselected appearance for every child; a child's own `appearance` wins. See the note below.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `className`                                           | `string`                         | No       | —                                        | Lays the group out. Unset, the items stack in a column; `flex-row` lines them up, `flex-row flex-wrap gap-4` wraps them, `grid grid-cols-3 gap-3` makes a grid. Equal-width columns: use a grid.                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `style`                                               | `React.CSSProperties`            | No       | —                                        | Inline style on the group's `<fieldset>`. In an `attached` group its `gap`/`rowGap`/`columnGap` are overridden to `0`, like a `gap-*` class.                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `cTag`                                                | `string`                         | No       | —                                        | Looks up `componentConfig.RadioGroup[cTag]` from `IUIContext` and merges it under the group's own props.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `ref`                                                 | `React.Ref<HTMLFieldSetElement>` | No       | —                                        | The group's `<fieldset>`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| native attributes                                     | `React.FieldsetHTMLAttributes`   | No       | —                                        | `id`, `title`, `data-*`, event handlers and the rest land on the `<fieldset>`. `role`, the `aria-*` name, `name` and `disabled` stay the group's own (they reach each radio); a caller's `onKeyDown` runs before the group's arrow keys.                                                                                                                                                                                                                                                                                                                                                         |
+| `aria-label` / `aria-labelledby` / `aria-describedby` | `string`                         | No       | —                                        | Accessible name/description for the `<fieldset role="radiogroup">`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 
-**Group label.** Pass `label` to show a visible label: it renders as the fieldset's `<legend>`, and the radiogroup is `aria-labelledby` it, so screen readers announce it when focus enters the group. Your own `aria-labelledby` (e.g. a heading) or `aria-label` wins over it.
+### Naming the group
+
+`RadioGroup` has no `label` prop and draws no `<legend>`. Name the radiogroup with `aria-label`, or render your own heading and point `aria-labelledby` at it, so screen readers announce it when focus enters the group. Without either it has no name, and development logs a warning.
 
 ```tsx
-<RadioGroup label="Billing plan" defaultValue="pro">
-  <Radio value="free" label="Free" />
-  <Radio value="pro" label="Pro" />
+<Text id="plan-label" weight="medium">Billing plan</Text>
+<RadioGroup aria-labelledby="plan-label" defaultValue="pro">
+  <Radio value="free">
+    <RadioIndicator />
+    <RadioLabel>Free</RadioLabel>
+  </Radio>
+  <Radio value="pro">
+    <RadioIndicator />
+    <RadioLabel>Pro</RadioLabel>
+  </Radio>
 </RadioGroup>
 ```
 
 > [!NOTE]
 > **The group's `appearance` reaches every `Radio`/`RadioCard` child** through context, alongside `value`, `onChange`, `required`, `disabled`, and `name`; a child's own prop wins. Set `color`, `variant`, `radius`, `selectStyle`, and `hoverStyle` on each child individually.
 
-## Options from data
+## A group from data
 
-Pass `options` instead of (or before) `children` when the options come from data. When the server's keys differ, map them with `fieldNames` — no reshaping on the frontend:
+`RadioGroup` takes `Radio` / `RadioCard` children only — there is no `options` prop. Map the data
+to children; your own `.map` renames the server's keys, so no reshaping is needed:
 
 ```tsx
-// API response: [{ id: 1, name: "Free", summary: "For hobbyists" }, { id: 2, name: "Pro", locked: true }]
-<RadioGroup
-  aria-label="Plan"
-  options={plans}
-  fieldNames={{
-    value: "id",
-    label: "name",
-    description: "summary",
-    disabled: "locked",
-  }}
-  onChange={setPlan}
-/>
+// API response:
+// [{ id: 1, name: "Free", summary: "For hobbyists", icon: { type: "icon", name: "savings" } },
+//  { id: 2, name: "Pro", locked: true, icon: { type: "icon", name: "bolt" } }]
+<RadioGroup aria-label="Plan" onChange={setPlan}>
+  {plans.map((plan) => (
+    <Radio key={plan.id} value={String(plan.id)} disabled={plan.locked}>
+      <RadioIndicator />
+      {plan.icon && <Asset value={plan.icon} />}
+      <RadioLabel>{plan.name}</RadioLabel>
+      {plan.summary && <RadioDescription>{plan.summary}</RadioDescription>}
+    </Radio>
+  ))}
+</RadioGroup>
 ```
 
-- **Values are strings.** Numeric ids are stringified (`1` → `"1"`), so `value`, `defaultValue` and `onChange` use strings.
-- **Only the four mapped fields are read.** Extra server keys (`id`, `createdAt`, …) never reach the rendered option or the DOM. For per-option styling (`color`, `selectStyle`, cards), write `<Radio>` children instead.
-- **An entry without a value is skipped**, with a development warning naming its index.
-- **`options` render first, then `children`**, as one group — keyboard navigation and selection cover both.
+- **Values are strings.** Stringify numeric ids (`String(plan.id)`), so `value`, `defaultValue` and `onChange` use strings.
+- **Every option is a full `Radio`**, so per-option `color`, `selectStyle`, cards and any parts work as written.
 
 ## Standalone vs grouped behavior
 
 |                     | Inside `RadioGroup`                                                                                                                              | Standalone (no group ancestor)                                                                                        |
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
-| Selection state     | Driven by group `value`/`onChange` via React context — `checked`/`defaultChecked` on the item are ignored                                        | Use `checked` (controlled) or `defaultChecked` (uncontrolled) directly on the `Radio`                                 |
+| Selection state     | Driven by group `value`/`onChange` via React context; without them, by the radios' `checked` / `defaultChecked`                                  | Use `checked` (controlled) or `defaultChecked` (uncontrolled) directly on the `Radio`                                 |
 | Mutual exclusivity  | Automatic (one `value` selected at a time)                                                                                                       | Only if you give matching radios the same native `name` — each one still needs its own `checked` state managed by you |
 | Keyboard navigation | Arrow keys move focus **and** selection between items (native radio-group behavior), `Tab` moves to/from the group as one stop (roving tabindex) | Native single-input `Tab`/`Space` behavior only                                                                       |
 | `name`              | Auto-generated or set once on the group                                                                                                          | Set per-radio, or omit for a single unaffiliated radio                                                                |
@@ -291,8 +478,12 @@ function OptionsForm() {
 
   return (
     <RadioGroup value={selected} onChange={setSelected} aria-label="Options">
-      {options.map((opt) => (
-        <Radio key={opt.value} {...opt} />
+      {options.map(({ value, label, description }) => (
+        <Radio key={value} value={value}>
+          <RadioIndicator />
+          <RadioLabel>{label}</RadioLabel>
+          <RadioDescription>{description}</RadioDescription>
+        </Radio>
       ))}
     </RadioGroup>
   );
@@ -301,60 +492,94 @@ function OptionsForm() {
 
 ## Usage examples for every type
 
+Each item below is written with its parts; `…` stands for
+`<RadioIndicator /><RadioLabel>…</RadioLabel>`.
+
 ```tsx
 // Variants (the unselected look; the checked look comes from `selectStyle`)
-<Radio value="a" label="Outline" variant="outline" cTag="default" />
-<Radio value="a" label="Solid" variant="solid" cTag="default" />
-<Radio value="a" label="Solid Outline" variant="solid-outline" cTag="default" />
+<Radio value="a" variant="outline" cTag="default">
+  <RadioIndicator />
+  <RadioLabel>Outline</RadioLabel>
+</Radio>
+<Radio value="a" variant="solid" cTag="default">…</Radio>
+<Radio value="a" variant="solid-outline" cTag="default">…</Radio>
 
 // Appearances
-<Radio value="a" label="Soft" appearance="soft" cTag="default" />
-<Radio value="a" label="On Color" appearance="onColor" cTag="default" />
-<RadioCard value="a" label="Strong Card" selectStyle={{ appearance: "strong" }} cTag="default" />
-<RadioCard value="a" label="Dual Tone Card" selectStyle={{ appearance: "dualTone" }} cTag="default" />
+<Radio value="a" appearance="soft" cTag="default">…</Radio>
+<Radio value="a" appearance="onColor" cTag="default">…</Radio>
+<RadioCard value="a" selectStyle={{ appearance: "strong" }} cTag="default">
+  <RadioLabel>Strong Card</RadioLabel>
+  <RadioIndicator />
+</RadioCard>
+<RadioCard value="a" selectStyle={{ appearance: "dualTone" }} cTag="default">
+  <RadioLabel>Dual Tone Card</RadioLabel>
+  <RadioIndicator />
+</RadioCard>
 
 // Sizes
-{["xs", "sm", "base", "lg", "xl"].map((size) => (
-  <Radio key={size} value={size} size={size} label={size.toUpperCase()} cTag="default" />
+{(["xs", "sm", "base", "lg", "xl"] as const).map((size) => (
+  <Radio key={size} value={size} size={size} cTag="default">
+    <RadioIndicator />
+    <RadioLabel>{size.toUpperCase()}</RadioLabel>
+  </Radio>
 ))}
 
 // States
-<Radio value="a" label="Disabled" disabled cTag="default" />
-<Radio value="a" label="Read-only" readOnly checked cTag="default" />
-<Radio value="a" label="Invalid" invalid cTag="default" />
+<Radio value="a" disabled cTag="default">…</Radio>
+<Radio value="a" readOnly checked cTag="default">…</Radio>
+<Radio value="a" invalid cTag="default">…</Radio>
 
 // Standalone, uncontrolled
-<Radio value="agree" label="I agree to the terms" defaultChecked={false} onChange={(checked) => console.log(checked)} cTag="default" />
+<Radio value="agree" defaultChecked={false} onChange={(checked) => console.log(checked)} cTag="default">
+  <RadioIndicator />
+  <RadioLabel>I agree to the terms</RadioLabel>
+</Radio>
 
-// Grid layout group
-<RadioGroup value={plan} onChange={setPlan} className="grid grid-cols-3 gap-3" aria-label="Plans">
-  <Radio value="basic" label="Basic" />
-  <Radio value="pro" label="Pro" />
-  <Radio value="enterprise" label="Enterprise" />
+// The circle after the text, and the circle alone
+<Radio value="end">
+  <RadioLabel>Circle at the end</RadioLabel>
+  <RadioIndicator />
+</Radio>
+<Radio value="row-1" aria-label="Select row" />
+
+// Grid layout group, from data
+<RadioGroup
+  value={plan}
+  onChange={setPlan}
+  className="grid grid-cols-3 gap-3"
+  aria-label="Plans"
+>
+  {["Basic", "Pro", "Enterprise"].map((name) => (
+    <Radio key={name} value={name.toLowerCase()}>
+      <RadioIndicator />
+      <RadioLabel>{name}</RadioLabel>
+    </Radio>
+  ))}
 </RadioGroup>
 
 // Card with no visible dot, selection shown via card styling only
-<RadioGroup value={plan} onChange={setPlan} className="flex-row">
+<RadioGroup aria-label="Plan" value={plan} onChange={setPlan} className="flex-row">
   <RadioCard
     value="starter"
-    label="Starter"
-    description="Up to 5 users"
-    indicator={{ type: "none" }}
     selectStyle={{ variant: "solid", appearance: "strong" }}
-  />
+  >
+    <RadioLabel>Starter</RadioLabel>
+    <RadioDescription>Up to 5 users</RadioDescription>
+  </RadioCard>
 </RadioGroup>
 
 // Bare check in place of the circle, like TagFilter — shown only while selected
-<RadioGroup value={plan} onChange={setPlan} className="flex-row">
-  <RadioCard
-    value="pro"
-    label="Pro"
-    indicator={{ type: "icon", name: "@check", placement: "end" }}
-  />
+<RadioGroup aria-label="Plan" value={plan} onChange={setPlan} className="flex-row">
+  <RadioCard value="pro">
+    <RadioLabel>Pro</RadioLabel>
+    <RadioIndicator>
+      <Asset value={{ type: "icon", name: "@check" }} />
+    </RadioIndicator>
+  </RadioCard>
 </RadioGroup>
 
 // Custom hover treatment on the icon
-<Radio value="a" label="Hover fill" hoverStyle={{ icon: true, variant: "solid" }} cTag="default" />
+<Radio value="a" hoverStyle={{ indicatorPreview: true, variant: "solid" }} cTag="default">…</Radio>
 ```
 
 ## Special configuration & gotchas
@@ -369,20 +594,78 @@ function OptionsForm() {
 > **Default `color` is the same everywhere.** The shared `useRadioThemeAndColors` helper resolves the unselected palette as `color ?? "neutral"` for **every** `Radio`/`RadioCard`, regardless of `isCard`. The theme's global colour only drives the selected state.
 
 > [!NOTE]
-> **The radio dot's palette depends on selection state.** Unselected it is `neutral`; selected it follows the theme's **global color**. Precedence, highest first — selected: `radio.selectStyle.color` → `radio.color` → `selectStyle.color` (non-card) → global color; unselected: `radio.color` → the top-level `color` prop → `neutral`. The top-level `color` never reaches the selected dot. A **selected card**'s dot keeps tracking its card body's color instead, so it stays readable against the filled background. Card container styling is unaffected and still follows the resolved `color`.
+> **The radio dot's palette depends on selection state.** Unselected it is `neutral`; selected it follows the theme's **global color**. Precedence, highest first — selected: `<RadioIndicator selectStyle={{ color }}>` → `<RadioIndicator color>` → `selectStyle.color` (non-card) → global color; unselected: `<RadioIndicator color>` → the top-level `color` prop → `neutral`. The top-level `color` never reaches the selected dot. A **selected card**'s dot keeps tracking its card body's color instead, so it stays readable against the filled background. Card container styling is unaffected and still follows the resolved `color`.
 
 > [!NOTE]
-> **`checked`/`defaultChecked` are ignored inside a `RadioGroup`.** Selection is driven entirely by the group's `value` matching the radio's own `value` prop — don't try to control an individual grouped radio's checked state directly.
+> **Inside a `RadioGroup`, the group's `value` / `defaultValue` win over a radio's `checked` / `defaultChecked`.** With either set on the group, a radio's own `checked` / `defaultChecked` is ignored and a development warning names the conflict. Without them, the radios decide: `<Radio value="b" checked>` selects `b` and stays controlled by the radios' props (clicks report through `onChange`, as on a standalone Radio), while `<Radio value="b" defaultChecked>` only picks the starting selection. A group selects one radio: if several are `checked`, the first wins, with a warning. A radio needs a `value` to be selected in a group.
 
 > [!NOTE]
 > **Colours paint through a palette scope.** The colour classes are written once against a stand-in palette (`bg-palette-600`, `border-palette-500`, …). The element that owns the colour carries `palette-<color>`, so any palette configured in `theme.config.ts` works, your own accents included. A card's hover look reads a second scope, `interaction-palette-<hoverStyle.color>`, so it can differ from the card's own colour. `white` and `black` have no shade ramp; they use fixed classes and set no scope.
 
 - **The focus ring tracks the radio dot's palette once selected, and the theme's global color while unselected.** It comes from `useStates` (config in `theme.config.ts` → `states.focused`), with that palette passed as the component color — so a keyboard-focused selected radio is ringed in the color it is painted in, while an unselected one is ringed in the global color rather than the `neutral` it is drawn in (an explicit `color` does not tint the unselected ring). The ring is rendered by the native input, which is stretched invisibly over the item, so it wraps the item — card included — at the offset configured in `states.focused.style`.
-- **This component depends on `Text`** — it imports `Text` directly to render the label/description.
+- **This component depends on `Text`** — the `RadioLabel` and `RadioDescription` parts render through it.
 - **Keyboard selection matches native radio-group semantics**: arrow keys move focus _and_ change selection simultaneously inside `RadioGroup` (not just focus) — this is standard `role="radiogroup"` behavior, not a custom deviation.
 - **`cTag` is optional here**, unlike `Tag`/`Text` where it's required.
 
 ## Changes in this version
+
+### `RadioLabel` takes `Label`'s form props
+
+`htmlFor`, `required`, `invalid` and `visuallyHidden` work on `RadioLabel` as they do on `Label`.
+
+### `RadioLabel` and `RadioDescription` take Text's props
+
+Both are a `Text` and take its props (`size`, `weight`, `color`, `as`, `overflow`…);
+a prop you set replaces the part's own look for that property, and unset they look as before.
+No prop was removed. `RadioDescription` no longer passes `cTag="radio-desc"` to its `Text`, so a `componentConfig.Text["radio-desc"]` preset no longer reaches it; preset `componentConfig.RadioDescription` instead. See [`RadioLabel` and `RadioDescription` props](#radiolabel-and-radiodescription-props).
+
+### `cTag`, `className` and `style` on every part
+
+- `RadioIndicator` now takes `className` (after its own classes) and `style` (merged over its own) on the outermost element it draws — the circle's wrapper, or on a card the custom glyph's — beside its `cTag`, which can preset them too.
+
+- **`orientation` removed: layout is the caller's CSS.** Stack a radio with its `className`
+  (`flex-col items-center text-center`) and place the indicator by writing it first or last.
+  The root sets no direction of its own, so a `flex-col` is never fighting a default, and the
+  parts take the root's alignment, gap and text alignment. `RadioOrientation` is gone.
+- **`options` and `fieldNames` removed from `RadioGroup`**, with `RadioGroupItem` and `RadioGroupFieldNames`. A group is written from `Radio` / `RadioCard` children only, as `CheckboxGroup` and `SwitchGroup` are: `<RadioGroup options={plans} fieldNames={{ value: "id", label: "name" }} />` → `<RadioGroup>{plans.map((p) => <Radio key={p.id} value={String(p.id)}><RadioIndicator /><RadioLabel>{p.name}</RadioLabel></Radio>)}</RadioGroup>`. See [A group from data](#a-group-from-data).
+- **`RadioGroup` forwards `ref` and native attributes.** `ref` reaches the root `<fieldset role="radiogroup">`, and `id`, `title`, `data-*` and handlers land on it. `name` and `disabled` still go to each radio; a caller's `onKeyDown` / `onFocusCapture` run before the group's own.
+- **`hoverStyle.icon` is now `hoverStyle.indicatorPreview`.** Same behaviour — the circle
+  previews on hover while unselected (on a card, a custom indicator previews too). The old key
+  is no longer read.
+- **`Slot` removed in favour of `Asset`.** The shared `Slot` part is gone: write the framework's `Asset` among the children the same way. `<Slot slot={x} />` → `<Asset value={x} />`, `<Slot>{el}</Slot>` → write `Avatar` / `Kbd` / Badge parts directly, or wrap other elements in `<Addon>` (`Asset` is for package glyphs only); its `value` is always an object (`{ type: "icon", name: "@check" }`). `RadioSlot` (and its props type) is removed, and `componentConfig.Slot` `cTag` presets are no longer read. The `slot` field of `options` entries is unchanged and is drawn as an `Asset`.
+- **Group options inside fragments are found.** `RadioGroup` reads options wrapped in `<>…</>` —
+  a conditional branch, a mapped list in a fragment, nested fragments — exactly as if written
+  directly. Before, a fragment hid them from the roving tab stop, the group's `disabled` and `attached`.
+- **Parts inside fragments are found.** `RadioIndicator` / `Label` / `Description` / `Asset`
+  wrapped in `<>…</>`, at any depth, now name, describe and lay out the radio like parts
+  written directly. Before, a fragment hid them: the radio fell back to the bare control
+  and the label no longer named it.
+
+### `label` and `description` props removed
+
+`Radio` and `RadioCard` are composed from parts only. See
+[Migrating from `label` / `description`](#migrating-from-label--description).
+
+| Before                                                                               | After                                                                                                                |
+| ------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| `label` / `description` props drew the text when no parts were written               | Removed from the types; sent anyway, they are ignored with a one-time development warning and kept off the `<input>` |
+| `RadioGroup`'s `label` rendered a `<legend>` and named the group                     | Removed; sent anyway, it is ignored with a one-time warning. Name the group with `aria-label` or `aria-labelledby`   |
+| With no parts, the circle and the prop text                                          | With no parts, the circle alone, then any other children                                                             |
+| An empty `RadioLabel` / `RadioDescription` rendered an empty block and took the name | It renders nothing and neither names nor describes the radio                                                         |
+| The missing-name warning suggested passing `label`                                   | It suggests composing a `RadioLabel`                                                                                 |
+
+### `indicator` prop removed
+
+`RadioIndicator` and the order of the parts already did what `indicator` did, so the prop is
+gone from the types and the component.
+
+| Before                                                   | After                                                                                 |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `indicator={{ placement: "start" \| "end" }}`            | write `<RadioIndicator />` first or last                                              |
+| `indicator={{ placement: "top" \| "bottom" }}`           | `className="flex-col items-center"`, and write `<RadioIndicator />` first or last     |
+| `indicator={{ type: "none" }}` on a card                 | leave `<RadioIndicator />` out                                                        |
+| `indicator={{ type: "icon", name: "@check" }}` on a card | `<RadioIndicator><Asset value={{ type: "icon", name: "@check" }} /></RadioIndicator>` |
+| A card with no parts could put its circle first          | Without parts a card draws its circle after the content; compose to move it           |
 
 ### Colour system
 

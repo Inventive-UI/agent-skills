@@ -10,10 +10,10 @@
 - [Basic Configuration](#basic-configuration)
 - [Props](#props)
   - [Text Input Props](#text-input-props)
+- [Children](#children)
 - [Base Field Props](#base-field-props)
 - [Native HTML Input Props](#native-html-input-props)
 - [Focus Style Configuration](#focus-style-configuration)
-  - [Focus Style Props](#focus-style-props)
   - [Supported Variants](#supported-variants)
 - [Validation](#validation)
   - [Supported Rules](#supported-rules)
@@ -21,9 +21,10 @@
   - [Pattern Validation](#pattern-validation)
   - [Custom Validation](#custom-validation)
 - [Prefix and Suffix](#prefix-and-suffix)
-- [Prefix and Suffix Add-ons](#prefix-and-suffix-add-ons)
-- [Control Status](#control-status)
+- [Add-ons](#add-ons)
+- [Infotip](#infotip)
 - [Floating Label](#floating-label)
+- [Counter](#counter)
 - [Controlled Text Input](#controlled-text-input)
 - [Uncontrolled Text Input](#uncontrolled-text-input)
 - [Required Text Input](#required-text-input)
@@ -40,7 +41,6 @@
   - [Common HTML Properties](#common-html-properties)
   - [Accessibility Example](#accessibility-example)
 - [Dependencies](#dependencies)
-  - [Other Slot-Based Props](#other-slot-based-props)
 - [Implementation Notes](#implementation-notes)
 <!-- toc:end -->
 
@@ -50,22 +50,22 @@
 
 The `Text Input` component is used to collect general text-based user input such as names, titles, usernames, labels, addresses, and other textual values.
 
-It extends the base Input functionality and supports common field features, including validation, inline messages, control status, prefix and suffix content, floating labels, styling variants, appearances, focus styling, accessibility attributes, and native HTML input attributes.
+It extends the base Input functionality and supports common field features, including validation, inline messages, an infotip, prefix and suffix content, floating labels, styling variants, appearances, focus styling, accessibility attributes, and native HTML input attributes.
 
 The Text Input supports:
 
 - General text input
 - Controlled and uncontrolled values
 - Input validation
-- Clearable input
+- Clearable input (`<InputClear />`)
 - Loading state
 - Disabled state
-- Prefix and suffix content
-- Prefix and suffix add-ons
+- Prefix and suffix content (children around `<InputControl />`)
+- Add-ons (in an `<InputGroup>`)
 - Inline validation messages
-- Control status
-- Floating labels
-- Input counters
+- Infotip (`<Infotip>` child)
+- Floating labels (`<InputLabel>`)
+- Input counters (`<InputCounter />`)
 - Focus and hover styling
 - Semantic colors
 - Different sizes, spacing options, border-radius options, appearance options, visual variants
@@ -78,36 +78,44 @@ The Text Input supports:
 ## Import
 
 ```tsx
-import { InputText } from "@inventive-ui/components";
+import {
+  InputText,
+  InputControl,
+  InputAffix,
+  InputClear,
+  InputLabel,
+  InputCounter,
+  InputGroup,
+} from "@inventive-ui/components";
 ```
 
 ---
 
 ## Basic Configuration
 
-The InputText component is specifically designed for general text input. The input type is handled internally by the component, so you do not need to pass type="text".
+The `InputText` component is specifically designed for general text input. The input type is handled internally by the component, so you do not need to pass `type="text"`.
 
 #### Example
 
+```tsx
 import { InputText } from "@inventive-ui/components";
 
 function BasicTextInput() {
-return (
-<InputText
-      placeholder="Enter your name"
-    />
-);
+  return <InputText aria-label="Name" placeholder="Enter your name" />;
 }
+```
 
-Use InputText when the input is intended for general text values such as:
+Without a `placeholder` (and without an `<InputLabel>`), the field shows `"Enter text"`.
 
-Names
-Usernames
-Titles
-Labels
-Addresses
-Descriptions
-General text values
+Use `InputText` when the input is intended for general text values such as:
+
+- Names
+- Usernames
+- Titles
+- Labels
+- Addresses
+- Descriptions
+- General text values
 
 ---
 
@@ -115,7 +123,7 @@ General text values
 
 ### Text Input Props
 
-The Text Input uses `InputProps`.
+The Text Input uses `InputTextProps` (the full `InputProps`).
 
 `InputProps` is composed from:
 
@@ -128,41 +136,52 @@ The Text Input does not add additional Text-specific props beyond the standard I
 
 ---
 
+## Children
+
+Content is written as children. Props are data and behaviour.
+
+| Child              | Description                                                                                                                                |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `<InputControl />` | Marks where the text box sits. Parts before it are prefixes, parts after it are suffixes. Takes `className` and `style` for the `<input>`. |
+| `<InputAffix>`     | Groups several items inside the border (`<Text>`, an `Asset`, a `Button`, `<InputClear />`). A single element is its own affix.            |
+| `<InputClear />`   | A clear button; shows only when there is a value.                                                                                          |
+| `<InputLabel>`     | The floating label.                                                                                                                        |
+| `<InputCounter />` | The character counter.                                                                                                                     |
+| `<Infotip>`        | The info icon beside the field, with its own `TooltipContent`.                                                                             |
+
+Add-ons are not children of the field: they go in an `<InputGroup>` around it.
+
+`<InputLabel>`, `<InputCounter />` and `<Infotip>` have their own slots, so where you write them doesn't matter.
+
+---
+
 ## Base Field Props
 
-The following properties are available through `BaseFieldProps`.
+| Prop                    | Type                   | Required | Default      | Description                                                                    |
+| ----------------------- | ---------------------- | -------- | ------------ | ------------------------------------------------------------------------------ |
+| `loading`               | `boolean`              | No       | `false`      | Displays the loading state.                                                    |
+| `invalid`               | `boolean`              | No       | `false`      | Marks the input invalid: error state and `aria-invalid="true"`.                |
+| `readOnly`              | `boolean`              | No       | `false`      | The value can be focused and read but not changed. Sets the native `readOnly`. |
+| `disabled`              | `boolean`              | No       | `false`      | Disables interaction with the input.                                           |
+| `focusStyle`            | `FocusStyleConfig`     | No       | -            | Configures custom focus styling.                                               |
+| `variant`               | `ExtendedVariant`      | No       | `"outline"`  | Controls the visual variant of the input.                                      |
+| `color`                 | `InputColor`           | No       | -            | Controls the input color theme. Falls back to the theme's global color.        |
+| `size`                  | `Size`                 | No       | `"base"`     | Controls the input size.                                                       |
+| `radius`                | `ComponentRadius`      | No       | -            | Controls the input border radius. Falls back to the theme's global radius.     |
+| `spacing`               | `ComponentSpacing`     | No       | -            | Controls the input spacing. Falls back to the theme's global spacing.          |
+| `state`                 | `InputState`           | No       | -            | Sets the semantic input state.                                                 |
+| `focused`               | `boolean`              | No       | -            | Applies focused styling.                                                       |
+| `hovered`               | `boolean`              | No       | -            | Applies hovered styling.                                                       |
+| `selected`              | `boolean`              | No       | -            | Applies selected styling.                                                      |
+| `cTag`                  | `string`               | No       | -            | Analytics or configuration tag.                                                |
+| `validationRules`       | `ValidationRule[]`     | No       | -            | Defines validation rules applied to the input.                                 |
+| `inlineMessage`         | `Record<string, any>`  | No       | -            | A message under the field: `{ description, state?, className? }`.              |
+| `showValidationMessage` | `boolean`              | No       | `true`       | Controls whether the validation message is displayed.                          |
+| `appearance`            | `"soft" \| "dualTone"` | No       | `"dualTone"` | Controls the visual appearance of the input.                                   |
+| `fullWidth`             | `boolean`              | No       | -            | Expands the input to the full available width.                                 |
 
-| Prop                    | Type                    | Required | Default      | Description                                                                       |
-| ----------------------- | ----------------------- | -------- | ------------ | --------------------------------------------------------------------------------- |
-| `allowClear`            | `boolean`               | No       | `false`      | Allows the user to clear the current input value.                                 |
-| `clearIcon`             | `AssetOrNode`           | No       | `"@close"`   | Icon for the clear button. Defaults to `"@close"`.                                |
-| `loading`               | `boolean`               | No       | `false`      | Displays the loading state.                                                       |
-| `invalid`               | `boolean`               | No       | `false`      | Indicates that the input is invalid.                                              |
-| `disabled`              | `boolean`               | No       | `false`      | Disables interaction with the input.                                              |
-| `focusStyle`            | `FocusStyleConfig`      | No       | -            | Configures custom focus styling.                                                  |
-| `variant`               | `ExtendedVariant`       | No       | `"outline"`  | Controls the visual variant of the input.                                         |
-| `color`                 | `InputColor`            | No       | -            | Controls the input color theme. Falls back to the theme's global color.           |
-| `size`                  | `Size`                  | No       | `"base"`     | Controls the input size.                                                          |
-| `radius`                | `ComponentRadius`       | No       | -            | Controls the input border radius.                                                 |
-| `spacing`               | `ComponentSpacing`      | No       | -            | Controls the input spacing.                                                       |
-| `font`                  | `ComponentFont`         | No       | -            | Controls the input font family.                                                   |
-| `state`                 | `InputState`            | No       | -            | Sets the semantic input state.                                                    |
-| `focused`               | `boolean`               | No       | -            | Applies focused styling.                                                          |
-| `hovered`               | `boolean`               | No       | -            | Applies hovered styling.                                                          |
-| `selected`              | `boolean`               | No       | -            | Applies selected styling.                                                         |
-| `cTag`                  | `string`                | No       | -            | Analytics or configuration tag.                                                   |
-| `validationRules`       | `ValidationRule[]`      | No       | -            | Defines validation rules applied to the input.                                    |
-| `prefix`                | `InputAffix`            | No       | -            | Content displayed before the input value.                                         |
-| `suffix`                | `InputAffix`            | No       | -            | Content displayed after the input value.                                          |
-| `prefixAddon`           | `InputAffix`            | No       | -            | Content displayed before the input container.                                     |
-| `suffixAddon`           | `InputAffix`            | No       | -            | Content displayed after the input container.                                      |
-| `inlineMessage`         | `Record<string, any>`   | No       | -            | Displays an inline validation or informational message.                           |
-| `showValidationMessage` | `boolean`               | No       | `true`       | Controls whether the validation message is displayed.                             |
-| `infotipProps`          | `Partial<InfotipProps>` | No       | -            | Displays additional status or contextual information.                             |
-| `appearance`            | `"soft" \| "dualTone"`  | No       | `"dualTone"` | Controls the visual appearance of the input.                                      |
-| `fullWidth`             | `boolean`               | No       | -            | Expands the input to the full available width.                                    |
-| `floatingLabel`         | `any`                   | No       | -            | Configures floating label behavior.                                               |
-| `counter`               | `any`                   | No       | -            | Shows a character counter: `true`, or a config object such as `{ type: "char" }`. |
+> [!NOTE]
+> Removed props: `label`, `floatingLabel`, `prefix`, `suffix`, `prefixAddon`, `suffixAddon`, `clearable`, `clearIcon`, `onClear`, `counter`, `counterPlacement`, `infotip` and `font`. They are ignored, kept off the DOM, and logged once in development. Use the children above instead.
 
 ---
 
@@ -174,8 +193,6 @@ The following properties are available through `BaseFieldProps`.
 React.InputHTMLAttributes<HTMLInputElement>;
 ```
 
-Common native HTML properties include:
-
 | Prop           | Type                                         | Required | Description                                    |
 | -------------- | -------------------------------------------- | -------- | ---------------------------------------------- |
 | `id`           | `string`                                     | No       | HTML identifier for the input.                 |
@@ -186,6 +203,7 @@ Common native HTML properties include:
 | `required`     | `boolean`                                    | No       | Indicates that the input is required.          |
 | `readOnly`     | `boolean`                                    | No       | Prevents modification of the input value.      |
 | `autoFocus`    | `boolean`                                    | No       | Automatically focuses the input when mounted.  |
+| `max`          | `number`                                     | No       | The counter's limit.                           |
 | `onChange`     | `React.ChangeEventHandler<HTMLInputElement>` | No       | Called when the input value changes.           |
 | `onBlur`       | `React.FocusEventHandler<HTMLInputElement>`  | No       | Called when the input loses focus.             |
 | `onFocus`      | `React.FocusEventHandler<HTMLInputElement>`  | No       | Called when the input receives focus.          |
@@ -193,8 +211,6 @@ Common native HTML properties include:
 ---
 
 ## Focus Style Configuration
-
-The `focusStyle` prop configures the appearance of the input when focused.
 
 ```tsx
 <InputText
@@ -206,8 +222,6 @@ The `focusStyle` prop configures the appearance of the input when focused.
   }}
 />
 ```
-
-### Focus Style Props
 
 | Property     | Type                             | Description                   |
 | ------------ | -------------------------------- | ----------------------------- |
@@ -230,23 +244,21 @@ ghost
 
 ## Validation
 
-The `validationRules` prop allows validation rules to be applied to the Text Input.
-
 ```tsx
 validationRules?: ValidationRule[];
 ```
 
-Rules are evaluated in the order they are provided. Validation stops at the first failing rule.
+Validation runs when the input loses focus. An empty value only fails when the field is `required` (prop or rule); otherwise the remaining rules are evaluated in the order they are provided, stopping at the first failing rule. A failing rule shows its `description` with its `state` (default `"error"`); a rule without a `description` shows nothing.
 
 ### Supported Rules
 
-| Rule       | Value                  | Description                                |
-| ---------- | ---------------------- | ------------------------------------------ |
-| `required` | `description`, `state` | Ensures a value is provided.               |
-| `pattern`  | `string \| RegExp`     | Validates the value against a pattern.     |
-| `min`      | `number`               | Validates the minimum value or constraint. |
-| `max`      | `number`               | Validates the maximum value or constraint. |
-| `custom`   | `validator`            | Allows custom validation logic.            |
+| Rule       | Value                  | Description                                                             |
+| ---------- | ---------------------- | ----------------------------------------------------------------------- |
+| `required` | `description`, `state` | Ensures a value is provided. Default message: "This field is required". |
+| `pattern`  | `string \| RegExp`     | Validates the value against a pattern.                                  |
+| `min`      | `number`               | Minimum length of the text.                                             |
+| `max`      | `number`               | Maximum length of the text.                                             |
+| `custom`   | `validator`            | `validator(value) => boolean`; `true` passes.                           |
 
 ### Required Validation
 
@@ -255,11 +267,7 @@ Rules are evaluated in the order they are provided. Validation stops at the firs
   placeholder="Enter your name"
   required
   validationRules={[
-    {
-      rule: "required",
-      description: "Name is required",
-      state: "error",
-    },
+    { rule: "required", description: "Name is required", state: "error" },
   ]}
 />
 ```
@@ -296,114 +304,106 @@ Rules are evaluated in the order they are provided. Validation stops at the firs
 />
 ```
 
----
-
-Use `showValidationMessage` to control validation message visibility.
-
-```tsx
-<InputText
-  validationRules={[
-    {
-      rule: "required",
-      description: "Name is required",
-    },
-  ]}
-  showValidationMessage
-/>
-```
+Use `showValidationMessage` to control validation message visibility (default `true`; `false` keeps the state colour but hides the message).
 
 ---
 
 ## Prefix and Suffix
 
-Use `prefix` and `suffix` to display content around the input value.
+Write content around `<InputControl />`: before it is a prefix, after it a suffix. A single element is its own affix; group several in one `<InputAffix>`. Text is always a `<Text>`.
 
 ```tsx
-<InputText placeholder="Enter username" prefix="@" suffix=".com" />
+<InputText placeholder="Enter username">
+  <Text>@</Text>
+  <InputControl />
+  <Text>.com</Text>
+</InputText>
 ```
 
-Both properties use:
+Icons, Buttons and several items:
 
 ```tsx
-InputAffix;
+<InputText aria-label="Invite code">
+  <Asset value="@lock" />
+  <InputControl />
+  <InputAffix>
+    <InputClear />
+    <Button aria-label="Copy" variant="ghost" onClick={copy}>
+      <Asset value="@copy" />
+    </Button>
+  </InputAffix>
+</InputText>
 ```
 
-`InputAffix` supports:
-
-```tsx
-string | Slot | (string | Slot)[]
-```
+- An `Asset` is drawn at the field's size.
+- A `Button` in an affix matches the field's size.
+- An icon-only Button needs an `aria-label`.
+- Without `<InputControl />`, every part is a prefix.
 
 ---
 
-## Prefix and Suffix Add-ons
+## Add-ons
 
-Use `prefixAddon` and `suffixAddon` for content outside the main input area.
+Add-ons sit outside the border, in an `<InputGroup>` around the field. A single item is passed directly; several on one side go in an `<InputAddon>`.
 
 ```tsx
-<InputText
-  placeholder="Enter website"
-  prefixAddon="https://"
-  suffixAddon=".com"
-/>
+<InputGroup>
+  <Text>https://</Text>
+  <InputText placeholder="Enter website" />
+  <Text>.com</Text>
+</InputGroup>
 ```
+
+Add-on Buttons and Selects follow the field's `variant`, `appearance`, `radius` and `size`, and their inner corners are squared against the field.
 
 ---
 
-## Control Status
+## Infotip
 
-Use `infotipProps` to display additional information, guidance, or contextual help.
+Write an `<Infotip>` child for additional information, guidance, or contextual help.
 
 ```tsx
-<InputText
-  placeholder="Enter username"
-  infotipProps={{
-    icon: {
-      type: "icon",
-      name: "@info",
-    },
-    color: "neutral",
-    tooltip: {
-      title: {
-        children: "Username",
-      },
-      description: {
-        children: "Enter a unique username.",
-      },
-      placement: "bottom",
-      trigger: "hover",
-      variant: "solid",
-      appearance: "strong",
-      showArrow: true,
-    },
-  }}
-/>
+<InputText placeholder="Enter username">
+  <Infotip color="neutral" as="button">
+    <TooltipContent>
+      <TooltipTitle>Username</TooltipTitle>
+      <TooltipDescription>Enter a unique username.</TooltipDescription>
+    </TooltipContent>
+  </Infotip>
+</InputText>
 ```
 
-**Note:** `infotipProps` takes `Infotip` props (`Partial<InfotipProps>`); its tooltip is configured through `tooltip`.
+The tooltip's content is a `TooltipContent` child (`TooltipIcon`, `TooltipTitle`, `TooltipDescription`). `as="button"` makes the Infotip a button, so keyboard users can reach it.
 
 ---
 
 ## Floating Label
 
-The `floatingLabel` property can be used when a floating-label configuration is required.
-
 ```tsx
-<InputText
-  floatingLabel={{
-    label: "Full Name",
-    float: "in",
-  }}
-/>
+<InputText>
+  <InputLabel float="in">Full Name</InputLabel>
+</InputText>
 ```
 
-The exact configuration depends on the supported floating-label Slot/configuration.
+- The label is linked to the input with `aria-labelledby`, so it names the field.
+- An `<Asset>` before the text is the label's icon.
+- `float` is `"in"` (default), `"on"`, `"over"` or `"out"`. Not every variant supports every float: `outline` takes all of them, `solid` / `solid-outline` / `solid-underline` take `in` and `over`, `underline` and `ghost` take `in`. An unsupported value falls back to the first supported one.
+
+---
+
+## Counter
+
+Write an `<InputCounter />` for a character counter. `showLimit` shows the `max` prop as the limit.
+
+```tsx
+<InputText aria-label="Username" max={20}>
+  <InputCounter showLimit />
+</InputText>
+```
 
 ---
 
 ## Controlled Text Input
-
-Use `value` and `onChange` for a controlled input.
 
 ```tsx
 import { useState } from "react";
@@ -425,8 +425,6 @@ function ControlledTextInput() {
 ---
 
 ## Uncontrolled Text Input
-
-Use `defaultValue` when the input does not need to be controlled by React state.
 
 ```tsx
 <InputText defaultValue="John Doe" placeholder="Enter your name" />
@@ -466,8 +464,15 @@ Use `defaultValue` when the input does not need to be controlled by React state.
 ## Clearable Text Input
 
 ```tsx
-<InputText id="username" placeholder="Enter username" allowClear />
+<InputText id="username" placeholder="Enter username">
+  <InputControl />
+  <InputAffix>
+    <InputClear />
+  </InputAffix>
+</InputText>
 ```
+
+`<InputClear />` shows only when there is a value. It takes `onClear`, `label` (default `"Clear input"`) and an `<Asset>` child to replace the `@close` icon.
 
 ---
 
@@ -481,8 +486,6 @@ Use `defaultValue` when the input does not need to be controlled by React state.
 
 ## Different Sizes
 
-The `size` prop supports:
-
 ```text
 xs
 sm
@@ -490,8 +493,6 @@ base
 lg
 xl
 ```
-
-Example:
 
 ```tsx
 <InputText size="lg" placeholder="Large text input" />
@@ -501,14 +502,10 @@ Example:
 
 ## Appearance
 
-The Text Input supports:
-
 ```text
 soft
 dualTone
 ```
-
-Example:
 
 ```tsx
 <InputText appearance="soft" placeholder="Enter your name" />
@@ -518,16 +515,12 @@ Example:
 
 ## Semantic State
 
-The `state` prop supports:
-
 ```text
 success
 error
 warning
 info
 ```
-
-Example:
 
 ```tsx
 <InputText state="error" placeholder="Enter your name" />
@@ -537,31 +530,36 @@ Example:
 
 ## JSON Configuration
 
-The Text Input can also be configured using a JSON-compatible configuration object.
+The props can be held in a JSON-compatible object. Content (label, icons, clear, counter) is children, so it is written in JSX.
 
 ```tsx
-const textInputConfig = {
+import type { InputTextProps } from "@inventive-ui/components";
+
+const textInputConfig: InputTextProps = {
   name: "fullName",
   placeholder: "Enter your full name",
   appearance: "soft",
   size: "base",
   radius: "md",
   fullWidth: true,
-  allowClear: true,
 };
 ```
 
 Usage:
 
 ```tsx
-<InputText {...textInputConfig} />
+<InputText {...textInputConfig}>
+  <InputLabel>Full name</InputLabel>
+  <InputControl />
+  <InputAffix>
+    <InputClear />
+  </InputAffix>
+</InputText>
 ```
 
 ---
 
 ## Accessibility
-
-The Text Input supports standard HTML and ARIA accessibility properties.
 
 ### Supported ARIA Properties
 
@@ -578,11 +576,22 @@ The Text Input supports standard HTML and ARIA accessibility properties.
 
 ### Common HTML Properties
 
-| Property | Type                          | Description                                |
-| -------- | ----------------------------- | ------------------------------------------ |
-| `id`     | `string`                      | HTML identifier for the input.             |
-| `name`   | `string`                      | Name of the input.                         |
-| `ref`    | `React.Ref<HTMLInputElement>` | Reference to the underlying input element. |
+| Property | Type                        | Description                                             |
+| -------- | --------------------------- | ------------------------------------------------------- |
+| `id`     | `string`                    | HTML identifier for the input.                          |
+| `name`   | `string`                    | Name of the input.                                      |
+| `ref`    | `React.Ref<HTMLDivElement>` | Reference to the field's outer box (not the `<input>`). |
+
+The field must have an accessible name: an `<InputLabel>` (linked with `aria-labelledby` automatically), an `aria-label`, or your own `aria-labelledby`. A placeholder is not a name.
+
+Wired automatically:
+
+- `aria-invalid="true"` while `invalid` is set.
+- `aria-required` follows `required`.
+- `aria-describedby` points at the validation / inline message while one shows. Passing your own `aria-describedby` replaces that link.
+- The message is announced: `role="alert"` for errors, `role="status"` otherwise.
+- `<InputClear />` is named "Clear input".
+- <kbd>Escape</kbd> clears an uncontrolled field (a controlled `value` is left alone, and `onChange` is not called).
 
 ### Accessibility Example
 
@@ -601,50 +610,31 @@ The Text Input supports standard HTML and ARIA accessibility properties.
 
 ## Dependencies
 
-The Text Input uses the following shared types and functionality:
-
-- `BaseFieldProps` — Provides common field behavior, styling, states, validation, and configuration.
-- `React.InputHTMLAttributes<HTMLInputElement>` — Provides native HTML input properties and event handlers.
-- `Slot` — Provides configurable UI content such as prefixes, suffixes, inline messages, and control status.
-- `ValidationRule` — Provides configurable validation behavior.
-- `InputAffix` — Provides prefix, suffix, and add-on content.
-- `InputColor` — Provides input color configuration.
-- `Size` — Provides supported input sizes.
-- `InputState` — Provides semantic input states.
-- `ComponentRadius` — Provides border-radius configuration.
-- `ComponentSpacing` — Provides spacing configuration.
-- `ComponentFont` — Provides font configuration.
-
-### Other Slot-Based Props
-
-The following Text Input props also accept slot-based configurations:
-
-| Prop            | Type                    | Dependency                                               |
-| --------------- | ----------------------- | -------------------------------------------------------- |
-| `infotipProps`  | `Partial<InfotipProps>` | Configuration depends on the provided slot type.         |
-| `inlineMessage` | `Record<string, any>`   | Configuration depends on the provided message slot type. |
-| `prefix`        | `InputAffix`            | Can contain a string, Slot, or array of strings/Slots.   |
-| `suffix`        | `InputAffix`            | Can contain a string, Slot, or array of strings/Slots.   |
-| `prefixAddon`   | `InputAffix`            | Can contain a string, Slot, or array of strings/Slots.   |
-| `suffixAddon`   | `InputAffix`            | Can contain a string, Slot, or array of strings/Slots.   |
-
-**note:** Slot-based props should be documented according to the specific slot type being passed. The Text Input itself does not define all properties available inside a `Slot`.
+- `BaseFieldProps` — Common field behavior, styling, states, validation, and configuration.
+- `React.InputHTMLAttributes<HTMLInputElement>` — Native HTML input properties and event handlers.
+- `InputControl`, `InputAffix`, `InputAddon`, `InputLabel`, `InputClear`, `InputCounter` — The shared Input parts.
+- `InputGroup` — Joins add-ons to the field.
+- `Button` / `Asset` / `Text` — Content inside affixes and add-ons, and the clear button.
+- `Infotip` — An `<Infotip>` child.
+- `ValidationRule` — Configurable validation behavior.
+- `InputColor` — Input color configuration.
+- `Size` — Supported input sizes.
+- `InputState` — Semantic input states.
+- `ComponentRadius` — Border-radius configuration.
+- `ComponentSpacing` — Spacing configuration.
 
 ---
 
 ## Implementation Notes
 
-- Use `InputText` for general text input. The component internally renders the native input with `type="text"`..
-- Use `value` with `onChange` when implementing a controlled input.
-- Use `defaultValue` for an uncontrolled input.
-- Use `validationRules` when component-level validation is required.
-- Validation rules are evaluated in order and stop at the first failing rule.
-- Use `allowClear` when the input should provide a clear action.
-- Use `prefix` and `suffix` for content associated with the input value.
-- Use `prefixAddon` and `suffixAddon` for content outside the main input area.
-- Use `infotipProps` for contextual information or status guidance.
-- Use `focusStyle` to customize focus styling.
-- Use `fullWidth` when the input should occupy the available width.
-- Use `floatingLabel` when floating-label behavior is required.
-- Use `counter` when an input counter is required.
+- Use `InputText` for general text input. The component renders the native input with `type="text"`.
+- Use `value` with `onChange` for a controlled input, `defaultValue` for an uncontrolled one.
+- Use `validationRules` for validation; it runs on blur, in order, stopping at the first failing rule.
+- Write content before `<InputControl />` for a prefix, after it for a suffix. Text is a `<Text>`.
+- Use `<InputAffix><InputClear /></InputAffix>` for a clear button.
+- Use an `<InputGroup>` for add-ons outside the border.
+- Use an `<Infotip>` child for contextual information.
+- Use `<InputLabel>` for a floating label.
+- Use `<InputCounter />` (with `max`) for a character counter.
+- Use `focusStyle` to customize focus styling, and `fullWidth` to fill the width.
 - Native HTML properties such as `id`, `name`, `placeholder`, `required`, `maxLength`, `minLength`, and event handlers can be passed directly.

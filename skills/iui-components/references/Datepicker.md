@@ -2,11 +2,12 @@
 
 # Datepicker — Component Usage
 
-Calendars for days, weeks, months, quarters and years, each with a range form, and a typed date field.
+One calendar for days, weeks, months, quarters and years (`picker`), each with a range form (`selectionMode="range"`) and a multi-pick form (`"multiple"`), and a typed date field.
 
 ## Table of contents
 
 - [Which part do I use?](#which-part-do-i-use)
+- [Composition](#composition)
 - [Values](#values)
 - [Props reference](#props-reference)
 - [Header and footer](#header-and-footer)
@@ -20,57 +21,124 @@ Calendars for days, weeks, months, quarters and years, each with a range form, a
 flowchart TD
     Q{"What is picked?"}
     Q -->|"a day"| D["Datepicker"]
-    Q -->|"a week"| W["WeekPicker"]
-    Q -->|"a month"| M["MonthPicker"]
-    Q -->|"a quarter"| QP["QuarterPicker"]
-    Q -->|"a year"| Y["YearPicker"]
+    Q -->|"a week"| W["Datepicker picker=week"]
+    Q -->|"a month"| M["Datepicker picker=month"]
+    Q -->|"a quarter"| QP["Datepicker picker=quarter"]
+    Q -->|"a year"| Y["Datepicker picker=year"]
     Q -->|"typed digits"| F["DateField"]
-    D -->|"start and end: range"| D
-    W -->|"start and end"| WR["WeekRangePicker"]
-    M -->|"start and end"| MR["MonthRangePicker"]
-    QP -->|"start and end: range"| QP
-    Y -->|"start and end: range"| Y
+    D -->|"start and end"| R["add range"]
+    W --> R
+    M --> R
+    QP --> R
+    Y --> R
 ```
 
-Each part is its own module over a shared `core/`, so importing `DateField` ships no calendar code.
+`Datepicker` and `DateField` are separate modules over a shared `core/`, so importing `DateField` ships no calendar code.
+
+## Composition
+
+Set `picker` to the unit you need (see "Which part do I use?"). Its chrome is written as children: a `DatepickerHeader` and a `DatepickerFooter`, each holding parts in the order drawn. Not written, the calendar draws its default header and footer; written empty, it draws none.
+
+```text
+Datepicker                      picker= day · week · month · quarter · year; selectionMode
+├── DatepickerHeader            day and week calendars; spacing=, separator
+│   ├── DatepickerPrevYear      ┐ arrows: an <Asset> child replaces the glyph
+│   ├── DatepickerPrev          ┘ (back arrows on the first page)
+│   ├── DatepickerTitle         format=, interaction= (picker, dropdowns, static)
+│   ├── DatepickerNext          ┐ (the rest on the last page)
+│   ├── DatepickerNextYear      ┘
+│   └── DatepickerToday · DatepickerClear · DatepickerApply · your own
+├── calendar grid               drawn for you
+└── DatepickerFooter            layout=, className="justify-*"
+    └── DatepickerSummary · DatepickerToday · DatepickerClear · DatepickerCancel · DatepickerApply · your own
+
+DateField                       children in order; none written → segments + clear
+├── <Asset />, your own         before DateFieldSegments: at the start
+├── DateFieldSegments           where the day / month / year inputs go
+└── DateFieldClear              drawn while it holds a value; after: at the end
+```
+
+| Piece                                                    | What it is                                                          | How you write it                                                                                                                                                                                        |
+| -------------------------------------------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Datepicker` (`picker="day"` / `"week"`)                 | A day or week calendar                                              | One element; `selectionMode`, `extended` or `dualMode`                                                                                                                                                  |
+| `Datepicker` (`picker="month"` / `"quarter"` / `"year"`) | A month, quarter or year grid                                       | One element; a written `DatepickerFooter` adds a footer                                                                                                                                                 |
+| `DateField`                                              | Three typed segments (day, month, year) in one field box            | `format`, `segmentLabels`                                                                                                                                                                               |
+| `DatepickerHeader`                                       | The bar above a day or week page                                    | Children in order; `spacing`, `separator`, `cTag`, `className`, `style`                                                                                                                                 |
+| `DatepickerPrev` / `Next` / `PrevYear` / `NextYear`      | Arrows                                                              | An `<Asset>` child replaces the glyph; `aria-label` renames it; `cTag`, `className`, `style` (on the button)                                                                                            |
+| `DatepickerTitle`                                        | The page label                                                      | `format` (`month-year`, `month`, `year`, `selected-date`), `interaction`, Text's props ([below](#datepickertitle-props)); `cTag`, `className`, `style` (on the label, its button or the dropdowns' row) |
+| `DatepickerToday`                                        | Picks today (`mode="show"`: only pages to it)                       | Children replace "Today"; an `<Asset>` alone makes it an icon button; `variant`, `appearance`, `onClick`; `cTag`, `className`, `style`                                                                  |
+| `DatepickerClear`, `DatepickerCancel`, `DatepickerApply` | Clear the selection; drop a pending range; confirm a range          | Children replace the text; `variant`, `appearance`, `onClick` (runs first; `preventDefault()` skips the action); `cTag`, `className`, `style`                                                           |
+| `DatepickerFooter`                                       | The row under the calendar, at the end by default                   | Children in order; `layout` (`row`, `stacked`, `full-width`), `separator` (a rule above; default off), `cTag`, `className`, `style`                                                                     |
+| `DatepickerSummary`                                      | The selection as text, announced as it changes                      | `cTag`, `className` (`flex-1` pushes the buttons after it to the end), `style`                                                                                                                          |
+| `DateFieldSegments`                                      | Where `DateField`'s three inputs go among its children              | Before it: the start of the field; after it: the end. Takes no props: it draws no element of its own (three inputs and separators), so there is nothing for `className` / `style` to land on            |
+| `DateFieldClear`                                         | `DateField`'s mouse-only clear button, shown while it holds a value | `aria-label`, `onClear`; an `<Asset>` child replaces `@cancel`; `cTag`, `className`, `style` (on the button)                                                                                            |
+
+```tsx
+<Datepicker
+  selectionMode="range"
+  extended
+  onChange={setRange}
+  onOpenChange={(open) => !open && close()}
+>
+  <DatepickerHeader>
+    <DatepickerPrev />
+    <DatepickerTitle interaction="dropdown" />
+    <DatepickerNext />
+    <DatepickerToday>
+      <Asset value={{ type: "icon", name: "@today" }} />
+    </DatepickerToday>
+  </DatepickerHeader>
+  <DatepickerFooter>
+    <DatepickerSummary className="flex-1" />
+    <DatepickerClear />
+    <DatepickerApply />
+  </DatepickerFooter>
+</Datepicker>
+```
+
+The parts are calendars only: none renders an input or a popup. To open one from a field, put it in a `Popover` or similar yourself and use `onOpenChange` to close it. Internally the header and footer render the library's `Button` (text and icon-only), and a dropdown title renders `NativeSelect`.
 
 ## Values
 
-| Part               | Value                                  | `onChange`                                                     |
-| ------------------ | -------------------------------------- | -------------------------------------------------------------- |
-| `Datepicker`       | `Date`, or `[start, end]` with `range` | the new value, `undefined` when cleared                        |
-| `MonthPicker`      | any `Date` in the month                | the month's first day                                          |
-| `MonthRangePicker` | `[start, end]`                         | first days of both months, `undefined` when cleared            |
-| `QuarterPicker`    | any `Date` in the quarter, or a range  | the quarter's first day (or both)                              |
-| `YearPicker`       | any `Date` in the year, or a range     | January 1st (or both)                                          |
-| `WeekPicker`       | `[first day, last day]`                | the picked week's first and last day, `undefined` when cleared |
-| `WeekRangePicker`  | `[first day, last day]`                | first day of the first week, last day of the last week         |
-| `DateField`        | `Date \| null`                         | a complete valid date, or `null`                               |
+| `Datepicker` …             | Value                                                  | `onChange`                                             |
+| -------------------------- | ------------------------------------------------------ | ------------------------------------------------------ |
+| `picker="day"` (default)   | `Date`, or `[start, end]` with `selectionMode="range"` | the new value                                          |
+| `picker="month"`           | any `Date` in the month, or a range                    | the month's first day (or both)                        |
+| `picker="quarter"`         | any `Date` in the quarter, or a range                  | the quarter's first day (or both)                      |
+| `picker="year"`            | any `Date` in the year, or a range                     | January 1st (or both)                                  |
+| `picker="week"`            | `[first day, last day]`                                | the picked week's first and last day                   |
+| `picker="week"` range      | `[first day, last day]`                                | first day of the first week, last day of the last week |
+| `selectionMode="multiple"` | `Date[]`; weeks: `[first day, last day][]`             | the whole list, in time order, on every toggle         |
+| `DateField`                | `Date \| null`                                         | a complete valid date, or `null`                       |
 
-Every value is controlled when you pass `value` and uncontrolled with `defaultValue`. `currentDate` picks the page shown first.
+Every calendar shape calls `onChange(undefined)` when cleared; `selectionMode="multiple"` calls `onChange([])`.
+
+Every value is controlled when you pass `value` and uncontrolled with `defaultValue`. `defaultFocusedValue` picks the date focused first, and so the page shown first.
 
 A range is picked as a start, then an end, in either order. While the end is pending, the hovered or focused unit previews the range; a range that would cross a disabled island is refused and the new unit becomes the start.
+
+In `selectionMode="multiple"` each pick (click, Enter or Space) toggles one unit in or out, and `onChange` fires with the whole list every time. A toggle never closes: Apply (enabled once something is picked) or Escape fires `onOpenChange(false)`. The day grid or week list carries `aria-multiselectable`, and `DatepickerSummary` lists up to three picks, then shows a count ("4 selected").
 
 ## Props reference
 
 ### Shared by every calendar
 
-| Prop                | Type                                      | Default           | Description                                                                                              |
-| ------------------- | ----------------------------------------- | ----------------- | -------------------------------------------------------------------------------------------------------- |
-| `size`              | `"xs" \| "sm" \| "base" \| "lg" \| "xl"`  | `"base"`          | Cell and text size.                                                                                      |
-| `color`             | `PaletteName`                             | theme colour      | Colour of picked cells and today.                                                                        |
-| `variant`           | `"solid" \| "solid-outline" \| "outline"` | `"solid"`         | How a picked cell is drawn (week parts: the first two).                                                  |
-| `appearance`        | `"soft" \| "strong" \| "dualTone"`        | `"strong"`        | Intensity of a picked cell.                                                                              |
-| `disabled`          | `boolean`                                 | `false`           | Fades the calendar and ignores every input.                                                              |
-| `readOnly`          | `boolean`                                 | `false`           | Navigable, but picks are ignored.                                                                        |
-| `locale`            | `string`                                  | `"en-US"`         | Month and weekday names.                                                                                 |
-| `disableDateRanges` | `{ from: Date; to: Date }[]`              | —                 | Inclusive islands that cannot be picked.                                                                 |
-| `icons`             | `DatepickerIcons`                         | `@left`, …        | Overrides `previousMonth`, `nextMonth`, `previousYear`, `nextYear`, `today`. Each is an asset or a node. |
-| `currentDate`       | `Date`                                    | value, then today | The page shown first.                                                                                    |
-| `cTag`              | `string`                                  | —                 | Applies `componentConfig.<Part>[cTag]`.                                                                  |
-| `aria-label`        | `string`                                  | "Choose date" …   | The calendar's name.                                                                                     |
+| Prop                  | Type                                      | Default           | Description                                                                                   |
+| --------------------- | ----------------------------------------- | ----------------- | --------------------------------------------------------------------------------------------- |
+| `size`                | `"xs" \| "sm" \| "base" \| "lg" \| "xl"`  | `"base"`          | Cell and text size.                                                                           |
+| `color`               | `PaletteName`                             | theme colour      | Colour of picked cells and today.                                                             |
+| `variant`             | `"solid" \| "solid-outline" \| "outline"` | `"solid"`         | How a picked cell is drawn (weeks: the first two).                                            |
+| `appearance`          | `"soft" \| "strong" \| "dualTone"`        | `"strong"`        | Intensity of a picked cell.                                                                   |
+| `disabled`            | `boolean`                                 | `false`           | Fades the calendar and ignores every input.                                                   |
+| `readOnly`            | `boolean`                                 | `false`           | Navigable, but picks are ignored.                                                             |
+| `locale`              | `string`                                  | `"en-US"`         | Month and weekday names.                                                                      |
+| `disableDateRanges`   | `{ from: Date; to: Date }[]`              | —                 | Inclusive islands that cannot be picked.                                                      |
+| `children`            | `ReactNode`                               | default chrome    | A `DatepickerHeader` and / or `DatepickerFooter` (see Header and footer).                     |
+| `defaultFocusedValue` | `Date`                                    | value, then today | The date focused first, and so the page shown first. Read once.                               |
+| `cTag`                | `string`                                  | —                 | Applies `componentConfig.Datepicker[cTag]`; a preset may set `picker`.                        |
+| `aria-label`          | `string`                                  | "Choose date" …   | The calendar's name. Defaults per `picker`: see [Accessibility](#accessibility-and-keyboard). |
 
-### Day and week parts
+### Day and week pickers
 
 | Prop             | Type                                   | Default                        | Description            |
 | ---------------- | -------------------------------------- | ------------------------------ | ---------------------- |
@@ -81,46 +149,102 @@ A range is picked as a start, then an end, in either order. While the end is pen
 
 ### `Datepicker`
 
-| Prop                | Type                              | Default                           | Description                                                                    |
-| ------------------- | --------------------------------- | --------------------------------- | ------------------------------------------------------------------------------ |
-| `range`             | `boolean`                         | `false`                           | Pick a start and an end.                                                       |
-| `extended`          | `boolean`                         | `false`                           | Two months side by side. Only with `range`.                                    |
-| `dualMode`          | `boolean`                         | `false`                           | A month navigator (then year) beside the days. Not with `extended`.            |
-| `view`              | `"month" \| "year" \| "decade"`   | `"month"`                         | The grid it opens on: days, months or years.                                   |
-| `header`            | `DatepickerHeaderConfig \| false` | see below                         | Header chrome.                                                                 |
-| `footer`            | `DatepickerFooterConfig \| false` | Today; Clear + Apply with `range` | Footer chrome.                                                                 |
-| `onSelectionChange` | `(detail) => void`                | —                                 | ISO and epoch values of the pick (`type: "single"` or `"range"`).              |
-| `onOpenChange`      | `(open: boolean) => void`         | —                                 | `false` when a pick is done or abandoned (Escape, Cancel), for a host popover. |
+| Prop            | Type                                                | Default    | Description                                                                     |
+| --------------- | --------------------------------------------------- | ---------- | ------------------------------------------------------------------------------- |
+| `picker`        | `"day" \| "week" \| "month" \| "quarter" \| "year"` | `"day"`    | What one pick is.                                                               |
+| `selectionMode` | `"single" \| "range" \| "multiple"`                 | `"single"` | `"range"` picks a start and an end; `"multiple"` toggles any number in and out. |
+| `extended`      | `boolean`                                           | `false`    | Two months side by side. Not with `selectionMode="single"`.                     |
+| `dualMode`      | `boolean`                                           | `false`    | A month navigator (then year) beside the days. Not with `extended`.             |
+| `view`          | `"month" \| "year" \| "decade"`                     | `"month"`  | The grid it opens on: days, months or years.                                    |
+| `onOpenChange`  | `(open: boolean) => void`                           | —          | `false` when a pick is done or abandoned (Escape, Cancel), for a host popover.  |
 
-### Other parts
+### What each `picker` reads
 
-- `MonthPicker`: `layout` (`"row-major"` 4×3, `"column-major"` 3×4), `footer`. The year label opens a year grid.
-- `MonthRangePicker`: `extended` (two years), `layout`, `footer`.
-- `YearPicker`: `range`, `extended`, `layout`, `footer`. Twelve years a page; the arrows move ten.
-- `QuarterPicker`: `range`, `extended`, `footer`.
-- `WeekPicker`: `value`, `defaultValue`, `onChange`, `showWeekNumbers`, `dualMode`, `header`, `footer`.
-- `WeekRangePicker`: `showWeekNumbers`, `extended`, `dualMode`, `footer`.
-- `DateField`: `format` (`"dd/mm/yyyy"`, `"mm/dd/yyyy"`), `minDate`, `maxDate`, `size`, `color` (focus ring), `disabled`, `readOnly`, `invalid`, `segmentLabels`.
+- `picker="month"`: `layout` (`"row-major"` 4×3, `"column-major"` 3×4), range mode, `extended` (two years), a footer only when one is written. In single mode, the year label opens a year grid.
+- `picker="year"`: range mode, `extended`, `layout`, a footer only when one is written. Twelve years a page; the arrows move ten.
+- `picker="quarter"`: range mode, `extended`, a footer only when one is written. No `layout`: one row of four.
+- `picker="week"`: `showWeekNumbers` (ISO week numbers), `dualMode`, a written header and footer, `variant` (`"solid" | "solid-outline"` only); in range mode, `extended` too (`dualMode` not with `extended`).
+- Month, quarter and year pickers always draw their own year header (a written `DatepickerHeader` is ignored) and take no `minDate` or `maxDate`: use `disableDateRanges`.
+- `view` is read by `picker="day"` only.
+
+### `DateField`
+
+| Prop            | Type                                     | Default            | Description                                                                        |
+| --------------- | ---------------------------------------- | ------------------ | ---------------------------------------------------------------------------------- |
+| `value`         | `Date \| null`                           | —                  | Controlled date.                                                                   |
+| `defaultValue`  | `Date \| null`                           | —                  | Initial date when uncontrolled.                                                    |
+| `onChange`      | `(value: Date \| null) => void`          | —                  | A complete, valid date inside `minDate`/`maxDate`, or `null` when it no longer is. |
+| `format`        | `"dd/mm/yyyy" \| "mm/dd/yyyy"`           | `"dd/mm/yyyy"`     | Segment order.                                                                     |
+| `minDate`       | `Date`                                   | —                  | Earlier dates give `null`.                                                         |
+| `maxDate`       | `Date`                                   | —                  | Later dates give `null`.                                                           |
+| `size`          | `"xs" \| "sm" \| "base" \| "lg" \| "xl"` | `"base"`           | Field size.                                                                        |
+| `color`         | `PaletteName`                            | theme colour       | Focus-ring colour.                                                                 |
+| `disabled`      | `boolean`                                | `false`            | Disables every segment.                                                            |
+| `readOnly`      | `boolean`                                | `false`            | Segments can be focused but not changed.                                           |
+| `invalid`       | `boolean`                                | `false`            | Danger border and `aria-invalid` on the segments.                                  |
+| `segmentLabels` | `{ day?, month?, year? }`                | English            | Names of the three segments.                                                       |
+| `placeholders`  | `{ day?, month?, year? }`                | `dd`, `mm`, `yyyy` | What an empty segment shows.                                                       |
+| `separator`     | `string`                                 | `"/"`              | Drawn between segments.                                                            |
+| `children`      | `ReactNode`                              | segments + clear   | Adornments, `DateFieldSegments` and `DateFieldClear`, in order (see below).        |
+| `cTag`          | `string`                                 | —                  | Applies `componentConfig.DateField[cTag]`.                                         |
+| `aria-label`    | `string`                                 | `"Date"`           | The field's name.                                                                  |
+
+With no children the field draws its segments and a `DateFieldClear`. Written children replace that: `DateFieldSegments` marks where the inputs go, what comes before it sits at the start of the box and what follows at the end (without it, everything follows the inputs). An `<Asset>` (or an addon such as Avatar or Kbd) is drawn at the field's icon size and colour; anything else is drawn as written.
+
+```tsx
+<DateField
+  value={date}
+  onChange={setDate}
+  separator="."
+  placeholders={{ day: "TT", month: "MM", year: "JJJJ" }}
+>
+  <Asset value={{ type: "icon", name: "@event" }} />
+  <DateFieldSegments />
+  <DateFieldClear aria-label="Datum löschen" onClear={track} />
+  <Button aria-label="Open calendar" onClick={open}>
+    <Asset value={{ type: "icon", name: "@calendar_month" }} />
+  </Button>
+</DateField>
+```
+
+`DateFieldClear` is drawn while the field holds a value (and is neither disabled nor read-only): a mouse-only button (`tabIndex={-1}`) that empties the field, refocuses the first segment and calls its `onClear`. Leave it out for no clear button.
 
 ## Header and footer
 
-`header` (day and week parts) combines independent settings; anything left out keeps its default.
+Both are written as children, their parts in the order drawn. Not written, a day or week calendar draws its default; written empty, there is none. Month, quarter and year pickers always draw their own year header.
 
-| Field                | Values                                                                                 | Default        |
-| -------------------- | -------------------------------------------------------------------------------------- | -------------- |
-| `navigation`         | `"none"`, `"prev-next"`, `"prev-next-today"`                                           | `"prev-next"`  |
-| `context`            | `"month-year"`, `"month"`, `"year"`, `"selected-date"`                                 | `"month-year"` |
-| `contextInteraction` | `"static"`, `"picker"` (drill in), `"month-dropdown"`, `"year-dropdown"`, `"dropdown"` | `"picker"`     |
-| `actions`            | `["today" \| "clear" \| "confirm"]`                                                    | `[]`           |
-| `density`            | `"minimal"`, `"compact"`, `"standard"`, `"spacious"`                                   | `"standard"`   |
-| `align`              | `"start"`, `"center"`, `"between"`                                                     | `"between"`    |
-| `showSeparators`     | `boolean`                                                                              | `false`        |
-| `yearNavigation`     | `boolean`                                                                              | `true`         |
-| `labels`             | `{ today?, clear?, confirm? }`                                                         | English        |
+| Part                                           | Default header                                                           | Default footer                                  |
+| ---------------------------------------------- | ------------------------------------------------------------------------ | ----------------------------------------------- |
+| `picker="day"` / `"week"`                      | `PrevYear` `Prev` `Title` `Next` `NextYear`                              | `Today`, centred (`className="justify-center"`) |
+| … with `selectionMode="range"` or `"multiple"` | same                                                                     | `Clear` `Apply`, at the end                     |
+| … with `extended`                              | `Prev` `Title interaction="static"` `Next`, a tighter row than `compact` | as above                                        |
+| `picker="month"` / `"quarter"` / `"year"`      | their own year header                                                    | none, unless one is written                     |
 
-Actions are clamped to fit: any action turns `yearNavigation` off, `xs` drops them, `sm` keeps one, larger sizes two. `extended` always uses a static label with month arrows.
+In a two-month calendar the header is drawn once per page: `DatepickerPrevYear` and `DatepickerPrev` on the first page only, `DatepickerTitle` on every page, and everything else on the last. Consecutive arrows sit together with no gap; the title takes the free space, centred, or at the start when it is written first.
 
-`footer` places item ids in three zones: `start`, `center`, `end` (`"today"`, `"clear"`, `"cancel"`, `"apply"`, `"selectionSummary"`), arranged by `layout` (`"split"`, `"minimal"`, `"stacked"`, `"full-width"`, `"hidden"`). `labels` renames the buttons.
+`DatepickerHeader` takes `spacing` (`compact`, `standard` (the default), `spacious`) and `separator` (a rule under it). `DatepickerFooter` takes `separator` (a rule above it) and `layout`: `row` (the default; `justify-end` unless your `className` sets a `justify-*`), `stacked` (one under another) or `full-width` (every button stretches).
+
+Today pages to today and picks it when it can be picked (`mode="show"` only pages). Clear reports `undefined`. Apply is enabled once a range is complete and fires `onOpenChange(false)`; Cancel drops a pending range start and fires `onOpenChange(false)`. A range commits through `onChange` as soon as its end is picked, not on Apply. In the header every action is a quiet button in the calendar's colour; in the footer Apply is solid, Today tinted, Clear and Cancel neutral.
+
+### `DatepickerTitle` props
+
+The label's text renders as a [`Text`](Text.md), so the title takes Text's props beside its own. They land on the text: the label itself, or the text inside the drill-in button. Native dropdowns take none. The label says what `format` asks, so there are no `children`; its id (which names the grid) is the picker's own. Unset, `size`, `weight`, `align`, `overflow` and `color` add no class of their own, so the part keeps the look it had; set one and it replaces only that part of the look. Any other HTML attribute lands on the element too.
+
+| Prop                                            | Type                                                                                  | Default               | Description                                                                            |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------- | --------------------- | -------------------------------------------------------------------------------------- |
+| `as`                                            | `"span" \| "p" \| "div" \| "h1"` … `"h6"` and Text's other elements                   | `"span"`              | Element rendered.                                                                      |
+| `size`                                          | `"2xs"` … `"9xl"`                                                                     | the header's          | Text size.                                                                             |
+| `weight`                                        | `"thin"` … `"black"`                                                                  | the header's          | Font weight.                                                                           |
+| `color`                                         | `PaletteName \| "inherit" \| "current" \| "transparent"` or a CSS colour              | the header's          | Colour.                                                                                |
+| `align`                                         | `"start" \| "center" \| "end" \| "justify"`                                           | the header's          | Horizontal alignment.                                                                  |
+| `overflow`                                      | `"wrap" \| "nowrap" \| "preserve" \| "truncate" \| "line-clamp-1"` … `"line-clamp-6"` | `truncate` (`static`) | How long text wraps, truncates or clamps.                                              |
+| `fontFamily`                                    | `"inter" \| "arial" \| "mono" \| "sans" \| "serif"`                                   | theme font            | Font family.                                                                           |
+| `lineHeight`, `letterSpacing`, `textTransform`  | Text's                                                                                | the header's          | Line height (a `size` also replaces the header's), letter spacing, casing.             |
+| `italic`, `underline`, `strikethrough`, `block` | `boolean`                                                                             | `false`               | Italic, underlined, struck through, block.                                             |
+| `format`                                        | `"month-year" \| "month" \| "year" \| "selected-date"`                                | `"month-year"`        | What the label says.                                                                   |
+| `interaction`                                   | `"static" \| "picker" \| "month-dropdown" \| "year-dropdown" \| "dropdown"`           | `"picker"`            | Text, a drill-in button, or native dropdowns.                                          |
+| `cTag`                                          | `string`                                                                              | —                     | Merges `componentConfig.DatepickerTitle[cTag]`. Never reaches the DOM or Text.         |
+| `className`, `style`                            | —                                                                                     | —                     | On the label, its drill-in button or the dropdowns' row, after the part's own classes. |
 
 ## Colour
 
@@ -128,7 +252,7 @@ The root carries one `palette-*` scope; picked cells use the shared box colours 
 
 ## Accessibility and keyboard
 
-- Every calendar is a `group` named by `aria-label` (default "Choose date" and so on).
+- Every calendar is a `group` named by `aria-label`. Defaults follow `picker`: "Choose date", "Choose week", "Choose month", "Choose quarter", "Choose year", plural with `selectionMode="range"` or `"multiple"` ("Choose dates", …). Pass a specific name.
 - Day, month, quarter and year pages are `grid`s named for the page ("March 2026"), with weekday `columnheader`s. Cells carry `aria-selected`, `aria-disabled` and, for today, `aria-current="date"`.
 - Week pages are a `listbox` of week `option`s named "Week 12, Mar 16, 2026 to Mar 22, 2026".
 - The page label is a polite live region, so paging is announced.
@@ -145,26 +269,101 @@ The root carries one `palette-*` scope; picked cells use the shared box colours 
 
 Escape backs out of a drilled-in grid, else drops a pending range start, else fires `onOpenChange(false)`.
 
-`DateField` is a `group` of three labelled numeric textboxes; typing fills a segment and moves on, Backspace in an empty segment and the arrows at a segment's edge move between them.
+`DateField` is a `group` (named "Date" by default) of three labelled numeric textboxes; typing fills a segment and moves on, Backspace in an empty segment and the arrows at a segment's edge move between them.
 
 ## Changes in this version
 
-| Before                                                                                                                                   | Now                                                                                                                                                                |
-| ---------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `Datepicker.date`, `.date.range`, `.month`, `.month.range`, `.year`, `.year.range`, `.quarter`, `.quarter.range`, `.week`, `.week.range` | Named parts: `Datepicker` (`range`), `MonthPicker`, `MonthRangePicker`, `YearPicker` (`range`), `QuarterPicker` (`range`), `WeekPicker`, `WeekRangePicker`         |
-| `DatePicker` alias and `DatePicker*` / `*HeaderProps` / `*BodyProps` / `Normalized*` / `InternalView` types                              | Removed                                                                                                                                                            |
-| `color` accepted hex / CSS strings (`DatepickerNamedColor`)                                                                              | `color: PaletteName` (palette scope)                                                                                                                               |
-| `adaptive`                                                                                                                               | Removed: dark mode classes are always emitted                                                                                                                      |
-| `class`                                                                                                                                  | Removed: use `className`                                                                                                                                           |
-| `icons` slot objects with `library: "materialSymbols"`                                                                                   | `AssetOrNode`; defaults are `@left`, `@right`, `@doubleLeft`, `@doubleRight`, `@today`, so the theme's icon library decides                                        |
-| `header.icons`                                                                                                                           | Removed: use the top-level `icons`                                                                                                                                 |
-| `open`, `defaultOpen` (no effect on an inline calendar)                                                                                  | Removed; `onOpenChange(false)` still fires when a pick is done or abandoned                                                                                        |
-| `onChange` typed without `undefined`, though Clear sent `undefined`                                                                      | `onChange` is typed `… \| undefined`                                                                                                                               |
-| `QuarterPicker` / `WeekRangePicker` `loading` (did nothing)                                                                              | Removed                                                                                                                                                            |
-| `QuarterPicker` `onYearClick`, `MonthPicker` `onYearPickerToggle`, `onBack`, `embedded`                                                  | Removed: `MonthPicker`'s year label opens its own year grid; `QuarterPicker`'s is text                                                                             |
-| `WeekPicker` `onMonthPickerToggle`, `onYearPickerToggle`                                                                                 | Removed: the header label drills in itself                                                                                                                         |
-| `DateField` had no name and a hard-coded brand ring; a shadowed `value` check meant an uncontrolled field never stored its date          | `group` with `aria-label` and labelled segments, Input's field states, controlled and uncontrolled both work; adds `readOnly`, `invalid`, `segmentLabels`, `color` |
-| —                                                                                                                                        | `currentDate` on every calendar; `WeekPicker` takes `value`/`defaultValue`/`onChange` (`[first day, last day]`) in place of `selectedWeek`/`onWeekSelect`          |
-| `role="application"` root with one keyboard handler moving a hidden date                                                                 | `group` root, `grid` / `listbox` pages with a roving tab stop on the real cell (WAI-ARIA date picker)                                                              |
-| Home / End went to the start / end of the month                                                                                          | Start / end of the week row (WAI-ARIA)                                                                                                                             |
-| `T` jumped to today                                                                                                                      | Removed (not in the pattern); use the Today button or header action                                                                                                |
+- **Range and DateField semantics.** Every date of a range is `aria-selected`, its middle included. `DateField` segments are `role="spinbutton"` with `aria-valuemin` / `aria-valuemax` / `aria-valuenow` (an empty one says so in the placeholder's words); Up / Down step a segment, wrapping, and Home / End jump to its first and last value. The clear button is in the tab order.
+
+### Action parts and the footer rule match Timepicker's
+
+- `DatepickerToday`, `DatepickerClear`, `DatepickerApply` and `DatepickerCancel` take `variant` (`"solid" | "ghost" | "outline" | "solid-outline"`), `appearance` (`"soft" | "strong" | "dualTone" | "onColor"`) and `onClick`. `onClick` runs before the action; `event.preventDefault()` skips it, so you can confirm, log or redirect an Apply or a Clear. An icon-only action keeps its quiet look.
+- `DatepickerFooter` takes `separator`, a rule above it (off by default, as before), as `DatepickerHeader` does below it.
+
+### Selection, focus and header spacing renames
+
+| Before                                                                                                | Now                                                                                            |
+| ----------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `range` (`boolean`)                                                                                   | `selectionMode` (`"single" \| "range" \| "multiple"`, default `"single"`); `"multiple"` is new |
+| `currentDate`                                                                                         | `defaultFocusedValue` (read once: the date focused first, and so the page shown first)         |
+| `onSelectionChange` (`{ iso, epoch, … }`)                                                             | Removed: use `onChange`; `date.toISOString()` and `date.getTime()` give the ISO and epoch      |
+| `DatepickerHeader` `density`                                                                          | `spacing`                                                                                      |
+| `density="minimal"`                                                                                   | Removed: `spacing` is `"compact" \| "standard" \| "spacious"`                                  |
+| `DatepickerSelectionDetail`, `DateSelectionDetail`, `DateRangeSelectionDetail`, `HeaderDensity` types | Removed; `HeaderSpacing` and `DatepickerSelectionMode` added                                   |
+
+### Text props on `DatepickerTitle`
+
+The label's text renders as a [`Text`](Text.md) and the title takes Text's props (`as`, `size`, `weight`, `color`, `overflow`, `italic`…) beside `format` and `interaction`; unset, it looks and renders as before. No props were removed. The label now also carries Text's `m-0 p-0 text-inherit`, under its own colour.
+
+### `cTag`, `className` and `style` on every part
+
+`DatepickerHeader`, `DatepickerFooter`, `DatepickerSummary`, `DatepickerToday`, `DatepickerClear`, `DatepickerApply`, `DatepickerCancel`, `DatepickerTitle`, `DatepickerPrev`, `DatepickerNext`, `DatepickerPrevYear`, `DatepickerNextYear` and `DateFieldClear` take `cTag` (merges `componentConfig.<PartName>[cTag]` under the part's props; explicit props win). The ones that lacked them now also take `className` and `style`: the arrows and `DateFieldClear` on their button, `DatepickerTitle` on its label (the drill-in button or the dropdowns' row when it has one). An icon-only `DatepickerToday` / `Clear` / `Apply` / `Cancel` now keeps its `className` and `style` too. `DateFieldSegments` still takes no props: it has no element of its own.
+
+### One `Datepicker` with `picker`
+
+The six shape components are gone: `Datepicker` takes `picker` (`"day"` by default, `"week"`, `"month"`, `"quarter"`, `"year"`) and `selectionMode`. Each shape draws exactly as before. A `cTag` preset can set `picker` too, and its entry now lives under `componentConfig.Datepicker`.
+
+| Was                                                                                                                             | Now                                                               |
+| ------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `<MonthPicker />`                                                                                                               | `<Datepicker picker="month" />`                                   |
+| `<MonthRangePicker />`                                                                                                          | `<Datepicker picker="month" selectionMode="range" />`             |
+| `<QuarterPicker />`, `<YearPicker />` (`range` as before)                                                                       | `<Datepicker picker="quarter" />`, `<Datepicker picker="year" />` |
+| `<WeekPicker />`                                                                                                                | `<Datepicker picker="week" />`                                    |
+| `<WeekRangePicker />`                                                                                                           | `<Datepicker picker="week" selectionMode="range" />`              |
+| `MonthPickerProps`, `MonthRangePickerProps`, `YearPickerProps`, `QuarterPickerProps`, `WeekPickerProps`, `WeekRangePickerProps` | `DatepickerProps` (and `DatepickerPicker` for the `picker` union) |
+| `componentConfig.MonthPicker` / `.YearPicker` / `.QuarterPicker` / `.WeekPicker` / …                                            | `componentConfig.Datepicker`, with `picker` in the preset         |
+| `MonthPicker`'s Clear did not call `onChange`                                                                                   | Clear calls `onChange(undefined)`, as every other shape does      |
+
+### The field draws Input's box
+
+`DateField` now renders inside Input's field box (`InputConfigProvider` + `Outer`, as NativeSelect does): its border, hover, focus ring, invalid border, radius and
+height are Input's, and follow the theme's density. The segments sit in a `role="group"` row inside it; `ref`, `aria-*` and other HTML attributes land on that row,
+`className` and `style` on the box.
+
+### Field height on Button's scale
+
+The date field is now as tall as a Button or Input of the same size, border included: xs 24 · sm 32 · base 40 · lg 48 · xl 56px (was 30 / 34 / 38 / 42 / 46).
+
+### Chrome as parts
+
+`DateField` takes children: `DateFieldSegments` (where the inputs go), `DateFieldClear` (the clear button, now optional, with its own `aria-label`, `onClear` and glyph) and adornments before or after. No children draws the same field as before. `placeholders` and `separator` make its text translatable.
+
+| Before                                                                                                                                                                   | After                                                                                                                                                                                                          |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `header={false}` / `footer={false}`                                                                                                                                      | `<DatepickerHeader />` / `<DatepickerFooter />` written empty                                                                                                                                                  |
+| `header.navigation` (`prev-next`, `prev-next-today`, `none`), `yearNavigation`                                                                                           | Write the arrows you want: `DatepickerPrevYear`, `DatepickerPrev`, `DatepickerNext`, `DatepickerNextYear`, `<DatepickerToday mode="show"><Asset value={{ type: "icon", name: "@today" }} /></DatepickerToday>` |
+| `header.context`, `header.contextInteraction`                                                                                                                            | `<DatepickerTitle format interaction />`                                                                                                                                                                       |
+| `header.actions` (`today`, `clear`, `confirm`) and their `labels`                                                                                                        | `DatepickerToday`, `DatepickerClear`, `DatepickerApply` in the header, text as children                                                                                                                        |
+| `header.align`                                                                                                                                                           | Written order (a title written first sits at the start)                                                                                                                                                        |
+| `header.density`, `header.showSeparators`                                                                                                                                | `<DatepickerHeader spacing separator>`                                                                                                                                                                         |
+| `footer.start` / `center` / `end` item arrays                                                                                                                            | Footer children in order; `className="justify-*"`, `flex-1` on the summary                                                                                                                                     |
+| `footer.layout` (`split`, `minimal`, `stacked`, `full-width`, `hidden`), `visible`                                                                                       | `<DatepickerFooter layout="row" \| "stacked" \| "full-width">`; empty hides it                                                                                                                                 |
+| `footer.labels`                                                                                                                                                          | Action parts' children                                                                                                                                                                                         |
+| `"selectionSummary"`                                                                                                                                                     | `<DatepickerSummary />`                                                                                                                                                                                        |
+| `icons={{ previousMonth, … }}`                                                                                                                                           | An `<Asset>` child on each arrow or on Today                                                                                                                                                                   |
+| Header actions clamped by size (dropped at `xs`, one at `sm`, …)                                                                                                         | Removed: what you write is drawn                                                                                                                                                                               |
+| `DatepickerHeaderConfig`, `…FooterConfig`, `…Icons`, `HeaderNavigation`, `HeaderActionId`, `HeaderAlign`, `FooterItem`, `FooterLayout` and the `…Labels` / `…Prop` types | Removed; part props types added                                                                                                                                                                                |
+
+`hooks/` moved into `core/`, and `utils/chrome.ts` is gone. `WeekPicker`'s week-end helper moved into `core/`, so importing `WeekPicker` alone no longer pulls in the date utilities.
+
+### Earlier migration
+
+| Before                                                                                                                                   | Now                                                                                                                                                                        |
+| ---------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Datepicker.date`, `.date.range`, `.month`, `.month.range`, `.year`, `.year.range`, `.quarter`, `.quarter.range`, `.week`, `.week.range` | Named parts: `Datepicker` (`selectionMode="range"`), `MonthPicker`, `MonthRangePicker`, `YearPicker` (`range`), `QuarterPicker` (`range`), `WeekPicker`, `WeekRangePicker` |
+| `DatePicker` alias and `DatePicker*` / `*HeaderProps` / `*BodyProps` / `Normalized*` / `InternalView` types                              | Removed                                                                                                                                                                    |
+| `color` accepted hex / CSS strings (`DatepickerNamedColor`)                                                                              | `color: PaletteName` (palette scope)                                                                                                                                       |
+| `adaptive`                                                                                                                               | Removed: dark mode classes are always emitted                                                                                                                              |
+| `class`                                                                                                                                  | Removed: use `className`                                                                                                                                                   |
+| `icons` slot objects with `library: "materialSymbols"`                                                                                   | `AssetOrNode`; defaults are `@left`, `@right`, `@doubleLeft`, `@doubleRight`, `@today`, so the theme's icon library decides                                                |
+| `header.icons`                                                                                                                           | Removed: use the top-level `icons`                                                                                                                                         |
+| `open`, `defaultOpen` (no effect on an inline calendar)                                                                                  | Removed; `onOpenChange(false)` still fires when a pick is done or abandoned                                                                                                |
+| `onChange` typed without `undefined`, though Clear sent `undefined`                                                                      | `onChange` is typed `… \| undefined`                                                                                                                                       |
+| `QuarterPicker` / `WeekRangePicker` `loading` (did nothing)                                                                              | Removed                                                                                                                                                                    |
+| `QuarterPicker` `onYearClick`, `MonthPicker` `onYearPickerToggle`, `onBack`, `embedded`                                                  | Removed: `MonthPicker`'s year label opens its own year grid; `QuarterPicker`'s is text                                                                                     |
+| `WeekPicker` `onMonthPickerToggle`, `onYearPickerToggle`                                                                                 | Removed: the header label drills in itself                                                                                                                                 |
+| `DateField` had no name and a hard-coded brand ring; a shadowed `value` check meant an uncontrolled field never stored its date          | `group` with `aria-label` and labelled segments, Input's field states, controlled and uncontrolled both work; adds `readOnly`, `invalid`, `segmentLabels`, `color`         |
+| —                                                                                                                                        | `defaultFocusedValue` on every calendar; `WeekPicker` takes `value`/`defaultValue`/`onChange` (`[first day, last day]`) in place of `selectedWeek`/`onWeekSelect`          |
+| `role="application"` root with one keyboard handler moving a hidden date                                                                 | `group` root, `grid` / `listbox` pages with a roving tab stop on the real cell (WAI-ARIA date picker)                                                                      |
+| Home / End went to the start / end of the month                                                                                          | Start / end of the week row (WAI-ARIA)                                                                                                                                     |
+| `T` jumped to today                                                                                                                      | Removed (not in the pattern); use the Today button or header action                                                                                                        |

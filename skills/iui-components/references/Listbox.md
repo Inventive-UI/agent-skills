@@ -7,16 +7,16 @@
 
 - [Authoring Modes](#authoring-modes)
 - [Import](#import)
-- [Composing with parts](#composing-with-parts)
+- [Composition](#composition)
+  - [Laying it out by hand](#laying-it-out-by-hand)
+  - [Composition examples](#composition-examples)
 - [Props](#props)
   - [Listbox Props (ListboxProps)](#listbox-props-listboxprops)
   - [IndicatorConfig](#indicatorconfig)
   - [ListboxDataItem (Discriminated Union)](#listboxdataitem-discriminated-union)
-  - [ListboxSearchProps](#listboxsearchprops)
-  - [ListboxPopoverProps](#listboxpopoverprops)
+  - [ListboxSearchInputProps](#listboxsearchinputprops)
+  - [ListboxLabel Props](#listboxlabel-props)
   - [ListboxLabels](#listboxlabels)
-  - [ShadowProps](#shadowprops)
-  - [ListboxEmptyStateConfig](#listboxemptystateconfig)
 - [Examples](#examples)
   - [Single Select (default — check icon indicator)](#single-select-default--check-icon-indicator)
   - [Multi Select with Default Indicator](#multi-select-with-default-indicator)
@@ -44,11 +44,18 @@
   - [Form Integration](#form-integration)
   - [Keyboard Navigation](#keyboard-navigation)
   - [Indicator Notes](#indicator-notes)
+  - [Disabled and loading options](#disabled-and-loading-options)
   - [Styling Variants & Appearances](#styling-variants--appearances)
   - [Dark Mode](#dark-mode)
+- [Changes in this version](#changes-in-this-version)
+  - [onClose is onEscapeKeyDown](#onclose-is-onescapekeydown)
+  - [labels is locale](#labels-is-locale)
+  - [Defaults: check at the end, ghost selected, neutral hover](#defaults-check-at-the-end-ghost-selected-neutral-hover)
+  - [ListboxOption reads its own config key](#listboxoption-reads-its-own-config-key)
+  - [Regions are parts](#regions-are-parts)
 <!-- toc:end -->
 
-The Listbox component is composed of multiple list items and is driven by a data array.Except items Almost all props are optional, allowing it to fall back to sensible defaults unless you specifically need to override them.
+The Listbox component is a `role="listbox"` of selectable `ListboxItem` rows, driven by an `options` data array (or `ListboxOption` children). Apart from the items, almost every prop is optional and falls back to a sensible default.
 
 ---
 
@@ -61,8 +68,37 @@ The Listbox component is composed of multiple list items and is driven by a data
 Two ways to provide options. `options` (data array) is the full-featured mode.
 `children` (`<ListboxOption>`) is a limited mode for simple static lists:
 selection (click/keyboard), keyboard navigation, type-ahead, and option ids
-all work; Select All, grouping, virtualization, reorder, Ctrl+A, position
-info, and search filtering require `options`.
+and Select All (with Ctrl+A) work, and search filtering; reorder requires `options`.
+A long written list (from `virtualizationThreshold` rows) is virtualised: see
+[Virtualized (Large Lists)](#virtualized-large-lists).
+
+```tsx
+<Listbox aria-label="Fruit" onChange={setFruit}>
+  <ListboxLabel>Fruit</ListboxLabel>
+  <ListboxOption value="apple">
+    <ListboxItemLabel>Apple</ListboxItemLabel>
+  </ListboxOption>
+  <ListboxOption value="banana" disabled>
+    <ListboxItemLabel>Banana</ListboxItemLabel>
+  </ListboxOption>
+  <ListboxDivider />
+  <ListboxOption value="cherry">
+    <ListboxItemLabel>Cherry</ListboxItemLabel>
+  </ListboxOption>
+</Listbox>
+```
+
+`ListboxOption` takes an option's `value`, state and look (`disabled`, `selected`, `size`,
+`spacing`, `color`, `selectStyle`…); its content is the same parts as
+[`ListboxItem`](ListboxItem.md#composition), as children:
+`ListboxItemIndicator`, `Asset`s, media parts or `Addon`s, `ListboxItemLabel` (or plain text) and `ListboxItemDescription`,
+optionally in `ListboxItemContent`. The Listbox's own `indicator` fills in when an option
+leaves it out. `label`, `description`, `indicator`, `prefix*`, `suffix*` and `infix` are not
+`ListboxOption` props (ignored with a one-time development warning) — they stay fields of
+`options` entries. `ListboxLabel` takes its text as `children` and Text's props (see [`ListboxLabel` Props](#listboxlabel-props));
+`ListboxDivider` takes `className`, `style` and `cTag`. Written right after
+`ListboxHeader`, `ListboxSelectAll` or `ListboxToolbar`, it is that part's rule: it goes up
+above the scroll area with it and runs edge to edge. Among the options it separates rows.
 
 ## Import
 
@@ -72,10 +108,8 @@ import {
   ListboxLabel,
   ListboxDivider,
   ListboxOption,
-  ListboxPopover,
-  ListboxSearch,
-  // Parts (see "Composing with parts")
-  ListboxRoot,
+  ListboxSearchInput,
+  // Parts (see "Composition")
   ListboxHeader,
   ListboxSelectAll,
   ListboxToolbar,
@@ -83,6 +117,9 @@ import {
   ListboxList,
   ListboxEmpty,
 } from "@inventive-ui/components";
+// A ListboxOption's content: the ListboxItem parts.
+import { ListboxItemLabel } from "@inventive-ui/components";
+import { Asset } from "@inventive-ui/framework/assets";
 
 <Listbox
   options={[
@@ -95,32 +132,74 @@ import {
 
 ---
 
-## Composing with parts
+## Composition
 
-`Listbox` takes its regions as props (`header`, `showSelectAll`, `toolbar`, `emptyContent`).
-When you need a different arrangement (your own header row, a toolbar that drives the
-`options`, an empty state with an action), build the same listbox from parts instead.
-`ListboxRoot` takes every prop of `Listbox` (`options`, selection, `size`, `spacing`, `variant`,
-virtualisation, `name`, ARIA props…) except the region ones, and its children render where they
-are written. The options stay props-driven: `options` on the root, or `ListboxOption` children
-inside `ListboxList`.
+`Listbox` is the root. Its children are its parts and its options: `ListboxHeader`, `ListboxSelectAll` and `ListboxToolbar` are pulled out and drawn above the scroll area in the order written, wherever they are written, each with any `ListboxDivider` written right after it; a `ListboxEmpty` is what shows when there are no rows; everything else (`ListboxOption`, `ListboxLabel`, `ListboxDivider`) is the options, drawn before the `options` rows.
+
+```text
+Listbox
+├── ListboxHeader               optional, above the rows
+├── ListboxSelectAll            multiple only; content is parts, like an option
+├── ListboxDivider              optional: the rule under the part before it
+├── ListboxToolbar              optional, search or filters
+├── ListboxSearchInput          optional search field (in a toolbar, or on its own)
+├── ListboxViewport             drawn for you (write it to lay out by hand)
+│   ├── ListboxList
+│   │   ├── ListboxLabel        group heading
+│   │   ├── ListboxOption       one per row
+│   │   ├── ListboxDivider
+│   │   └── loader              while loading (the theme's spinner)
+│   └── ListboxEmpty            when there are no rows
+```
+
+| Piece                | What it is                                                    | How you write it                                                         |
+| -------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `Listbox`            | The frame: selection, size, variant, form inputs              | The root; its children are the parts and options                         |
+| `ListboxHeader`      | A fixed header above the scroll area                          | A child; drawn above the rows                                            |
+| `ListboxSelectAll`   | The "Select All" row (multiple only)                          | A child; its content is parts, like a `ListboxOption`'s                  |
+| `ListboxToolbar`     | A fixed row for search or filters                             | A child; drawn above the rows                                            |
+| `ListboxSearchInput` | A search field narrowing the rows                             | A child, or inside `ListboxToolbar`                                      |
+| `ListboxViewport`    | The scroll area                                               | Drawn for you; write it to lay the listbox out by hand                   |
+| `ListboxList`        | The `role="listbox"` element holding the rows                 | Drawn for you; inside your `ListboxViewport` when laying out             |
+| Rows                 | One [`ListboxItem`](ListboxItem.md) each   | `options` entries, or `ListboxOption` children                           |
+| `ListboxLabel`       | A group heading                                               | A `label` option, or `<ListboxLabel>…</ListboxLabel>`                    |
+| `ListboxDivider`     | A separator line                                              | A divider option, or `<ListboxDivider />`; after a region part, its rule |
+| `ListboxEmpty`       | The empty state, shown when there are no rows and not loading | A child: `Emptystate` parts inside it, or any node that replaces it      |
+| Loader               | A spinner after the list while `loading`                      | `loading`, the spinner from `assets.config.json` → `loader`              |
 
 ```tsx
-import {
-  ListboxRoot,
-  ListboxHeader,
-  ListboxSelectAll,
-  ListboxToolbar,
-  ListboxViewport,
-  ListboxList,
-  ListboxEmpty,
-} from "@inventive-ui/components";
-
-<ListboxRoot aria-label="Fruit" options={visible} multiple onChange={setValue}>
+<Listbox aria-label="Fruit" multiple options={fruit} onChange={setFruit}>
   <ListboxHeader>
     <div className="px-3 py-2 font-semibold">Pick your fruit</div>
   </ListboxHeader>
   <ListboxSelectAll />
+  <ListboxDivider />
+  <ListboxEmpty>
+    <Asset value={{ type: "icon", name: "@search_off" }} />
+    <EmptystateLabel>No fruit matches</EmptystateLabel>
+  </ListboxEmpty>
+</Listbox>
+```
+
+Around the listbox:
+
+- **`ListboxItem`** is the row, usable standalone. Slots (`prefix`, `infix`, `suffix`, the addons) are set per row: on each `options` entry, or as `<Asset>` / `<Addon>` children of a `ListboxOption`.
+- **`ListboxSearchInput`** is a search field for the list: write it in the `Listbox` (or a `ListboxToolbar`) and it narrows the rows as you type. To open the list from a button, compose them inside a `Popover` (see [With Popover](#with-popover)); to pick a form value, use `Select`.
+- `ListboxOption` is one row as a child element, written with the `ListboxItem` parts, for simple static lists.
+
+Internally the rows are `ListboxItem`s, and the empty state is the library's `Emptystate`. A `ListboxOption` reads `Asset`, media-part and `Addon` children (and the other `ListboxItem` parts) from its children.
+
+### Laying it out by hand
+
+Write a `ListboxViewport` among the children and `Listbox` draws the children exactly as written: put `ListboxList` (with any `ListboxOption` children) and `ListboxEmpty` inside the viewport, and the regions where you want them.
+
+```tsx
+<Listbox aria-label="Fruit" options={visible} multiple onChange={setValue}>
+  <ListboxHeader>
+    <div className="px-3 py-2 font-semibold">Pick your fruit</div>
+  </ListboxHeader>
+  <ListboxSelectAll />
+  <ListboxDivider />
   <ListboxToolbar>
     <input
       aria-label="Filter fruit"
@@ -131,107 +210,309 @@ import {
     <ListboxList />
     <ListboxEmpty>No fruit matches</ListboxEmpty>
   </ListboxViewport>
-</ListboxRoot>;
+</Listbox>
 ```
 
-| Part               | Renders                                                                                                                                                                                                                                                                                   |
-| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ListboxHeader`    | A fixed header above the scroll area, rendered as given with **no wrapper** (as `header` is), so it can bleed edge-to-edge with its own margins. While mounted, the rows below it skip their top bleed.                                                                                   |
-| `ListboxSelectAll` | The "Select All" checkbox row. Mounting it is what turns Select All on (checkbox indicator, Space on the row). Draws only for a `multiple` list with `options`, not while loading or empty. Label and divider come from the root's `selectAllLabel`, `labels` and `hideSelectAllDivider`. |
-| `ListboxToolbar`   | A fixed row between the Select All row and the scroll area (search, filters). Bleeds edge-to-edge and lines up with the options; key presses inside it never move the list's focus.                                                                                                       |
-| `ListboxViewport`  | The scroll area holding the list and the empty state. Virtualised lists measure and scroll it; the root's `onScroll` fires from it.                                                                                                                                                       |
-| `ListboxList`      | The `role="listbox"` element: its children (`ListboxOption`, `ListboxLabel`, `ListboxDivider`), then the rows from `options`. Name, `aria-multiselectable`, focus and selection come from the root. The loading spinner follows it.                                                       |
-| `ListboxEmpty`     | Shown when there are no options or child options and the list is not loading. Without children it is the built-in `Emptystate`, restyled by `emptyState`; children replace it.                                                                                                            |
+| Part               | Renders                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ListboxHeader`    | A fixed header above the scroll area, rendered as given with **no wrapper**, so it can bleed edge-to-edge with its own margins. While mounted, the rows below it skip their top bleed.                                                                                                                                                                                                                                                                                                                                                                                          |
+| `ListboxSelectAll` | The "Select All" row. Mounting it is what turns Select All on (the row, Space on it, Ctrl+A). It covers every enabled option, from `options` and from `<ListboxOption>` children, and draws only in a `multiple` list that has some, not while loading or empty. Its content is parts, written like an option's (`ListboxItemIndicator`, `ListboxItemLabel`…; an indicator left out is the list's), or a function of `{ allSelected, someSelected }`; left empty, a checkbox and "Select All" / "Deselect All". It draws no rule of its own: write a `ListboxDivider` after it. |
+| `ListboxToolbar`   | A fixed row above the scroll area (search, filters). Bleeds edge-to-edge and lines up with the options; key presses inside it never move the list's focus.                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `ListboxViewport`  | The scroll area holding the list and the empty state. Virtualised lists measure and scroll it; the root's `onScroll` fires from it.                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `ListboxList`      | The `role="listbox"` element: its children (`ListboxOption`, `ListboxLabel`, `ListboxDivider`), then the rows from `options`. Name, `aria-multiselectable`, focus and selection come from the root. The loading spinner follows it.                                                                                                                                                                                                                                                                                                                                             |
+| `ListboxEmpty`     | Shown when there are no options or child options and the list is not loading. `Emptystate` parts (`EmptystateLabel`, `EmptystateDescription`, an `<Asset>`) are drawn inside the built-in empty state; any other node replaces it; no children, the built-in one alone.                                                                                                                                                                                                                                                                                                         |
 
-- **`Listbox` is these parts.** The props API renders exactly this arrangement (header, Select
-  All, toolbar, then the viewport with the list and the empty state), so a composed listbox looks
-  and behaves the same: keyboard navigation, type-ahead, virtualisation, the live region and the
-  form inputs all stay on the root.
-- **Nothing inspects the children.** Parts find the root through context, so they work inside
-  your own components and wrappers. `ListboxHeader`, `ListboxSelectAll` and `ListboxList` report
-  themselves to the root before paint (the props API passes the same facts up front, so its first
-  render is already right). A part outside a root throws `<ListboxList> must be used inside
-<ListboxRoot>.` (naming the part).
-- **Keep the regions outside the list.** Only options belong inside `ListboxList`; put headers,
-  toolbars and other controls in `ListboxHeader` / `ListboxToolbar`, which sit outside
-  `role="listbox"`.
-- **Always include `ListboxViewport` and `ListboxList`.** Without them there is no list to
-  navigate. `ListboxEmpty` is optional: leave it out and an empty list still shows the built-in empty state; compose it to restyle or replace that.
-- Every part takes `className` (applied after its own classes; on `ListboxHeader`, which has no element of its own, a `className` wraps the header in a `div`); every part
-  takes a `cTag` (`componentConfig.ListboxToolbar`, `ListboxEmpty`…). A shared `Listbox` preset
-  still configures the root; its region props (`header`, `toolbar`, `emptyContent`,
-  `showSelectAll`) are ignored there.
-- `ListboxSearch`, `ListboxPopover` and `Select` keep using the props API; `Select` passes list
-  regions through `listboxProps` and exposes no parts of its own.
+- **The two forms draw the same DOM.** Regions among the children render exactly the explicit layout (regions, then the viewport with the list and the empty state).
+- **Wrappers need the explicit layout.** `Listbox` pulls the regions out by their brand, which a wrapper of your own hides. Inside the explicit layout (a `ListboxViewport` written) parts find the root through context, so they work inside your own components. A part outside a listbox throws `<ListboxList> must be used inside <Listbox>.` (naming the part).
+- **Keep the regions outside the list.** Only options belong inside `ListboxList`; put headers, toolbars and other controls in `ListboxHeader` / `ListboxToolbar`, which sit outside `role="listbox"`.
+- Every part takes `className` (applied after its own classes; on `ListboxHeader`, which has no element of its own, a `className` wraps the header in a `div`), `style` (on the same element, merged over its own — on `ListboxViewport`, the scrolling viewport inside the scroll area; it also adds the `ListboxHeader` wrapper) and a `cTag` (`componentConfig.ListboxToolbar`, `ListboxEmpty`…).
+- `Select` keeps its own props; it exposes no Listbox parts.
+
+### Composition examples
+
+Each example is self-contained, and all of them render in Storybook under **Components/Listbox → Composition**. Imports are as in [Import](#import), plus `ListboxItemDescription` / `ListboxItemIndicator` from `@/components/ListboxItem`, `Kbd`, `BadgeCounter`, `Avatar`, `InputSearch` and the `Emptystate` parts.
+
+#### Rows written as parts
+
+An `Asset` before the text, a `ListboxItemDescription`, and a media part (`Kbd`) after the text. A divider among the rows separates them; a disabled row keeps its description.
+
+```tsx
+function ActionsRecipe() {
+  return (
+    <Listbox aria-label="Actions">
+      <ListboxOption value="copy">
+        <Asset value={{ type: "icon", name: "@copy" }} />
+        <ListboxItemLabel>Copy</ListboxItemLabel>
+        <Kbd size="xs">⌘C</Kbd>
+      </ListboxOption>
+      <ListboxOption value="link">
+        <Asset value={{ type: "icon", name: "@link" }} />
+        <ListboxItemLabel>Copy link</ListboxItemLabel>
+        <ListboxItemDescription>
+          Anyone with the link can view
+        </ListboxItemDescription>
+      </ListboxOption>
+      <ListboxDivider />
+      <ListboxOption value="delete" disabled>
+        <Asset value={{ type: "icon", name: "@delete" }} />
+        <ListboxItemLabel>Delete</ListboxItemLabel>
+        <ListboxItemDescription>You need edit access</ListboxItemDescription>
+      </ListboxOption>
+    </Listbox>
+  );
+}
+```
+
+#### Groups
+
+`ListboxLabel` headings and a `ListboxDivider` written among `ListboxOption` rows.
+
+```tsx
+function GroupedRecipe() {
+  return (
+    <Listbox
+      aria-label="Contact by"
+      multiple
+      indicator={{ icon: "default" }}
+      defaultValue={["mail"]}
+    >
+      <ListboxLabel>Online</ListboxLabel>
+      <ListboxOption value="mail">
+        <Asset value={{ type: "icon", name: "@mail" }} />
+        <ListboxItemLabel>Email</ListboxItemLabel>
+      </ListboxOption>
+      <ListboxOption value="web">
+        <Asset value={{ type: "icon", name: "@globe" }} />
+        <ListboxItemLabel>Website chat</ListboxItemLabel>
+      </ListboxOption>
+      <ListboxDivider />
+      <ListboxLabel>Offline</ListboxLabel>
+      <ListboxOption value="phone">
+        <Asset value={{ type: "icon", name: "@phone" }} />
+        <ListboxItemLabel>Phone</ListboxItemLabel>
+      </ListboxOption>
+    </Listbox>
+  );
+}
+```
+
+#### Header, search, Select All and an empty state
+
+The whole frame from parts: a `ListboxHeader`, a search field in a `ListboxToolbar` filtering the child rows, a `ListboxSelectAll` whose text follows the selection, its rule, and a `ListboxEmpty` for a search that matches nothing. Rows mix an `Avatar`, a description and a decorative `BadgeCounter` (its count is in the description for screen readers).
+
+```tsx
+const RECIPE_PEOPLE = [
+  { value: "ana", name: "Ana Ruiz", role: "Design", open: 3 },
+  { value: "ben", name: "Ben Okafor", role: "Engineering", open: 0 },
+  { value: "chen", name: "Chen Wei", role: "Engineering", open: 12 },
+  { value: "dana", name: "Dana Kim", role: "Support", open: 5 },
+];
+
+function AssigneesRecipe() {
+  const [value, setValue] = useState<string[]>(["ana"]);
+  const [query, setQuery] = useState("");
+  const visible = RECIPE_PEOPLE.filter((p) =>
+    p.name.toLowerCase().includes(query.toLowerCase()),
+  );
+  return (
+    <Listbox
+      aria-label="Assignees"
+      multiple
+      value={value}
+      onChange={(next: any) => setValue(next as string[])}
+    >
+      <ListboxHeader>
+        <div className="px-3 pt-2 text-sm font-semibold text-neutral-900 dark:text-neutral-100">
+          Assign to
+        </div>
+      </ListboxHeader>
+      <ListboxToolbar>
+        <InputSearch
+          size="xs"
+          variant="ghost"
+          aria-label="Search people"
+          placeholder="Search people"
+          className="w-full"
+          autoComplete="off"
+          value={query}
+          onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+            setQuery(e.target.value)
+          }
+          suffix="@search"
+        />
+      </ListboxToolbar>
+      <ListboxSelectAll>
+        {({ allSelected }) => (
+          <ListboxItemLabel>
+            {allSelected ? "Unassign everyone" : `Assign all ${visible.length}`}
+          </ListboxItemLabel>
+        )}
+      </ListboxSelectAll>
+      <ListboxDivider />
+      {visible.map((person) => (
+        <ListboxOption key={person.value} value={person.value}>
+          <Avatar size="sm" appearance="soft">
+            {person.name}
+          </Avatar>
+          <ListboxItemLabel>{person.name}</ListboxItemLabel>
+          <ListboxItemDescription>
+            {person.role}
+            {person.open > 0 && (
+              <span className="sr-only">, {person.open} open tasks</span>
+            )}
+          </ListboxItemDescription>
+          {person.open > 0 && (
+            <BadgeCounter count={person.open} max={9} intent="decorative" />
+          )}
+        </ListboxOption>
+      ))}
+      <ListboxEmpty>
+        <Asset value={{ type: "icon", name: "@search" }} />
+        <EmptystateLabel>No one matches “{query}”</EmptystateLabel>
+      </ListboxEmpty>
+    </Listbox>
+  );
+}
+```
+
+#### A pinned row ahead of `options`
+
+Child rows are drawn before the `options` rows, so a `ListboxOption` and a `ListboxDivider` written as children pin an action above the data.
+
+```tsx
+function PinnedRecipe() {
+  return (
+    <Listbox
+      aria-label="Move to folder"
+      options={[
+        { value: "inbox", label: "Inbox", prefix: "@folder" },
+        { value: "archive", label: "Archive", prefix: "@folder" },
+        { value: "starred", label: "Starred", prefix: "@star" },
+      ]}
+    >
+      <ListboxOption value="new">
+        <Asset value={{ type: "icon", name: "@plus" }} />
+        <ListboxItemLabel>New folder…</ListboxItemLabel>
+      </ListboxOption>
+      <ListboxDivider />
+    </Listbox>
+  );
+}
+```
+
+#### Indicator at the end
+
+A `ListboxItemIndicator` written after the label draws at the end of its row; `icon` picks the glyph.
+
+```tsx
+function TrailingIndicatorRecipe() {
+  return (
+    <Listbox aria-label="Sort by" defaultValue="recent">
+      <ListboxOption value="recent">
+        <Asset value={{ type: "icon", name: "@history" }} />
+        <ListboxItemLabel>Most recent</ListboxItemLabel>
+        <ListboxItemIndicator icon="@check" />
+      </ListboxOption>
+      <ListboxOption value="date">
+        <Asset value={{ type: "icon", name: "@today" }} />
+        <ListboxItemLabel>Due date</ListboxItemLabel>
+        <ListboxItemIndicator icon="@check" />
+      </ListboxOption>
+      <ListboxOption value="owner">
+        <Asset value={{ type: "icon", name: "@user" }} />
+        <ListboxItemLabel>Owner</ListboxItemLabel>
+        <ListboxItemIndicator icon="@check" />
+      </ListboxOption>
+    </Listbox>
+  );
+}
+```
+
+#### Laid out by hand, inside your own component
+
+With a `ListboxViewport` written, the parts render as written and reach the root through context, so the rows can live in a component of your own. (Without the viewport, `Listbox` cannot see into your component.)
+
+```tsx
+function FruitRows() {
+  return (
+    <ListboxViewport>
+      <ListboxList>
+        <ListboxOption value="apple">Apple</ListboxOption>
+        <ListboxOption value="banana">Banana</ListboxOption>
+        <ListboxOption value="cherry">Cherry</ListboxOption>
+      </ListboxList>
+    </ListboxViewport>
+  );
+}
+
+function ByHandRecipe() {
+  return (
+    <Listbox aria-label="Fruit" multiple indicator={{ icon: "default" }}>
+      <ListboxSelectAll />
+      <ListboxDivider />
+      <FruitRows />
+    </Listbox>
+  );
+}
+```
+
+---
 
 ## Props
 
 ### Listbox Props (`ListboxProps`)
 
-| Prop                      | Type                                                    | Required | Default                                                | Description                                                                                                                                                                                                                                                        |
-| ------------------------- | ------------------------------------------------------- | -------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `as`                      | `"div" \| "ul"`                                         | No       | `"div"`                                                | Element of the inner `role="listbox"` container. Any other value falls back to `"div"` (dev warning). With `"ul"`, give options `as: "li"`. Per-option `as` takes `ListboxItem`'s set (`"div"`, `"li"`, `"a"`, motion component).                                  |
-| `cTag`                    | `string`                                                | No       | —                                                      | Configuration tag for theme-based overrides                                                                                                                                                                                                                        |
-| `options`                 | `ListboxDataItem[] \| object[]`                         | No       | `[]`                                                   | Data-driven items (label/divider/option). Any key names when `fieldNames` maps them                                                                                                                                                                                |
-| `fieldNames`              | `{ value?, label?, disabled?, description? }`           | No       | default key names                                      | Which keys of each item hold the value, label, disabled flag and description. Unset keys keep their defaults; numeric values are stringified, and a plain-string description becomes `{ text }`. `type` is not remapped. `onReorder` receives the original objects |
-| `children`                | `ReactNode`                                             | No       | —                                                      | Compound child items                                                                                                                                                                                                                                               |
-| `header`                  | `ReactNode`                                             | No       | —                                                      | Fixed header rendered above the scroll viewport (e.g. a search input); can bleed edge-to-edge without being clipped                                                                                                                                                |
-| `toolbar`                 | `ReactNode`                                             | No       | —                                                      | Fixed toolbar rendered between the Select All header and the scroll viewport. Spacing only — no divider line                                                                                                                                                       |
-| `multiple`                | `boolean`                                               | No       | `false`                                                | Enable multi-select mode                                                                                                                                                                                                                                           |
-| `value`                   | `string \| string[]`                                    | No       | —                                                      | Controlled selected value(s)                                                                                                                                                                                                                                       |
-| `onChange`                | `(value: string) => void` / `(value: string[]) => void` | No       | —                                                      | Selection change handler (`string[]` when `multiple`)                                                                                                                                                                                                              |
-| `defaultValue`            | `string \| string[]`                                    | No       | —                                                      | Initial selection (uncontrolled)                                                                                                                                                                                                                                   |
-| `indicator`               | `IndicatorConfig`                                       | No       | `{ type: "icon", name: "@check", placement: "start" }` | Selection indicator configuration                                                                                                                                                                                                                                  |
-| `selectStyle`             | `{ variant?, appearance?, color?, accent? }`            | No       | —                                                      | Selected item visual style                                                                                                                                                                                                                                         |
-| `hoverStyle`              | `{ variant?, appearance?, color?, accent? }`            | No       | —                                                      | Hover state visual style                                                                                                                                                                                                                                           |
-| `size`                    | `"xs" \| "sm" \| "base" \| "lg" \| "xl"`                | No       | `"sm"`                                                 | Item size                                                                                                                                                                                                                                                          |
-| `spacing`                 | `"compact" \| "standard" \| "spacious"`                 | No       | theme spacing                                          | Density preset for the listbox, overriding the theme's global spacing. Cascades to all options; a per-option `spacing` wins. Left unset, follows the theme spacing                                                                                                 |
-| `radius`                  | `"none" \| "sm" \| "md" \| "lg" \| "full"`              | No       | theme radius                                           | Corner radius preset for the listbox container, overriding the theme's global radius. Cascades to all options; a per-option `radius` wins. Left unset, follows the theme radius.                                                                                   |
-| `height`                  | `string \| number`                                      | No       | —                                                      | Definite container height (numbers become `px`). Virtualized lists need a measurable height; unset keeps the built-in `h-80` when virtualized                                                                                                                      |
-| `maxHeight`               | `string \| number`                                      | No       | —                                                      | Container height cap (numbers become `px`). Unset keeps the built-in `max-h-80` for non-virtualized lists. A consumer `style` wins over both                                                                                                                       |
-| `dir`                     | `"ltr" \| "rtl"`                                        | No       | nearest `dir`, then `<html dir>`                       | Text direction override, put on the listbox as the HTML `dir` attribute. Unset, it follows the nearest `dir` ancestor, then `<html dir>` (which the theme's `direction` sets), and tracks changes at runtime.                                                      |
-| `color`                   | `PaletteName`                                           | No       | —                                                      | Semantic color palette                                                                                                                                                                                                                                             |
-| `shadow`                  | `ShadowProps`                                           | No       | —                                                      | Container elevation. No shadow unless set; `intensity` picks the elevation (`md` when omitted)                                                                                                                                                                     |
-| `disabled`                | `boolean`                                               | No       | `false`                                                | Disables the listbox                                                                                                                                                                                                                                               |
-| `loading`                 | `boolean`                                               | No       | `false`                                                | Show loading spinner                                                                                                                                                                                                                                               |
-| `loader`                  | `AssetOrNode`                                           | No       | —                                                      | Custom loader slot                                                                                                                                                                                                                                                 |
-| `emptyContent`            | `ListboxEmptyContent`                                   | No       | —                                                      | Shown when there are no options or children (and not loading). An `Emptystate` config (`title`, `description`, `illustration`, `cTag`, `className`) restyles the built-in empty state; any other node replaces it                                                  |
-| `selectOnRowClick`        | `boolean`                                               | No       | `true`                                                 | Select on row click vs only indicator click                                                                                                                                                                                                                        |
-| `showSelectAll`           | `boolean`                                               | No       | `false`                                                | Show "Select All" option (multi-select only; hidden when `indicator.type` is `"none"`)                                                                                                                                                                             |
-| `hideSelectAllDivider`    | `boolean`                                               | No       | `false`                                                | Hide divider after "Select All"                                                                                                                                                                                                                                    |
-| `selectAllLabel`          | `string`                                                | No       | `"Select All" / "Deselect All"`                        | Custom label for Select All                                                                                                                                                                                                                                        |
-| `labels`                  | `ListboxLabels`                                         | No       | English defaults                                       | Per-state UI string overrides (see [ListboxLabels](#listboxlabels)). `selectAllLabel` keeps precedence for the select state                                                                                                                                        |
-| `textOverflow`            | `"line-clamp-1" \| "line-clamp-2" \| "wrap"`            | No       | `"line-clamp-1"`                                       | Text overflow behavior                                                                                                                                                                                                                                             |
-| `name`                    | `string`                                                | No       | —                                                      | Form field name (renders hidden inputs)                                                                                                                                                                                                                            |
-| `required`                | `boolean`                                               | No       | —                                                      | Form required flag                                                                                                                                                                                                                                                 |
-| `onClose`                 | `() => void`                                            | No       | —                                                      | Called on Escape key                                                                                                                                                                                                                                               |
-| `variant`                 | `"solid" \| "solid-outline" \| "outline" \| "ghost"`    | No       | `"solid-outline"`                                      | Container treatment: `solid-outline` is filled with a border, `solid` filled without one, `outline` a border only, `ghost` neither.                                                                                                                                |
-| `rearrangeable`           | `boolean`                                               | No       | `false`                                                | Enable drag-and-drop reordering                                                                                                                                                                                                                                    |
-| `onReorder`               | `(newItems: ListboxDataItem[]) => void`                 | No       | —                                                      | Reorder callback                                                                                                                                                                                                                                                   |
-| `virtualOverscan`         | `number`                                                | No       | `5`                                                    | Overscan row count for virtualization                                                                                                                                                                                                                              |
-| `virtualization`          | `boolean \| "auto"`                                     | No       | `"auto"`                                               | Virtualization policy: `true` always, `false` never, `"auto"` above `virtualizationThreshold`                                                                                                                                                                      |
-| `virtualizationThreshold` | `number`                                                | No       | `50`                                                   | Item count at which `virtualization: "auto"` turns virtualization on                                                                                                                                                                                               |
-| `renderItem`              | `(item, index, defaultRender) => ReactNode`             | No       | —                                                      | Custom item renderer. Must honor `preview: true` with presentation-only markup (no option role or ids) for the drag ghost                                                                                                                                          |
-| `prefixAddon`             | `AssetOrNode`                                           | No       | —                                                      | Leftmost slot addon (applied to all items)                                                                                                                                                                                                                         |
-| `prefix`                  | `AssetOrNode`                                           | No       | —                                                      | Left slot addon                                                                                                                                                                                                                                                    |
-| `infix`                   | `AssetOrNode`                                           | No       | —                                                      | Middle slot addon                                                                                                                                                                                                                                                  |
-| `suffix`                  | `AssetOrNode`                                           | No       | —                                                      | Right slot addon                                                                                                                                                                                                                                                   |
-| `suffixAddon`             | `AssetOrNode`                                           | No       | —                                                      | Rightmost slot addon                                                                                                                                                                                                                                               |
-| `className`               | `string`                                                | No       | —                                                      | Additional CSS classes                                                                                                                                                                                                                                             |
+| Prop                      | Type                                                    | Required | Default                                | Description                                                                                                                                                                                                                                                        |
+| ------------------------- | ------------------------------------------------------- | -------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `as`                      | `"div" \| "ul"`                                         | No       | `"div"`                                | Element of the inner `role="listbox"` container. Any other value falls back to `"div"` (dev warning). With `"ul"`, give options `as: "li"`. Per-option `as` takes `ListboxItem`'s set (`"div"`, `"li"`, `"a"`, motion component).                                  |
+| `cTag`                    | `string`                                                | No       | —                                      | Configuration tag for theme-based overrides                                                                                                                                                                                                                        |
+| `options`                 | `ListboxDataItem[] \| object[]`                         | No       | `[]`                                   | Data-driven items (label/divider/option). Any key names when `fieldNames` maps them                                                                                                                                                                                |
+| `fieldNames`              | `{ value?, label?, disabled?, description? }`           | No       | default key names                      | Which keys of each item hold the value, label, disabled flag and description. Unset keys keep their defaults; numeric values are stringified, and a plain-string description becomes `{ text }`. `type` is not remapped. `onReorder` receives the original objects |
+| `children`                | `ReactNode`                                             | No       | —                                      | Compound child items                                                                                                                                                                                                                                               |
+| `multiple`                | `boolean`                                               | No       | `false`                                | Enable multi-select mode                                                                                                                                                                                                                                           |
+| `value`                   | `string \| string[]`                                    | No       | —                                      | Controlled selected value(s)                                                                                                                                                                                                                                       |
+| `onChange`                | `(value: string) => void` / `(value: string[]) => void` | No       | —                                      | Selection change handler (`string[]` when `multiple`)                                                                                                                                                                                                              |
+| `defaultValue`            | `string \| string[]`                                    | No       | —                                      | Initial selection (uncontrolled)                                                                                                                                                                                                                                   |
+| `indicator`               | `IndicatorConfig`                                       | No       | `{ icon: "@check", placement: "end" }` | Selection indicator configuration                                                                                                                                                                                                                                  |
+| `selectStyle`             | `{ variant?, appearance?, color?, accent? }`            | No       | —                                      | Selected item visual style                                                                                                                                                                                                                                         |
+| `hoverStyle`              | `{ variant?, appearance?, color?, accent? }`            | No       | —                                      | Hover state visual style                                                                                                                                                                                                                                           |
+| `size`                    | `"xs" \| "sm" \| "base" \| "lg" \| "xl"`                | No       | `"sm"`                                 | Item size                                                                                                                                                                                                                                                          |
+| `spacing`                 | `"compact" \| "standard" \| "spacious"`                 | No       | theme spacing                          | Density preset for the listbox, overriding the theme's global spacing. Cascades to all options; a per-option `spacing` wins. Left unset, follows the theme spacing                                                                                                 |
+| `radius`                  | `"none" \| "sm" \| "md" \| "lg" \| "full"`              | No       | theme radius                           | Corner radius preset for the listbox container, overriding the theme's global radius. Cascades to all options; a per-option `radius` wins. Left unset, follows the theme radius.                                                                                   |
+| `height`                  | `string \| number`                                      | No       | —                                      | Definite container height (numbers become `px`). Virtualized lists need a measurable height; unset keeps the built-in `h-80` when virtualized                                                                                                                      |
+| `maxHeight`               | `string \| number`                                      | No       | —                                      | Container height cap (numbers become `px`). Unset keeps the built-in `max-h-80` for non-virtualized lists. A consumer `style` wins over both                                                                                                                       |
+| `dir`                     | `"ltr" \| "rtl"`                                        | No       | nearest `dir`, then `<html dir>`       | Text direction override, put on the listbox as the HTML `dir` attribute. Unset, it follows the nearest `dir` ancestor, then `<html dir>` (which the theme's `direction` sets), and tracks changes at runtime.                                                      |
+| `color`                   | `PaletteName`                                           | No       | —                                      | Semantic color palette                                                                                                                                                                                                                                             |
+| `disabled`                | `boolean`                                               | No       | `false`                                | Disables the listbox                                                                                                                                                                                                                                               |
+| `loading`                 | `boolean`                                               | No       | `false`                                | Show loading spinner                                                                                                                                                                                                                                               |
+| `selectOnRowClick`        | `boolean`                                               | No       | `true`                                 | Select on row click vs only indicator click                                                                                                                                                                                                                        |
+| `locale`                  | `ListboxLocale`                                         | No       | English defaults                       | Per-state UI string overrides (see [ListboxLocale](#listboxlabels)).                                                                                                                                                                                               |
+| `textOverflow`            | `"line-clamp-1" \| "line-clamp-2" \| "wrap"`            | No       | `"line-clamp-1"`                       | Text overflow behavior                                                                                                                                                                                                                                             |
+| `name`                    | `string`                                                | No       | —                                      | Form field name (renders hidden inputs)                                                                                                                                                                                                                            |
+| `required`                | `boolean`                                               | No       | —                                      | Form required flag                                                                                                                                                                                                                                                 |
+| `onEscapeKeyDown`         | `(event: KeyboardEvent) => void`                        | No       | —                                      | Escape on the list, or in an empty `ListboxSearchInput`: asks whatever shows the list (your popover) to close                                                                                                                                                      |
+| `variant`                 | `"solid" \| "solid-outline" \| "outline" \| "ghost"`    | No       | `"solid-outline"`                      | Container treatment: `solid-outline` is filled with a border, `solid` filled without one, `outline` a border only, `ghost` neither.                                                                                                                                |
+| `reorderable`             | `boolean`                                               | No       | `false`                                | Enable drag-and-drop reordering                                                                                                                                                                                                                                    |
+| `onReorder`               | `(newItems: ListboxDataItem[]) => void`                 | No       | —                                      | Reorder callback                                                                                                                                                                                                                                                   |
+| `virtualOverscan`         | `number`                                                | No       | `5`                                    | Overscan row count for virtualization                                                                                                                                                                                                                              |
+| `virtualization`          | `boolean \| "auto"`                                     | No       | `"auto"`                               | Virtualization policy: `true` always, `false` never, `"auto"` above `virtualizationThreshold`                                                                                                                                                                      |
+| `virtualizationThreshold` | `number`                                                | No       | `50`                                   | Item count at which `virtualization: "auto"` turns virtualization on                                                                                                                                                                                               |
+| `renderItem`              | `(item, index, defaultRender) => ReactNode`             | No       | —                                      | Custom item renderer. Must honor `preview: true` with presentation-only markup (no option role or ids) for the drag ghost                                                                                                                                          |
+| `className`               | `string`                                                | No       | —                                      | Additional CSS classes                                                                                                                                                                                                                                             |
 
-Content props (`prefixAddon`, `prefix`, `infix`, `suffix`, `suffixAddon`, `loader`, and `emptyContent.illustration`) are typed `AssetOrNode` from `@inventive-ui/framework/assets`. An asset keeps its syntax (`"@search"`, `{ type: "icon", name: "@search" }`); anything else is rendered as an element or text. Component-type objects such as `{ type: "badge-counter" }` are not accepted: pass the element instead (`<BadgeCounter count={3} />`).
+An option entry's content fields (`prefixAddon`, `prefix`, `infix`, `suffix` and `suffixAddon`) are typed `AssetOrNode` from `@inventive-ui/framework/assets`. An asset keeps its syntax (`"@search"`, `{ type: "icon", name: "@search" }`); anything else is rendered as an element or text. Component-type objects such as `{ type: "badge-counter" }` are not accepted: pass the element instead (`<BadgeCounter count={3} />`).
 
 ### IndicatorConfig
 
-| Prop                    | Type                                      | Required | Default   | Description                                                                                                                                                                  |
-| ----------------------- | ----------------------------------------- | -------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `type`                  | `"none" \| "tick" \| "default" \| string` | Yes      | —         | Indicator type (`"default"` = radio for single-select, checkbox for multi-select). `"radio"` / `"checkbox"` are no longer valid types — passing either renders no indicator. |
-| `name`                  | `string`                                  | No       | —         | Icon name                                                                                                                                                                    |
-| `size`                  | `string`                                  | No       | —         | Indicator size                                                                                                                                                               |
-| `variant`               | `string`                                  | No       | —         | Indicator variant                                                                                                                                                            |
-| `color`                 | `string`                                  | No       | —         | Indicator color                                                                                                                                                              |
-| `indeterminateIconName` | `string`                                  | No       | —         | Icon for indeterminate state                                                                                                                                                 |
-| `placement`             | `"start" \| "end"`                        | No       | `"start"` | Indicator position                                                                                                                                                           |
+| Prop                | Type                                                | Required | Default   | Description                                                                                                                                                                                                                                                                                                             |
+| ------------------- | --------------------------------------------------- | -------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `icon`              | `"none" \| "tick" \| "default" \| string \| object` | Yes      | —         | `"default"`: a radio for single-select, a checkbox for multi-select. `"tick"`: a check while selected. `"none"`: nothing. Any other string is an icon alias (`"@star"`) and an object an asset (`{ type: "flag", code: "IN" }`), both drawn only while selected. `"radio"` / `"checkbox"` draw nothing: use `"default"` |
+| `name`              | `string`                                            | No       | `"check"` | The check glyph a `"tick"` or a checked checkbox draws                                                                                                                                                                                                                                                                  |
+| `size`              | `string`                                            | No       | —         | Indicator size                                                                                                                                                                                                                                                                                                          |
+| `variant`           | `string`                                            | No       | —         | Indicator variant                                                                                                                                                                                                                                                                                                       |
+| `color`             | `string`                                            | No       | —         | Indicator color                                                                                                                                                                                                                                                                                                         |
+| `indeterminateIcon` | `"dash" \| "square" \| string \| object`            | No       | `"dash"`  | The checkbox's indeterminate glyph: `"dash"`, `"square"`, an icon alias or an asset                                                                                                                                                                                                                                     |
+| `placement`         | `"start" \| "end"`                                  | No       | `"start"` | Indicator position                                                                                                                                                                                                                                                                                                      |
 
 ### ListboxDataItem (Discriminated Union)
 
@@ -261,7 +542,6 @@ Content props (`prefixAddon`, `prefix`, `infix`, `suffix`, `suffixAddon`, `loade
   indicator?: IndicatorConfig;
   textOverflow?: ListboxTextOverflowOption;
   loading?: boolean;
-  loader?: AssetOrNode;
   spacing?: "compact" | "standard" | "spacious"; // per-option override (wins over Listbox spacing)
   radius?: "none" | "sm" | "md" | "lg" | "full"; // per-option override (wins over Listbox radius)
   onClick?: (value: string) => void;
@@ -282,49 +562,59 @@ Content props (`prefixAddon`, `prefix`, `infix`, `suffix`, `suffixAddon`, `loade
 { type: "divider"; id?: string }
 ```
 
-### ListboxSearchProps
+### ListboxSearchInputProps
 
-Extends `ListboxProps` and adds:
+The search field. Its query narrows the rows — `options` entries and `<ListboxOption>` children alike, by the `Listbox`'s rules below. Takes any `<input>` attribute as well.
 
-| Prop                   | Type                                                           | Required | Default                     | Description                                                                                     |
-| ---------------------- | -------------------------------------------------------------- | -------- | --------------------------- | ----------------------------------------------------------------------------------------------- |
-| `searchPlaceholder`    | `string`                                                       | No       | `"Search..."`               | Placeholder for the always-visible search input                                                 |
-| `searchIcon`           | `AssetOrNode`                                                  | No       | `@search`                   | Icon at the start of the search input                                                           |
-| `clearSearchIcon`      | `AssetOrNode`                                                  | No       | `@close`                    | Icon for the clear button                                                                       |
-| `searchAriaLabel`      | `string`                                                       | No       | `"Search options"`          | Accessible label for the search input                                                           |
-| `searchInputClassName` | `string`                                                       | No       | —                           | Extra classes for the search input row                                                          |
-| `searchInputProps`     | `InputHTMLAttributes` (minus `value`, `onChange`, `className`) | No       | —                           | Additional attributes forwarded to the underlying input element                                 |
-| `filterFunction`       | `(item: ListboxDataItem, query: string) => boolean`            | No       | label/value substring match | Custom predicate for internal (client-side) filtering                                           |
-| `searchValue`          | `string`                                                       | No       | —                           | Controlled search query                                                                         |
-| `onSearchChange`       | `(query: string) => void`                                      | No       | —                           | Called on every query change                                                                    |
-| `onSearch`             | `(query: string) => void`                                      | No       | —                           | Switches to external filtering: you filter `options` yourself and internal filtering is skipped |
-| `autoFocusSearch`      | `boolean`                                                      | No       | `false`                     | Focus the search input on mount (`ListboxPopover` defaults it to `true`)                        |
+| Prop            | Type                      | Required | Default            | Description                                                         |
+| --------------- | ------------------------- | -------- | ------------------ | ------------------------------------------------------------------- |
+| `value`         | `string`                  | No       | —                  | The query, controlled. Pair with `onValueChange`                    |
+| `defaultValue`  | `string`                  | No       | `""`               | The query to start with, uncontrolled                               |
+| `onValueChange` | `(query: string) => void` | No       | —                  | Called on every change, including a clear or Escape                 |
+| `placeholder`   | `string`                  | No       | `"Search..."`      | The field's placeholder                                             |
+| `icon`          | `AssetOrNode`             | No       | `@search`          | The field's search glyph                                            |
+| `clearIcon`     | `AssetOrNode`             | No       | `@close`           | The clear button's glyph                                            |
+| `aria-label`    | `string`                  | No       | `"Search options"` | Names the field                                                     |
+| `autoFocus`     | `boolean`                 | No       | `false`            | Focus the field on mount (set it when the list opens in a popover)  |
+| `className`     | `string`                  | No       | —                  | Classes for the field, after its own                                |
+| `style`         | `CSSProperties`           | No       | —                  | Inline styles for the field                                         |
+| `cTag`          | `string`                  | No       | —                  | Merges `componentConfig.ListboxSearchInput[cTag]` under these props |
 
-While a query is active, group labels are kept only when an option in their group matches, and dividers are dropped.
+The filtering is the `Listbox`'s, since it owns the rows:
 
-### ListboxPopoverProps
+| `Listbox` prop   | Type                                                | Default                                      | Description                                                                                                                           |
+| ---------------- | --------------------------------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `filterFunction` | `(item: ListboxDataItem, query: string) => boolean` | label or value contains the query (any case) | How a row matches. A `<ListboxOption>` child is passed as `{ value, label, disabled }`, its label read from its parts                 |
+| `onSearch`       | `(query: string) => void`                           | —                                            | Called on every query change. Setting it switches to external filtering: the rows show as given and you filter them (a server search) |
 
-Extends `ListboxSearchProps` (and therefore `ListboxProps`) and adds:
+While a query is active, a group heading (a `label` entry or a `<ListboxLabel>`) stays only when a row in its group matches, and dividers among the rows are dropped. Rows nested inside your own components are not seen and always stay. ↓ / ↑ in the field move to the list's first / last enabled option; Escape clears the query, or calls `onEscapeKeyDown` when it is already empty. A Select All row covers only the rows the query leaves.
 
-| Prop             | Type                            | Required | Default   | Description                                                                                                                                                                                                                              |
-| ---------------- | ------------------------------- | -------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `popoverProps`   | `ListboxPopoverConfig`          | No       | —         | Popover placement, offset, arrow, className                                                                                                                                                                                              |
-| `scrollBehavior` | `"follow" \| "close" \| "lock"` | No       | `"close"` | What the open popover does when the page scrolls: `"close"` dismisses it, `"follow"` keeps it attached to the trigger, `"lock"` stops the page scrolling. Scrolling inside the list never closes it. `popoverProps.scrollBehavior` wins. |
-| `trigger`        | `ReactNode`                     | No       | —         | Element that triggers the popover. Pass a single element (e.g. `<button>`) so `aria-haspopup`/`aria-controls`/`aria-expanded` can be attached; non-element triggers are rendered as-is without trigger ARIA                              |
-| `searchable`     | `boolean`                       | No       | `false`   | Render the search-enabled listbox (`ListboxSearch`) as popover content. The search props above apply only when `true`                                                                                                                    |
-| `open`           | `boolean`                       | No       | —         | Controlled popover open state. Drives `aria-expanded` on the trigger and is forwarded into `popoverProps`                                                                                                                                |
-| `onOpenChange`   | `(open: boolean) => void`       | No       | —         | Called when the popover requests an open-state change. When uncontrolled, `aria-expanded` is omitted since open state is owned by the popover                                                                                            |
+### `ListboxLabel` Props
 
-The popover listbox keeps a single tab stop: the root container is not tabbable and roving tabindex leaves exactly one option tabbable.
+`ListboxLabel` is drawn as a [`Text`](Text.md), so it takes Text's props (`ListboxLabelProps`, Text's props without `htmlFor`). Unset, it is what it drew before: a semibold `<span>` at the list's `size`, wrapping and aligned to the start, in the label shade (`text-neutral-700`, dark `text-white`); a `color` replaces that shade. Its inline padding lines it up with the options' indicator; a `style` written on it is merged over that padding.
 
-**ListboxPopoverConfig:**
+| Prop                                            | Type                                                                                  | Default           | Description                                                         |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------- | ----------------- | ------------------------------------------------------------------- |
+| `children`                                      | `React.ReactNode`                                                                     | —                 | The text.                                                           |
+| `as`                                            | `"span" \| "p" \| "div" \| "strong" \| "h1"` … `"h6"` and Text's other elements       | `"span"`          | Element rendered.                                                   |
+| `size`                                          | `"2xs"` … `"9xl"`                                                                     | the list's `size` | Text size.                                                          |
+| `weight`                                        | `"thin"` … `"black"`                                                                  | `"semibold"`      | Font weight.                                                        |
+| `color`                                         | `PaletteName \| "inherit" \| "current" \| "transparent"` or a CSS colour              | the label shade   | Colour.                                                             |
+| `align`                                         | `"start" \| "center" \| "end" \| "justify"`                                           | `"start"`         | Horizontal alignment.                                               |
+| `overflow`                                      | `"wrap" \| "nowrap" \| "preserve" \| "truncate" \| "line-clamp-1"` … `"line-clamp-6"` | `"wrap"`          | How long text wraps, truncates or clamps.                           |
+| `lineHeight`                                    | `"none" \| "tight" \| "snug" \| "normal" \| "relaxed" \| "loose"`                     | —                 | Line height.                                                        |
+| `letterSpacing`                                 | `"tighter"` … `"widest"`                                                              | —                 | Letter spacing.                                                     |
+| `fontFamily`                                    | `"inter" \| "arial" \| "mono" \| "sans" \| "serif"`                                   | theme font        | Font family.                                                        |
+| `textTransform`                                 | `"uppercase" \| "lowercase" \| "capitalize" \| "none"`                                | —                 | Casing.                                                             |
+| `italic`, `underline`, `strikethrough`, `block` | `boolean`                                                                             | `false`           | Italic, underlined, struck through; `block` renders it as a block.  |
+| `cTag`                                          | `string`                                                                              | —                 | Merges `componentConfig.ListboxLabel[cTag]` under these props.      |
+| `id`, `className`, `style`                      | —                                                                                     | —                 | On the rendered element; `className` after the label's own classes. |
 
-- `placement` — `"top-start" | "top" | "top-end" | "end-top" | "end" | "end-bottom" | "bottom-start" | "bottom" | "bottom-end" | "start-top" | "start" | "start-bottom"`
-- `offset` — number
-- `showArrow` — boolean
-- `className` — string
-- `style` — `React.CSSProperties`
-- `cTag` — string
+```tsx
+<ListboxLabel as="h3" textTransform="uppercase" letterSpacing="wide">
+  Fruit
+</ListboxLabel>
+```
 
 ### ListboxLabels
 
@@ -332,31 +622,9 @@ Every field is optional; unset fields fall back to the English defaults.
 
 | Prop                       | Type                        | Default                   | Used for                                 |
 | -------------------------- | --------------------------- | ------------------------- | ---------------------------------------- |
-| `selectAll`                | `string`                    | `"Select All"`            | Select All row label                     |
-| `deselectAll`              | `string`                    | `"Deselect All"`          | Select All row label when all selected   |
-| `newItemText`              | `(label: string) => string` | `` `${label} (New)` ``    | `aria-label` of options flagged as new   |
 | `nothingSelectedText`      | `string`                    | `"Nothing selected"`      | Live-region announcement                 |
 | `selectedCountText`        | `(count: number) => string` | `` `${count} selected` `` | Live-region announcement (multi-select)  |
 | `selectedAnnouncementText` | `(label: string) => string` | `` `${label} selected` `` | Live-region announcement (single-select) |
-
-### ShadowProps
-
-| Prop        | Type                          | Required | Default | Description                                                                  |
-| ----------- | ----------------------------- | -------- | ------- | ---------------------------------------------------------------------------- |
-| `position`  | `"top" \| "bottom" \| "both"` | No       | —       | Reserved for a future scroll-shadow renderer; currently has no visual effect |
-| `intensity` | `"sm" \| "md" \| "lg"`        | No       | `"md"`  | Shadow intensity                                                             |
-
-### ListboxEmptyStateConfig
-
-| Prop           | Type                            | Required | Default | Description             |
-| -------------- | ------------------------------- | -------- | ------- | ----------------------- |
-| `title`        | `string \| ReactNode \| Record` | No       | —       | Empty state title       |
-| `description`  | `string \| ReactNode \| Record` | No       | —       | Empty state description |
-| `illustration` | `AssetOrNode`                   | No       | —       | Illustration slot       |
-| `cTag`         | `string`                        | No       | —       | Configuration tag       |
-| `className`    | `string`                        | No       | —       | CSS class               |
-
----
 
 ## Examples
 
@@ -377,7 +645,7 @@ Every field is optional; unset fields fall back to the English defaults.
 ```tsx
 <Listbox
   multiple
-  indicator={{ type: "default" }}
+  indicator={{ icon: "default" }}
   options={[
     { label: "Apple", value: "apple" },
     { label: "Banana", value: "banana" },
@@ -395,14 +663,42 @@ Every field is optional; unset fields fall back to the English defaults.
 ```tsx
 <Listbox
   multiple
-  showSelectAll
-  indicator={{ type: "default" }}
+  indicator={{ icon: "default" }}
   options={[
     { label: "Apple", value: "apple" },
     { label: "Banana", value: "banana" },
     { label: "Cherry", value: "cherry" },
   ]}
-/>
+>
+  <ListboxSelectAll />
+  <ListboxDivider />
+</Listbox>
+```
+
+With the rows written as `<ListboxOption>` children, and the row's content written as parts —
+an indicator left out is the list's, as on an option. A function child gets
+`{ allSelected, someSelected }`; disabled options are never selected or cleared by it:
+
+```tsx
+<Listbox multiple aria-label="Fruit">
+  <ListboxSelectAll>
+    {({ allSelected }) => (
+      <>
+        <ListboxItemIndicator />
+        <ListboxItemLabel>
+          {allSelected ? "Clear all" : "Select all"}
+        </ListboxItemLabel>
+      </>
+    )}
+  </ListboxSelectAll>
+  <ListboxDivider />
+  <ListboxOption value="apple">
+    <ListboxItemLabel>Apple</ListboxItemLabel>
+  </ListboxOption>
+  <ListboxOption value="banana">
+    <ListboxItemLabel>Banana</ListboxItemLabel>
+  </ListboxOption>
+</Listbox>
 ```
 
 ### Custom Interaction Styles
@@ -410,7 +706,7 @@ Every field is optional; unset fields fall back to the English defaults.
 ```tsx
 <Listbox
   multiple
-  indicator={{ type: "default" }}
+  indicator={{ icon: "default" }}
   selectStyle={{ variant: "solid-outline", appearance: "dualTone" }}
   hoverStyle={{ variant: "solid", appearance: "soft", color: "same" }}
   options={sampleItems}
@@ -420,7 +716,7 @@ Every field is optional; unset fields fall back to the English defaults.
 ### No Indicator
 
 ```tsx
-<Listbox indicator={{ type: "none" }} selectOnRowClick options={sampleItems} />
+<Listbox indicator={{ icon: "none" }} selectOnRowClick options={sampleItems} />
 ```
 
 ### With Slots (prefix, suffix, infix)
@@ -434,7 +730,7 @@ import { BadgeDot } from "@inventive-ui/components";
     {
       label: "Apple",
       value: "apple",
-      prefix: { type: "icon", name: "@apple" },
+      prefix: { type: "icon", name: "nutrition" },
     },
     {
       label: "Banana",
@@ -503,37 +799,91 @@ const users = [
 Selection values are strings, so `onChange` reports `"1"` for `id: 1`.
 Map a server description with `description: "info"`: a plain string becomes
 `{ text: "…" }`, and a value that is already `{ text, placement }` passes through.
-`ListboxSearch` filters on the mapped label and value; a custom
+A `ListboxSearchInput` filters on the mapped label and value; a custom
 `filterFunction` receives the original item.
 
 ### With Popover
 
+Compose a `Popover` around the list. The trigger names its popup (`aria-haspopup="listbox"`,
+`aria-controls` pointing at the list), and the Popover's own surface and arrow are turned off
+because the list draws its own surface. For a searchable list, write a `ListboxSearchInput autoFocus` in that `Listbox`. To pick a value for a form, use `Select` instead.
+
 ```tsx
-<ListboxPopover
-  multiple
-  trigger={
-    <button className="px-5 py-2 rounded-md border cursor-pointer">
+<Popover
+  aria-label="Items"
+  placement="bottom-start"
+  withArrow={false}
+  className="border-none !bg-transparent shadow-none !rounded-none"
+>
+  <PopoverTrigger>
+    <button aria-haspopup="listbox" aria-controls="items-list">
       Select Items
     </button>
-  }
-  popoverProps={{
-    placement: "bottom",
-    showArrow: false,
-  }}
-  options={sampleItems}
-  selectStyle={{ variant: "solid", appearance: "soft" }}
-  hoverStyle={{ variant: "solid", appearance: "soft" }}
-/>
+  </PopoverTrigger>
+  <PopoverSurface>
+    <Listbox
+      id="items-list"
+      multiple
+      options={sampleItems}
+      selectStyle={{ variant: "solid", appearance: "soft" }}
+      hoverStyle={{ variant: "solid", appearance: "soft" }}
+    />
+  </PopoverSurface>
+</Popover>
 ```
 
 ### With Search
 
+Write a `ListboxSearchInput` in the `Listbox` (or in a `ListboxToolbar`, beside other controls), and a `ListboxDivider` after it for a rule:
+
 ```tsx
-<ListboxSearch
-  options={sampleItems}
-  selectStyle={{ variant: "solid", appearance: "soft" }}
-  hoverStyle={{ variant: "solid", appearance: "soft" }}
-/>
+<Listbox aria-label="Items" options={sampleItems}>
+  <ListboxSearchInput placeholder="Search items" />
+  <ListboxDivider />
+</Listbox>
+```
+
+It filters rows written as children the same way:
+
+```tsx
+<Listbox aria-label="Contact by">
+  <ListboxSearchInput />
+  <ListboxDivider />
+  <ListboxLabel>Online</ListboxLabel>
+  <ListboxOption value="mail">Email</ListboxOption>
+  <ListboxOption value="web">Website chat</ListboxOption>
+  <ListboxLabel>Offline</ListboxLabel>
+  <ListboxOption value="phone">Phone</ListboxOption>
+</Listbox>
+```
+
+A controlled query, a custom match, and a search you run yourself:
+
+```tsx
+const [query, setQuery] = useState("");
+
+<Listbox aria-label="Cities" options={cities}>
+  <ListboxSearchInput value={query} onValueChange={setQuery} />
+</Listbox>;
+
+<Listbox
+  aria-label="Cities"
+  options={cities}
+  filterFunction={(item, q) =>
+    item.label.toLowerCase().startsWith(q.toLowerCase())
+  }
+>
+  <ListboxSearchInput />
+</Listbox>;
+
+<Listbox
+  aria-label="Cities"
+  options={results}
+  loading={loading}
+  onSearch={fetchCities}
+>
+  <ListboxSearchInput placeholder="Search the server" />
+</Listbox>;
 ```
 
 ### Controlled Component
@@ -552,22 +902,27 @@ const [selected, setSelected] = useState<string[]>([]);
 ### Loading State
 
 ```tsx
-<Listbox loading loader={{ type: "loader", name: "ring" }} options={[]} />
+<Listbox loading options={[]} />
 ```
 
 ### Empty State
 
-The empty state shows whenever there are no options or children. Pass a config to restyle it, or any node to replace it:
+The empty state shows whenever there are no options or children. Write `Emptystate` parts inside a `ListboxEmpty` to fill the built-in one, or any other node to replace it:
 
 ```tsx
-<Listbox
-  options={[]}
-  emptyContent={{
-    title: "No results found",
-    description: "Try adjusting your search or filters.",
-    illustration: { type: "icon", name: "search_off", size: "3xl" },
-  }}
-/>
+<Listbox options={[]}>
+  <ListboxEmpty>
+    <Asset value={{ type: "icon", name: "search_off", size: "3xl" }} />
+    <EmptystateLabel>No results found</EmptystateLabel>
+    <EmptystateDescription>Try adjusting your search or filters.</EmptystateDescription>
+  </ListboxEmpty>
+</Listbox>
+
+<Listbox options={[]}>
+  <ListboxEmpty>
+    <p>Nothing here yet.</p>
+  </ListboxEmpty>
+</Listbox>
 ```
 
 ### Virtualized (Large Lists)
@@ -583,13 +938,35 @@ The empty state shows whenever there are no options or children. Pass a config t
 Virtualized rows assume fixed `ListItem` heights. Fully custom row layouts
 with unpredictable heights are not supported in virtualized mode.
 
+Options written as children virtualise too, once there are `virtualizationThreshold` rows
+(50 by default; `virtualization` forces it either way):
+
+```tsx
+<Listbox aria-label="Files" multiple>
+  <ListboxSelectAll />
+  <ListboxLabel>Recent</ListboxLabel>
+  {recent.map((file) => (
+    <ListboxOption key={file.id} value={file.id}>
+      {file.name}
+    </ListboxOption>
+  ))}
+</Listbox>
+```
+
+Listbox reads the written `ListboxOption`, `ListboxLabel` and `ListboxDivider` rows into data
+and draws each from its element, so only the rows in view mount while keyboard navigation,
+type-ahead, Select All, search and `aria-setsize` / `aria-posinset` cover them all, and a label
+groups the rows after it (`role="group"`). `renderItem` does not apply to written rows. The list
+renders as written (every row mounted) when it holds anything other than those three, sits
+inside a written `ListboxViewport`, has `options`, or uses `fieldNames` or `reorderable`.
+
 ### Drag-and-Drop Reorder
 
 ```tsx
 const [items, setItems] = useState(sampleItems);
 
 <Listbox
-  rearrangeable
+  reorderable
   options={items}
   onReorder={(newItems: any) => setItems(newItems)}
 />;
@@ -612,7 +989,7 @@ const [items, setItems] = useState(sampleItems);
 
 ## Sample JSON Configuration
 
-A serializable props object, spread onto the component: `<Listbox {...config} />`.
+A serializable props object, spread onto the component: `<Listbox {...config} />`. The regions (header, Select All, toolbar, empty state) are parts, so they are written as children, not configured.
 
 ```json
 {
@@ -632,8 +1009,7 @@ A serializable props object, spread onto the component: `<Listbox {...config} />
     { "label": "Apple", "value": "apple" },
     { "label": "Banana", "value": "banana", "disabled": true },
     { "label": "Cherry", "value": "cherry" }
-  ],
-  "showSelectAll": true
+  ]
 }
 ```
 
@@ -661,10 +1037,9 @@ Listbox imports its dependencies directly; you don't register anything for them:
 - **ListboxItem** — the row component rendered for each option
 - **Checkbox / Radio** — rendered by the `"default"` indicator (imported by `ListboxItem`)
 - **Text** — used by `ListboxLabel`
-- **InputSearch** — the search field of `ListboxSearch`
+- **InputSearch** — the field `ListboxSearchInput` draws
 - **Emptystate** — the empty state
 - **ScrollArea** — wraps the list items
-- **Popover** — used by `ListboxPopover`
 
 Content you pass in `prefix`, `suffix`, `infix` and the other content props (Avatar, Badge, Kbd, …) is your own element, so it needs no registration.
 
@@ -685,29 +1060,33 @@ When `name` is provided, hidden `<input>` elements are rendered outside the list
 
 ### Keyboard Navigation
 
-| Key                              | Action                                                                                          |
-| -------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `ArrowDown`                      | Focus next enabled item                                                                         |
-| `ArrowUp`                        | Focus previous enabled item                                                                     |
-| `Space` / `Enter`                | Toggle selection on focused item                                                                |
-| `Shift+ArrowDown/Up`             | Range select (multi-select only)                                                                |
-| `Home`                           | Focus first item                                                                                |
-| `End`                            | Focus last item                                                                                 |
-| `PageDown` / `PageUp`            | Move focus 10 enabled items                                                                     |
-| `Shift+Home/End/PageDown/PageUp` | Range select (multi-select only)                                                                |
-| `Ctrl/Cmd+A`                     | Select / deselect all (multi-select only)                                                       |
-| `Alt+ArrowDown/Up`               | Move the focused item (when `rearrangeable` with `onReorder`, not virtualized)                  |
-| Printable characters             | Type-ahead: focus the next item whose label starts with the typed text                          |
-| `Escape`                         | Calls `onClose` when provided; otherwise returns focus from the container to the focused option |
+| Key                              | Action                                                                                                  |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `ArrowDown`                      | Focus next enabled item                                                                                 |
+| `ArrowUp`                        | Focus previous enabled item                                                                             |
+| `Space` / `Enter`                | Toggle selection on focused item                                                                        |
+| `Shift+ArrowDown/Up`             | Range select (multi-select only)                                                                        |
+| `Home`                           | Focus first item                                                                                        |
+| `End`                            | Focus last item                                                                                         |
+| `PageDown` / `PageUp`            | Move focus 10 enabled items                                                                             |
+| `Shift+Home/End/PageDown/PageUp` | Range select (multi-select only)                                                                        |
+| `Ctrl/Cmd+A`                     | Select / deselect all (multi-select only)                                                               |
+| `Alt+ArrowDown/Up`               | Move the focused item (when `reorderable` with `onReorder`, not virtualized)                            |
+| Printable characters             | Type-ahead: focus the next item whose label starts with the typed text                                  |
+| `Escape`                         | Calls `onEscapeKeyDown` when provided; otherwise returns focus from the container to the focused option |
 
 ### Indicator Notes
 
-- Default indicator is `{ type: "icon", name: "@check", placement: "start" }`
-- `{ type: "default" }` resolves to a radio for single-select and a checkbox for multi-select
-- `"radio"` / `"checkbox"` are no longer valid indicator types — passing either renders no indicator; use `{ type: "default" }` instead
-- When `multiple` + `showSelectAll` is active, the Select All row always renders a checkbox indicator
+- Default indicator is `{ icon: "@check", placement: "end" }`
+- `{ icon: "default" }` resolves to a radio for single-select and a checkbox for multi-select
+- `"radio"` / `"checkbox"` are not valid indicator values — passing either renders no indicator; use `{ icon: "default" }` instead
+- When `multiple` and a `ListboxSelectAll` is written, the rows' `default` indicator is a checkbox; a Select All row left empty draws one too, unless the indicator is `none` (it still selects)
 - `selectOnRowClick` controls whether clicking anywhere on the row triggers selection (default: `true`). Set to `false` to require clicking the indicator.
 - An inner element (e.g. suffix button) calling `stopPropagation` on click is respected and does not select the row; an unstopped inner click still selects it.
+
+### Disabled and loading options
+
+A disabled option is skipped by keyboard navigation and cannot be selected. It is faded by the theme's states classes and shows the `not-allowed` cursor (a loading option shows `wait`); neither shows the pointer or a hover wash. A disabled option that is selected keeps its selected fill, faded, so the chosen value stays visible.
 
 ### Styling Variants & Appearances
 
@@ -718,3 +1097,83 @@ When `name` is provided, hidden `<input>` elements are rendered outside the list
 ### Dark Mode
 
 Light and `dark:` classes are always emitted on the container, rows, dividers, the search header and the Select All row.
+
+## Changes in this version
+
+- **Long written lists virtualise.** From `virtualizationThreshold` rows, `ListboxOption`,
+  `ListboxLabel` and `ListboxDivider` children run on the `options` pipeline: windowed, with
+  keyboard, type-ahead and Select All reaching unmounted rows, position info, and labels as
+  groups. Before, every written row mounted (2,000 froze the page). Shorter lists are unchanged.
+- **`rearrangeable` is `reorderable`.** Same behaviour, new name. No alias: `rearrangeable` is a type error.
+
+### `onClose` is `onEscapeKeyDown`
+
+Listbox has no open state, so `onClose` suggested it closes itself; it only reports Escape for whatever shows it. It is now `onEscapeKeyDown`, and receives the keyboard event.
+
+### `labels` is `locale`
+
+The prop that replaces the built-in strings is `locale`, as on Carousel, Listbox, Pagination,
+Steps and Tabs; its type is `ListboxLocale` (was `ListboxLabels`). No alias: `labels` is a type error.
+
+### Defaults: check at the end, ghost selected, neutral hover
+
+The default indicator is now `{ icon: "@check", placement: "end" }` (it was at the start). Rows
+take ListboxItem's new defaults: a selected row is `ghost` (no fill, the check marks it) and
+the hover wash is `neutral`. Select's list follows. To keep the old look:
+
+```tsx
+<Listbox
+  indicator={{ icon: "@check", placement: "start" }}
+  selectStyle={{ variant: "solid", appearance: "strong" }}
+  hoverStyle={{ color: "same" }}
+/>
+```
+
+### `ListboxOption` reads its own config key
+
+A `ListboxOption` (and a data option's `cTag`) reads `componentConfig.ListboxOption`, no longer
+`componentConfig.ListboxItem`, which stays the key of a standalone `ListboxItem`. Move option
+presets to the new key.
+
+- **`shadow` is removed** (with `ShadowProps`). Pass a shadow utility in `className` instead: `className="shadow-lg"`; it wins over a variant's `shadow-none`. No alias.
+- **`prefixAddon`, `prefix`, `infix`, `suffix` and `suffixAddon` are removed from `Listbox`.** They set the same slot on every row; set them per row instead, on each `options` entry or as `<Asset>` / `<Addon>` children of a `ListboxOption`. `options` entries keep these fields. No alias.
+- **`ListboxPopover` and `ListboxPopoverTrigger` are removed**, with `ListboxPopoverProps`,
+  `ListboxPopoverConfig` and `ListboxPopoverTriggerProps`. Compose `Popover`, `PopoverTrigger`
+  and `PopoverSurface` around a `Listbox` (see [With Popover](#with-popover)),
+  or use `Select` to pick a form value. No alias.
+
+  | Was                                                                                                      | Now                                                                                                                                                                                                                                               |
+  | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | `<ListboxPopover options={…}><ListboxPopoverTrigger><button /></ListboxPopoverTrigger></ListboxPopover>` | `<Popover withArrow={false} className="border-none !bg-transparent shadow-none"><PopoverTrigger><button aria-haspopup="listbox" aria-controls="id" /></PopoverTrigger><PopoverSurface><Listbox id="id" options={…} /></PopoverSurface></Popover>` |
+  | `searchable`                                                                                             | `<ListboxSearchInput autoFocus />` in the `Listbox`                                                                                                                                                                                               |
+  | `popoverProps={{ placement, offset, withArrow }}`, `scrollBehavior`, `open` / `onOpenChange`             | The same props on `Popover`                                                                                                                                                                                                                       |
+
+- **`indicator`: `type` is renamed `icon`, `indeterminateIconName` is renamed `indeterminateIcon`** (on `options` entries too). The default is `{ icon: "@check", placement: "start" }`. See ListboxItem's `IndicatorConfig`.
+- **`loader` is removed, on `Listbox` and on `options` entries.** The spinner shown while `loading` is the theme's, set once in `assets.config.json` → `loader`. No alias: an untyped caller's `loader` is no longer read.
+- **`ListboxSearch` is removed; search is the `ListboxSearchInput` part.** Write it in the `Listbox` (or a `ListboxToolbar`) instead of using a separate component, and it now filters `<ListboxOption>` children too. The field's props are its own: `searchValue` → `value`, `onSearchChange` → `onValueChange`, `searchPlaceholder` → `placeholder`, `searchIcon` → `icon`, `clearSearchIcon` → `clearIcon`, `searchAriaLabel` → `aria-label`, `searchInputClassName` → `className`, `autoFocusSearch` → `autoFocus`, and `searchInputProps` → input attributes on the part. `filterFunction` and `onSearch` move to `Listbox`. `ListboxSearchProps` is replaced by `ListboxSearchInputProps`. No aliases.
+
+  | Was                                                                                | Now                                                                                                    |
+  | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+  | `<ListboxSearch options={o} searchPlaceholder="Find" autoFocusSearch />`           | `<Listbox options={o}><ListboxSearchInput placeholder="Find" autoFocus /><ListboxDivider /></Listbox>` |
+  | `<ListboxSearch options={o} onSearch={f} searchValue={q} onSearchChange={setQ} />` | `<Listbox options={o} onSearch={f}><ListboxSearchInput value={q} onValueChange={setQ} /></Listbox>`    |
+
+- **`ListboxLabel`: `label` is removed.** Its text is its children: `<ListboxLabel>Fruit</ListboxLabel>`. Data `options` entries keep their `label` field. No alias.
+- **`ListboxSelectAll` takes its content as children; `label`, `divider` and `labels.selectAll` / `labels.deselectAll` are removed.** Write `ListboxItemLabel` (and `ListboxItemIndicator`) inside it, or a function of `{ allSelected, someSelected }`; left empty it draws a checkbox and "Select All" / "Deselect All". The row no longer draws a rule of its own: write `<ListboxDivider />` after it. No alias.
+- **Select All covers `<ListboxOption>` children too**, not only `options`, and Ctrl+A with it. It still selects with `indicator={{ icon: "none" }}`, where it used to render an inert row.
+- **A `ListboxDivider` written right after `ListboxHeader`, `ListboxSelectAll` or `ListboxToolbar` goes up with it**, above the scroll area, and runs edge to edge as that part's rule. Elsewhere it is a row divider, as before.
+
+### Regions are parts
+
+| Before                                                                                            | After                                                                       |
+| ------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `header={…}`                                                                                      | `<ListboxHeader>…</ListboxHeader>` among the children                       |
+| `toolbar={…}`                                                                                     | `<ListboxToolbar>…</ListboxToolbar>`                                        |
+| `showSelectAll`, `selectAllLabel`, `hideSelectAllDivider`                                         | `<ListboxSelectAll>` with a `ListboxItemLabel` child                        |
+| `emptyContent={{ title, description, illustration }}`                                             | `<ListboxEmpty>` with `<Asset>`, `EmptystateLabel`, `EmptystateDescription` |
+| `emptyContent={<node />}`                                                                         | `<ListboxEmpty><node /></ListboxEmpty>`                                     |
+| `<ListboxEmpty emptyState={…} />`                                                                 | `Emptystate` parts as its children                                          |
+| `ListboxRoot` + parts                                                                             | `Listbox` + parts: write a `ListboxViewport` to lay it out by hand          |
+| `ListboxEmptyContent`, `ListboxEmptyStateConfig`, `ListboxRootProps`, `ListboxRootOwnProps` types | Removed                                                                     |
+| `ListboxOption` stripped old content props with a warning                                         | They are a type error, no longer stripped                                   |
+
+Transfer and Cascader now write these parts for their lists. The option, label, divider, Select All row and popover bodies moved into `core/`; `test/` is `tests/`; `index.ts` lists its type exports by name.

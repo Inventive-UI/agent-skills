@@ -5,25 +5,26 @@
 <!-- toc:start -->
 **Contents**
 
-- [Switch Profiles](#switch-profiles)
+- [Composition](#composition)
+- [Switch Types](#switch-types)
 - [Composing with parts](#composing-with-parts)
+- [SwitchLabel and SwitchDescription props](#switchlabel-and-switchdescription-props)
+- [The control: SwitchControl](#the-control-switchcontrol)
 - [Custom Track & Thumb](#custom-track--thumb)
 - [Labels & Indicator Position](#labels--indicator-position)
 - [Card Style Switches](#card-style-switches)
 - [Complete Example](#complete-example)
 - [Switch](#switch)
-- [SwitchRaised](#switchraised)
-- [SwitchDefault](#switchdefault)
 - [SwitchGroup](#switchgroup)
 - [State & Control](#state--control)
 - [Identification](#identification)
 - [Content & Layout](#content--layout)
-  - [Indicator](#indicator)
+  - [Placement](#placement)
 - [Appearance](#appearance)
 - [Track](#track)
-  - [Track Properties](#track-properties)
+  - [SwitchTrack props](#switchtrack-props)
 - [Thumb](#thumb)
-  - [Thumb Properties](#thumb-properties)
+  - [SwitchThumb props](#switchthumb-props)
 - [Behavior](#behavior)
 - [Events](#events)
 - [Accessibility](#accessibility)
@@ -35,19 +36,24 @@
 - [Controlled](#controlled)
 - [Uncontrolled](#uncontrolled)
 - [Colour](#colour)
+  - [SwitchLabel takes Label's form props](#switchlabel-takes-labels-form-props)
+  - [SwitchLabel and SwitchDescription take Text's props](#switchlabel-and-switchdescription-take-texts-props)
+  - [cTag, className and style on every part](#ctag-classname-and-style-on-every-part)
+- [Colour system](#colour-system)
+- [Parts and composition](#parts-and-composition)
 <!-- toc:end -->
 
-The **Switch** is a flexible component used for toggling between two or three states. It supports multiple visual profiles, rich labels, card layouts, custom track and thumb content, grouped selection, semantic colors, loading states, and full accessibility support.
+The **Switch** is a flexible component used for toggling between two or three states. It supports three control profiles, rich labels, card layouts, custom track and thumb content, grouped selection, semantic colors, loading states, and full accessibility support.
 
 ---
 
 # Features
 
-- ✅ One named export per profile (`Switch`, `SwitchRaised`, `SwitchDefault`), plus `SwitchCard` and `SwitchGroup`
-- ✅ Three visual profiles
+- ✅ Three containers — `Switch`, `SwitchCard` and `SwitchGroup` — composed from `SwitchControl`, `SwitchLabel` and `SwitchDescription`, as Checkbox and Radio
+- ✅ Three control profiles (`SwitchControl` `profile`: labeled, raised, minimal)
 - ✅ Controlled and uncontrolled modes
 - ✅ Custom track and thumb content
-- ✅ Rich labels and descriptions
+- ✅ Labels, descriptions and slots composed as parts
 - ✅ Card-style switches
 - ✅ Group selection support
 - ✅ Semantic color system
@@ -57,112 +63,288 @@ The **Switch** is a flexible component used for toggling between two or three st
 
 ---
 
+## Composition
+
+A switch is written as parts composed as children, **rendered in the order written**: the control, the label text and any slots. A switch with no parts draws just its control. Details are under [Composing with parts](#composing-with-parts).
+
+```text
+SwitchGroup                     optional: shares selection
+└── Switch | SwitchCard
+    ├── SwitchControl         where written: first or last
+    │   ├── profile=            labeled (default) | raised | minimal
+    │   ├── SwitchTrack         optional: the track's variant, art and classes
+    │   └── SwitchThumb         optional: the thumb's variant, art and classes
+    ├── Asset                   where written
+    ├── SwitchContent           optional: the text column, written out
+    │   ├── SwitchLabel
+    │   └── SwitchDescription
+    └── loader                  while loading
+```
+
+| Piece                | What it is                                                                                                    | How you write it                                                                                                           |
+| -------------------- | ------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `SwitchControl`      | The control: track and thumb                                                                                  | A child; first for a control before the text, last for one after                                                           |
+| `SwitchLabel`        | The label text; names the switch and shows the required mark                                                  | A child                                                                                                                    |
+| `SwitchDescription`  | Supporting text; describes the switch                                                                         | A child                                                                                                                    |
+| `SwitchContent`      | Optional: the text column, written out. Without it, each run of label and description is grouped for you      | `<SwitchContent className="…">` around the label, description and anything that belongs with them (a badge, a helper line) |
+| `Asset`              | An icon, flag or other package glyph, in the label's colour                                                   | `<Asset value={…} />` children, where it should sit                                                                        |
+| Media parts, `Addon` | `Avatar`, `Kbd`, `BadgeCounter` and the other media parts written directly; any other element in an `<Addon>` | e.g. `<Avatar name="Asha Rao" size="sm" />` or `<Addon>…</Addon>`                                                          |
+| Track and thumb art  | Icons or content inside the track and thumb                                                                   | A `SwitchTrack` and a `SwitchThumb` written inside `SwitchControl`                                                         |
+| Loader               | A spinner shown while `loading`                                                                               | The `loading` prop                                                                                                         |
+
+```tsx
+<Switch color="info">
+  <SwitchControl />
+  <Asset value={{ type: "icon", name: "wifi" }} />
+  <SwitchLabel>Wi-Fi</SwitchLabel>
+  <SwitchDescription>Join known networks</SwitchDescription>
+</Switch>
+```
+
+An `Asset` takes a package glyph in `value` (an asset object such as `{ type: "icon", name: "@check" }`), sized and coloured for the switch. The library's media parts (`Avatar`, `Kbd`, `BadgeCounter`…) are written directly, and any other element goes in an `Addon`, drawn as it is.
+
+```tsx
+// An asset: an alias or an asset object
+<Switch>
+  <SwitchControl />
+  <Asset value={{ type: "icon", name: "wifi" }} />
+  <SwitchLabel>Wi-Fi</SwitchLabel>
+</Switch>
+
+// A media part, written directly
+<Switch>
+  <SwitchControl />
+  <Avatar name="Asha Rao" size="sm" />
+  <SwitchLabel>Share with Asha</SwitchLabel>
+</Switch>
+```
+
+The label and description are grouped into one text column for you. Write `SwitchContent` only to style that column or to keep something else in it — a badge or helper line would otherwise start a column of its own. Avoid links and buttons there: the column sits inside the control's `<label>`. A label or description left outside a written `SwitchContent` forms its own column, with a one-time development warning.
+
+```tsx
+// Without SwitchContent: the column is built for you
+<Switch>
+  <SwitchControl />
+  <SwitchLabel>Email me</SwitchLabel>
+  <SwitchDescription>Weekly digest</SwitchDescription>
+</Switch>
+
+// With SwitchContent: your classes, and a badge kept in the column
+<Switch>
+  <SwitchControl />
+  <SwitchContent className="gap-1">
+    <SwitchLabel>Email me</SwitchLabel>
+    <SwitchDescription>Weekly digest</SwitchDescription>
+    <BadgeLabel>New</BadgeLabel>
+  </SwitchContent>
+</Switch>
+```
+
+Around the switch:
+
+- **`SwitchControl`'s `profile`** picks the control drawn: `labeled` (the default), `raised` or `default`.
+- **`SwitchCard`** lays the same parts out as a clickable card; its `SwitchControl`'s `profile` picks the control there too.
+- **`SwitchGroup`** holds switches or cards as children (map data to them) and shares their selection; `attached` joins cards into one panel.
+
 # Usage
 
-## Switch Profiles
+## Switch Types
 
-The Switch component provides three visual profiles.
+A switch draws one of three controls, picked by the `SwitchControl` part's `profile`:
 
-- **Switch** (solid)
-- **SwitchRaised**
-- **SwitchDefault**
+| `profile`             | Control                                 |
+| --------------------- | --------------------------------------- |
+| `"labeled"` (default) | A filled track with the thumb inside it |
+| `"raised"`            | The thumb standing above the track      |
+| `"minimal"`           | The thumb outside a slim track          |
 
-Each profile is its own named export, so an app ships only what it imports. There is no dot syntax (`Switch.Raised`) and no default export.
+There is one `Switch` component, as there is one `Checkbox` and one `Radio`: the type lives on
+the indicator, so it can come from data or config. It works the same inside a `SwitchCard`.
 
 ```tsx
 import { useState } from "react";
-import { Switch, SwitchRaised, SwitchDefault } from "@inventive-ui/components";
+import { Switch, SwitchControl } from "@inventive-ui/components";
 
 const [isSolidOn, setIsSolidOn] = useState(false);
 const [isRaisedOn, setIsRaisedOn] = useState(false);
 const [isDefaultOn, setIsDefaultOn] = useState(false);
 
 {
-  /* Solid */
+  /* Solid: no parts needed */
 }
 <Switch
   checked={isSolidOn}
   onChange={setIsSolidOn}
   color="brand"
-  size="base"
-  appearance="soft"
+  aria-label="Solid"
 />;
 
 {
   /* Raised */
 }
-<SwitchRaised
+<Switch
   checked={isRaisedOn}
   onChange={setIsRaisedOn}
   color="success"
-  size="base"
-/>;
+  aria-label="Raised"
+>
+  <SwitchControl profile="raised" />
+</Switch>;
 
 {
   /* Default */
 }
-<SwitchDefault
+<Switch
   checked={isDefaultOn}
   onChange={setIsDefaultOn}
   color="danger"
-  size="base"
-/>;
+  aria-label="Default"
+>
+  <SwitchControl profile="minimal" />
+</Switch>;
 ```
 
 ---
 
 ## Composing with parts
 
-A switch can be built from parts instead of the `label` / `description` props. The parts
-render **in the order you write them**, so moving one moves it on screen; a `SwitchLabel`
-and `SwitchDescription` written next to each other stack as one text block inside the
-`<label>` that points at the switch.
+A switch is built from parts — there are no `label` or `description` props. The parts render
+**in the order you write them**, so moving one moves it on screen; a `SwitchLabel` and
+`SwitchDescription` written next to each other stack as one text block inside the `<label>`
+that points at the switch.
 
 ```tsx
 <Switch color="info">
-  <SwitchSlot slot={{ type: "icon", name: "wifi" }} />
+  <Asset value={{ type: "icon", name: "wifi" }} />
   <SwitchLabel>Wi-Fi</SwitchLabel>
   <SwitchDescription>Join known networks</SwitchDescription>
-  <SwitchIndicator />
+  <SwitchControl />
 </Switch>
 ```
 
-| Part                | Renders                                                                                                                                       |
-| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `SwitchIndicator`   | The control (track and thumb). Takes `track` and `thumb` — see [Custom Track & Thumb](#custom-track--thumb).                                  |
-| `SwitchLabel`       | The label text in the label's type and colour; names the switch (`aria-labelledby`) and shows the required mark.                              |
-| `SwitchDescription` | Supporting text; the switch's `aria-describedby` points at it.                                                                                |
-| `SwitchSlot`        | An asset as `slot` (e.g. `{ type: "icon", … }`) or any children, in the label's colour; an icon is sized to the switch unless it sets `size`. |
+| Part                | Renders                                                                                                                                                                                                           |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SwitchControl`     | The control (track and thumb). Takes `profile`, `appearance`, `color`, `selectStyle` and `align`, and holds a `SwitchTrack` and a `SwitchThumb` — see [The control: `SwitchControl`](#the-control-switchcontrol). |
+| `SwitchLabel`       | The label text in the label's type and colour; names the switch (`aria-labelledby`) and shows the required mark.                                                                                                  |
+| `SwitchDescription` | Supporting text; the switch's `aria-describedby` points at it.                                                                                                                                                    |
+| `Asset`             | A package glyph as `value` (e.g. `"@bolt"`, `{ type: "flag", code: "IN" }`), in the label's colour; an icon is sized to the switch unless it sets `size`.                                                         |
+| `Addon`             | Any other element or text beside the label, as `children`, drawn as given; `className` styles its wrapper. Media parts (`Avatar`, `Kbd`, `BadgeCounter`…) need no wrapper.                                        |
 
-`SwitchLabel`, `SwitchDescription` and `SwitchSlot` take `className`, applied after their own
-classes. The parts read their colours from the switch, so they follow a card's on, hover and
+`SwitchLabel`, `SwitchDescription` and `Asset` take `className`, applied after their own
+classes; `SwitchLabel`, `SwitchDescription` and `SwitchContent` also take `style`, merged over their own. The parts read their colours from the switch, so they follow a card's on, hover and
 dark states.
 
-- **Props still work.** With no parts among the children, `label` and `description` draw the
-  switch exactly as before. With parts, those two props are not drawn: use the parts.
-- **Row or column.** With parts, `indicator.placement` only chooses the direction —
-  `start`/`end` a row, `top`/`bottom` a column. The order is always the order written.
+- **Write the control yourself.** With parts, the control is drawn only where a
+  `SwitchControl` is written — first for the usual control-then-label row, last for a
+  control after the text (a card's usual order).
+- **No parts: the control alone.** A switch with no parts draws just its control (followed by
+  any other children) — name it with `aria-label`.
+- **Fragments are fine.** Parts inside `<>…</>` — a conditional branch, a shared constant,
+  nested fragments — count exactly as if written directly. Parts inside a component of your
+  own do not: the switch cannot see what it renders.
+- **Empty parts drop out.** A `SwitchLabel` or `SwitchDescription` with nothing inside
+  (`{undefined}`, `""`) renders nothing and does not name or describe the switch.
+- **Always a row.** The control and the text sit in a row, in the order written. There is no
+  column layout.
 - **Inside a switch only.** A part used on its own throws an error naming the part.
+
+## `SwitchLabel` and `SwitchDescription` props
+
+Both parts are a [`Text`](Text.md) and take Text's props (all but
+`htmlFor`): `as`, `size`, `weight`, `color`, `align`, `overflow`, `italic`,
+`underline`, `strikethrough`, `block`, `fontFamily`, `lineHeight`, `letterSpacing`,
+`textTransform` and any HTML attribute, beside `cTag`, `className`, `style` and `children`.
+A prop left unset keeps the part's own look:
+
+| Prop       | `SwitchLabel`                                                      | `SwitchDescription`                          |
+| ---------- | ------------------------------------------------------------------ | -------------------------------------------- |
+| `as`       | `"span"`                                                           | `"span"`                                     |
+| `size`     | the label size for the switch's `size` (with its line height)      | the description size for the switch's `size` |
+| `weight`   | `"regular"`; a card's label is semibold                            | `"regular"`                                  |
+| `color`    | the label's own colour in every state (selected, hover, dark)      | the description's own colour in every state  |
+| `align`    | inherited from the switch (a `text-center` on it reaches the text) | inherited from the switch                    |
+| `overflow` | `"wrap"`                                                           | `"wrap"`                                     |
+
+A Text prop you set replaces the part's own look for that property only: `size="lg"` drops
+the part's size and line height, `color="danger"` its colours in every state, `align` the
+inherited alignment. The parts take no `variant`: set `size`, `weight` and the rest directly.
+`cTag` reads `componentConfig.SwitchLabel` / `componentConfig.SwitchDescription`,
+never `componentConfig.Text`. The part keeps its own `id`, which the switch's
+`aria-labelledby` / `aria-describedby` point at. Both sit inside the switch's `<label>`, so
+keep `as` to an inline element (`span`, `strong`, `em`, `b`, `i`, `small`, `mark`, `code`,
+`cite`): a `div`, `p`, heading or `label` inside a `<label>` is invalid HTML. The `h1`–`h6`, `body`, `body2`
+variants set a heading or `<p>` element of their own: pass `as="span"` with them.
+
+#### `SwitchLabel` form props
+
+Like [`Label`](Label.md), the label also takes the form props:
+
+| Prop             | Type      | Default | Description                                                                               |
+| ---------------- | --------- | ------- | ----------------------------------------------------------------------------------------- |
+| `htmlFor`        | `string`  | —       | Renders a native `<label for>` pointing at the control with this id.                      |
+| `required`       | `boolean` | `false` | Shows the required mark: a `*` in the danger colour, and "(required)" for screen readers. |
+| `invalid`        | `boolean` | `false` | Paints the label in the danger colour, unless it sets its own `color`.                    |
+| `visuallyHidden` | `boolean` | `false` | Hides the label visually; it still names the control for assistive technology.            |
+
+## The control: `SwitchControl`
+
+Everything about the control is set on its part. Unset fields follow the switch.
+
+| Prop          | Type                                 | What it sets                                                                                                                           |
+| ------------- | ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `profile`     | `"labeled" \| "raised" \| "minimal"` | Which control is drawn — `labeled` by default, on `Switch` and `SwitchCard` alike                                                      |
+| `appearance`  | `"soft" \| "onColor"`                | The control's unselected look, apart from the switch's `appearance` (which still styles the text and a card's body)                    |
+| `color`       | palette token                        | The control's palette in both states, apart from the switch's `color`                                                                  |
+| `selectStyle` | `{ appearance?, color? }`            | The control's checked look — `appearance` `strong` / `soft` / `dualTone` / `onColor` — apart from the switch's, and from a card's body |
+| `align`       | `"start" \| "center" \| "end"`       | How the control aligns across the row or column. Default `"center"`                                                                    |
+| `cTag`        | `string`                             | Merges `componentConfig.SwitchControl[cTag]` under these props                                                                         |
+| `className`   | `string`                             | Classes after the control's own, on the control (the switch button)                                                                    |
+| `style`       | `React.CSSProperties`                | Inline styles on the same element, merged over the control's own                                                                       |
+| `children`    | `SwitchTrack`, `SwitchThumb`         | The track's and thumb's variants, per-state content and classes — see [Track](#track) and [Thumb](#thumb)                              |
+
+```tsx
+<SwitchCard selectStyle={{ appearance: "soft" }}>
+  <SwitchLabel>Wi-Fi</SwitchLabel>
+  <SwitchControl
+    profile="raised"
+    color="brand"
+    selectStyle={{ appearance: "strong", color: "success" }}
+  >
+    <SwitchThumb variant="solid-outline" />
+  </SwitchControl>
+</SwitchCard>
+```
+
+- **Colour.** A palette other than the switch's gets its own scope on the control, so the track,
+  thumb and focus ring all draw in it. While checked, `selectStyle.color` wins over `color`.
+- **On a card,** the control normally follows the body it sits on (a strong body takes an
+  onColor control). `selectStyle.appearance` sets the checked control outright.
+- **No `variant`.** The control's variants are `SwitchTrack`'s and `SwitchThumb`'s `variant`.
+- **Layout.** The written order of the parts places the control in the row, and the part's
+  `align` aligns it across the row.
+- An unknown `profile` from untyped code keeps the component's own control, with a development
+  warning.
 
 ## Custom Track & Thumb
 
-The control's look is set on its `SwitchIndicator` part (there are no `track` / `thumb`
-props on the switch itself). Each state's content is an `AssetOrNode` (from
+The control's look is set on its `SwitchControl` part: the track through a `SwitchTrack` and the
+thumb through a `SwitchThumb` written inside it (the switch itself takes neither). Each takes
+`active` (shown while on) and `inactive` (shown while off). Each state's content is an `AssetOrNode` (from
 `@inventive-ui/framework/assets`): plain text renders as text, an alias (`"@check"`) or a
 descriptor (`{ type: "icon", name: "check" }`) renders through `<Asset>` in the track's text
 colour at the switch's size, and an element renders unchanged. There is no `type` key on
-`track` or `thumb`.
+`SwitchTrack` or `SwitchThumb`.
 
 ```tsx
 <Switch checked size="lg" color="info" aria-label="Power">
-  <SwitchIndicator
-    track={{ checked: "ON", unchecked: "OFF", variant: "solid" }}
-    thumb={{
-      variant: "solid",
-      checked: "@check",
-      unchecked: { type: "icon", name: "close" },
-    }}
-  />
+  <SwitchControl>
+    <SwitchTrack active="ON" inactive="OFF" variant="solid" />
+    <SwitchThumb
+      variant="solid"
+      active="@check"
+      inactive={{ type: "icon", name: "close" }}
+    />
+  </SwitchControl>
 </Switch>
 ```
 
@@ -170,17 +352,16 @@ colour at the switch's size, and an element renders unchanged. There is no `type
 
 ## Labels & Indicator Position
 
-Display labels alongside the switch and position the indicator.
+Write the text parts beside the `SwitchControl`, in the order they should appear. Layout is
+your CSS, as in Radix or shadcn/ui: they sit in a row by default, and the switch's `className`
+can stack them or space them out. The part's `align` aligns the control across the row.
 
 ```tsx
-<SwitchDefault
-  label="Enable Notifications"
-  description="Receive daily summary emails"
-  indicator={{
-    placement: "end",
-    align: "center",
-  }}
-/>
+<Switch>
+  <SwitchLabel>Enable Notifications</SwitchLabel>
+  <SwitchDescription>Receive daily summary emails</SwitchDescription>
+  <SwitchControl profile="minimal" align="start" />
+</Switch>
 ```
 
 ---
@@ -197,23 +378,17 @@ const [plans, setPlans] = useState(["standard"]);
   onChange={setPlans}
   className="grid grid-cols-2 gap-4"
 >
-  <SwitchCard
-    control="default"
-    radius="lg"
-    value="standard"
-    label="Standard Plan"
-    description="$10/month"
-    color="brand"
-  />
+  <SwitchCard radius="lg" value="standard" color="brand">
+    <SwitchLabel>Standard Plan</SwitchLabel>
+    <SwitchDescription>$10/month</SwitchDescription>
+    <SwitchControl profile="minimal" />
+  </SwitchCard>
 
-  <SwitchCard
-    control="default"
-    radius="lg"
-    value="pro"
-    label="Pro Plan"
-    description="$25/month"
-    color="brand"
-  />
+  <SwitchCard radius="lg" value="pro" color="brand">
+    <SwitchLabel>Pro Plan</SwitchLabel>
+    <SwitchDescription>$25/month</SwitchDescription>
+    <SwitchControl profile="minimal" />
+  </SwitchCard>
 </SwitchGroup>;
 ```
 
@@ -226,28 +401,23 @@ const [plans, setPlans] = useState(["standard"]);
   id="advanced-switch"
   name="notifications"
   value="push_enabled"
-  checked={false}
-  defaultChecked={true}
-  indicator={{
-    placement: "end",
-    align: "start",
-  }}
+  defaultChecked
   size="xl"
   color="warning"
   appearance="onColor"
-  loading={true}
+  loading={isSaving}
   onChange={(checked) => console.log(checked)}
 >
   <SwitchLabel>Push Notifications</SwitchLabel>
   <SwitchDescription>Receive instant alerts</SwitchDescription>
-  <SwitchIndicator
-    track={{ checked: "@check", unchecked: "@close", variant: "outline" }}
-    thumb={{
-      variant: "solid-outline",
-      checked: { type: "icon", name: "check" },
-      unchecked: { type: "icon", name: "close" },
-    }}
-  />
+  <SwitchControl align="start">
+    <SwitchTrack active="@check" inactive="@close" variant="outline" />
+    <SwitchThumb
+      variant="solid-outline"
+      active={{ type: "icon", name: "check" }}
+      inactive={{ type: "icon", name: "close" }}
+    />
+  </SwitchControl>
 </SwitchCard>
 ```
 
@@ -257,12 +427,11 @@ const [plans, setPlans] = useState(["standard"]);
 
 ```text
 Switch/
-├── Switch.tsx          Switch (solid profile)
-├── SwitchRaised.tsx    SwitchRaised
-├── SwitchDefault.tsx   SwitchDefault
+├── Switch.tsx          Switch
+├── SwitchCard.tsx      SwitchCard (a switch laid out as a card)
 ├── SwitchGroup.tsx     SwitchGroup
 ├── core/               shared implementation (SwitchCore, group context)
-├── parts/              SwitchIndicator, SwitchLabel, SwitchDescription, SwitchSlot
+├── parts/              SwitchControl, SwitchLabel, SwitchDescription, SwitchContent
 └── styles/             literal class tables (color-tables.ts, palette.ts, …)
 ```
 
@@ -272,21 +441,10 @@ Switch/
 
 ## Switch
 
-The solid profile: a flat track with an internal thumb.
-
----
-
-## SwitchRaised
-
-Displays an elevated thumb that extends slightly outside the track.
-
-Ideal for more prominent controls.
-
----
-
-## SwitchDefault
-
-Traditional toggle appearance with distinct borders and spacing.
+The switch, composed from `SwitchControl`, `SwitchLabel` and `SwitchDescription`. Its control
+is labeled unless the control's `profile` picks `raised` (an elevated thumb that extends slightly
+outside the track, for more prominent controls) or `default` (a traditional toggle with a slim
+track).
 
 ---
 
@@ -299,6 +457,7 @@ Supports:
 - Multiple selection (limit it in your `onChange`)
 - Shared disabled/read-only state
 - A shared unselected `appearance` (each switch's own wins). Every other look is per switch: `selectStyle` on each switch or card; `hoverStyle`, `spacing` and `radius` on each card
+- Options written directly or inside fragments (`<>…</>`, any depth); not inside a `<div>` or a component of your own, which the group cannot see into
 
 ---
 
@@ -316,12 +475,12 @@ Supports:
 
 ## Identification
 
-| Prop       | Type      | Description                                                                                        |
-| ---------- | --------- | -------------------------------------------------------------------------------------------------- |
-| `id`       | `string`  | Element identifier.                                                                                |
-| `name`     | `string`  | Form field name.                                                                                   |
-| `required` | `boolean` | Marks the switch as required; unchecking it shows the error styling.                               |
-| `cTag`     | `string`  | Merges `componentConfig.Switch[cTag]` under the props (all three profiles share the `Switch` key). |
+| Prop       | Type      | Description                                                                                              |
+| ---------- | --------- | -------------------------------------------------------------------------------------------------------- |
+| `id`       | `string`  | Element identifier.                                                                                      |
+| `name`     | `string`  | Form field name.                                                                                         |
+| `required` | `boolean` | Marks the switch as required; unchecking it shows the error styling.                                     |
+| `cTag`     | `string`  | Merges `componentConfig.Switch[cTag]` under the props (`SwitchCard` reads `componentConfig.SwitchCard`). |
 
 When `name` is set, a hidden `<input type="checkbox">` carries the value for native form submission.
 
@@ -329,36 +488,52 @@ When `name` is set, a hidden `<input type="checkbox">` carries the value for nat
 
 ## Content & Layout
 
-| Prop          | Type                   | Description                                                                                                                                                                                                                                      |
-| ------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `label`       | `ReactNode`            | Primary label.                                                                                                                                                                                                                                   |
-| `description` | `ReactNode`            | Secondary helper text.                                                                                                                                                                                                                           |
-| `children`    | `ReactNode`            | Parts composing the switch — see [Composing with parts](#composing-with-parts).                                                                                                                                                                  |
-| `indicator`   | `{ placement, align }` | Positions the switch relative to its labels.                                                                                                                                                                                                     |
-| `selectStyle` | `SwitchCardSelected`   | Look when checked. A `SwitchGroup` sets none: give each switch its own.                                                                                                                                                                          |
-| `as`          | `"button"`             | Element rendered for the switch control. Only `"button"` (the default) is allowed: it is focusable, labelable by the visible `<label htmlFor>` and allowed `role="switch"`. Any other value falls back to `"button"` with a development warning. |
+| Prop          | Type                           | Description                                                                                                                                                                                                                     |
+| ------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `children`    | `ReactNode`                    | The parts — `SwitchControl`, `SwitchLabel`, `SwitchDescription`, `Asset` — in the order they appear (see [Composing with parts](#composing-with-parts)). With no parts, the control alone, then any other content.              |
+| `selectStyle` | `SwitchCardSelected`           | Look when checked. Unset on a card: a solid-outline body in the card's own appearance (a light palette tint for `soft`), as `CheckboxCard`. A `SwitchGroup` sets none: give each switch its own.                                |
+| `ref`         | `React.Ref<HTMLButtonElement>` | The switch's `<button>`. A switch always renders a button — focusable, labelable by the visible `<label htmlFor>` and allowed `role="switch"` — so there is no `as` prop (a passed `as` is ignored with a development warning). |
 
-### Indicator
+### Placement
 
 ```tsx
-indicator={{
-  placement: "start",
-  align: "center",
-}}
+<Switch>
+  <SwitchLabel>Wi-Fi</SwitchLabel>
+  <SwitchControl align="start" />
+</Switch>
 ```
 
-#### Placement
+The control and the text sit in the order the parts are written: write `SwitchControl`
+first for start or top, last for end or bottom. The switch's `className` is the layout — a
+flex row by default; its direction, alignment, gap and text alignment are the parts':
 
-Defaults to `end` for cards and `start` otherwise.
+```tsx
+{
+  /* Top: stacked, control first */
+}
+<Switch className="flex-col items-center text-center">
+  <SwitchControl />
+  <SwitchLabel>Wi-Fi</SwitchLabel>
+</Switch>;
 
-- `start`
-- `end`
-- `top`
-- `bottom`
+{
+  /* End, settings-list style: full width, control at the far edge */
+}
+<Switch className="w-full justify-between">
+  <SwitchLabel>Wi-Fi</SwitchLabel>
+  <SwitchControl />
+</Switch>;
+```
+
+The switch sets no direction of its own, so a `flex-col` always applies. Without parts, a card
+draws its control after the content.
+
+The `indicator` prop (`{ placement, align, type }`) is removed: `placement` is now the order
+of the parts plus the switch's `className`, and `align` and `profile` are set on `SwitchControl`.
 
 #### Alignment
 
-Defaults to `center`.
+`SwitchControl`'s `align`. Defaults to `center`.
 
 - `start`
 - `center`
@@ -368,61 +543,69 @@ Defaults to `center`.
 
 ## Appearance
 
-| Prop         | Type                                             | Default   | Description                                                                                                                                                                   |
-| ------------ | ------------------------------------------------ | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `size`       | `"xs"` \| `"sm"` \| `"base"` \| `"lg"` \| `"xl"` | `"base"`  | Controls overall sizing.                                                                                                                                                      |
-| `color`      | `PaletteName`                                    | `"brand"` | Palette for active states: a semantic colour, a configured accent, `white` or `black`.                                                                                        |
-| `appearance` | `"soft"` \| `"onColor"`                          | `"soft"`  | The unselected look: a neutral track, or one for a coloured surface. The selected look comes from `selectStyle.appearance` (unset: strong, or onColor for an onColor switch). |
+| Prop         | Type                                             | Default                                        | Description                                                                                                                                                                   |
+| ------------ | ------------------------------------------------ | ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `size`       | `"xs"` \| `"sm"` \| `"base"` \| `"lg"` \| `"xl"` | `"base"`                                       | Controls overall sizing.                                                                                                                                                      |
+| `color`      | `PaletteName`                                    | the theme's global colour (`"brand"` if unset) | The switch's palette: a semantic colour, a configured accent, `white` or `black`. While on, `selectStyle.color` wins over it.                                                 |
+| `appearance` | `"soft"` \| `"onColor"`                          | `"soft"`                                       | The unselected look: a neutral track, or one for a coloured surface. The selected look comes from `selectStyle.appearance` (unset: strong, or onColor for an onColor switch). |
 
 ---
 
 ## Track
 
-`SwitchIndicator`'s `track` customizes the switch background.
+`SwitchTrack`, written inside `SwitchControl`, sets the track's variant and its content. It renders
+nothing itself: the switch draws the track, and the part's `className` / `style` land on the
+element that holds the track's content (its text or icon), so `className` styles that text.
 
 ```tsx
-<SwitchIndicator
-  track={{
-    checked: "ON",
-    unchecked: "@close",
-  }}
-/>
+<SwitchControl>
+  <SwitchTrack active="ON" inactive="@close" />
+</SwitchControl>
 ```
 
-### Track Properties
+### `SwitchTrack` props
 
-| Property    | Type                                          | Description                                        |
-| ----------- | --------------------------------------------- | -------------------------------------------------- |
-| `checked`   | `AssetOrNode`                                 | Content when checked: text, an asset or an element |
-| `unchecked` | `AssetOrNode`                                 | Content when unchecked                             |
-| `variant`   | `"solid"` \| `"outline"` \| `"solid-outline"` | Track style                                        |
+| Prop        | Type                                          | Description                                                  |
+| ----------- | --------------------------------------------- | ------------------------------------------------------------ |
+| `active`    | `AssetOrNode`                                 | Content while on: text, an asset or an element               |
+| `inactive`  | `AssetOrNode`                                 | Content while off                                            |
+| `variant`   | `"solid"` \| `"outline"` \| `"solid-outline"` | Track style. Default `"solid"`                               |
+| `cTag`      | `string`                                      | Merges `componentConfig.SwitchTrack[cTag]` under these props |
+| `className` | `string`                                      | Classes on the track's content element, after its own        |
+| `style`     | `React.CSSProperties`                         | Inline styles on the same element, merged over its own       |
 
-Track content is rendered by the solid profile (`Switch`) only; `SwitchRaised` and `SwitchDefault` ignore `track.checked` / `track.unchecked`.
+Track content is rendered by the `labeled` profile only; `raised` and `minimal` ignore `active` / `inactive`.
 
 ---
 
 ## Thumb
 
-`SwitchIndicator`'s `thumb` customizes the sliding thumb.
+`SwitchThumb`, written inside `SwitchControl`, customizes the sliding thumb. It renders nothing
+itself: the switch draws the thumb with its settings, and its `className` / `style` land on the
+thumb element.
 
 ```tsx
-<SwitchIndicator
-  thumb={{
-    checked: "@check",
-    unchecked: { type: "icon", name: "close" },
-  }}
-/>
+<SwitchControl>
+  <SwitchThumb
+    active="@check"
+    inactive={{ type: "icon", name: "close" }}
+    className="shadow-md"
+  />
+</SwitchControl>
 ```
 
-### Thumb Properties
+### `SwitchThumb` props
 
-| Property    | Type                           | Description       |
-| ----------- | ------------------------------ | ----------------- |
-| `checked`   | `AssetOrNode`                  | Checked content   |
-| `unchecked` | `AssetOrNode`                  | Unchecked content |
-| `variant`   | `"solid"` \| `"solid-outline"` | Thumb style       |
+| Prop        | Type                           | Description                                                  |
+| ----------- | ------------------------------ | ------------------------------------------------------------ |
+| `active`    | `AssetOrNode`                  | Content while on                                             |
+| `inactive`  | `AssetOrNode`                  | Content while off                                            |
+| `variant`   | `"solid"` \| `"solid-outline"` | Thumb style                                                  |
+| `cTag`      | `string`                       | Merges `componentConfig.SwitchThumb[cTag]` under these props |
+| `className` | `string`                       | Classes after the thumb's own, on the thumb element          |
+| `style`     | `React.CSSProperties`          | Inline styles on the thumb element, merged over its own      |
 
-`SwitchDefault` renders no thumb content.
+The `default` type renders no thumb content.
 
 ---
 
@@ -453,14 +636,14 @@ Track content is rendered by the solid profile (`Switch`) only; `SwitchRaised` a
 
 ## Accessibility
 
-| Prop           | Description                                                                                |
-| -------------- | ------------------------------------------------------------------------------------------ |
-| `role`         | Accessibility role. Defaults to `switch`.                                                  |
-| `aria-label`   | Accessible label. Ignored when `label` is set (the label is linked via `aria-labelledby`). |
-| `aria-checked` | Overrides the computed value (`true` / `false`).                                           |
-| `type`         | Button `type` when rendered as a `button`. Defaults to `"button"`.                         |
+| Prop           | Description                                                                                                |
+| -------------- | ---------------------------------------------------------------------------------------------------------- |
+| `role`         | Accessibility role. Defaults to `switch`.                                                                  |
+| `aria-label`   | Accessible label. Ignored when a `SwitchLabel` is written (it names the switch through `aria-labelledby`). |
+| `aria-checked` | Overrides the computed value (`true` / `false`).                                                           |
+| `type`         | Button `type` when rendered as a `button`. Defaults to `"button"`.                                         |
 
-Provide a `label`, `description` or `aria-label`; in development the switch warns when it has no accessible name.
+Compose a `SwitchLabel`, or pass `aria-label` or `aria-labelledby`; in development the switch warns when it has no accessible name. A `SwitchLabel` names the switch on its own (`aria-labelledby`), so an `Asset` icon beside it is never read into the name, and a `SwitchDescription` describes it (`aria-describedby`).
 
 ### Keyboard
 
@@ -468,7 +651,7 @@ Provide a `label`, `description` or `aria-label`; in development the switch warn
   pattern makes Enter optional): the host is a `<button>`, so Switch cancels its native Enter
   click. Enter is left to the surrounding form or dialog.
 - A `readOnly` switch stays in the Tab order so its state can be heard; Space does nothing.
-- Inside a `SwitchGroup`, a switch with a `value` moves focus to the next / previous enabled switch with the arrow keys (wrapping).
+- Inside a `SwitchGroup`, each switch is its own Tab stop; the arrow keys are left to the page (switches are independent controls, not a radio group). A disabled group is `aria-disabled`.
 
 ---
 
@@ -524,10 +707,15 @@ Classic bordered toggle.
 
 # Appearance Modes
 
-| Appearance | Description                                 |
-| ---------- | ------------------------------------------- |
-| `strong`   | High-contrast colors for standard surfaces. |
-| `onColor`  | Optimized for colored backgrounds.          |
+`appearance` sets the **unselected** look:
+
+| Appearance | Description                                      |
+| ---------- | ------------------------------------------------ |
+| `soft`     | A neutral track for standard surfaces (default). |
+| `onColor`  | Optimized for colored backgrounds.               |
+
+The selected look comes from `selectStyle.appearance` (`strong`, `soft`, `dualTone` or
+`onColor`); unset, a switch turns on strong, or onColor for an `appearance="onColor"` switch.
 
 ---
 
@@ -537,24 +725,23 @@ The `SwitchGroup` component manages multiple switches as a single collection.
 
 ## Props
 
-| Prop               | Type                                          | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| ------------------ | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `label`            | `ReactNode`                                   | Visible group label, rendered as the fieldset's `<legend>`; it names the group unless you pass `aria-label`/`aria-labelledby`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `options`          | `SwitchGroupItem[] \| object[]`               | Switches as data, rendered **before** any `children`. Entries may use any key names when `fieldNames` maps them. An entry with no value is skipped.                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| `fieldNames`       | `{ value?, label?, description?, disabled? }` | Which keys of each `options` entry hold the value, label, description and disabled flag. Unset keys keep their defaults.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| `children`         | `ReactNode`                                   | The switches. Each needs a `value` to join the group. Needed unless you pass `options`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `value`            | `string[]`                                    | Controlled selected values.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| `defaultValue`     | `string[]`                                    | Initially selected values.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| `onChange`         | `(values) => void`                            | Fired whenever the selection changes.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| `disabled`         | `boolean`                                     | Disables every child switch; also sets `aria-disabled` on the group.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| `readOnly`         | `boolean`                                     | Makes every child switch read-only.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| `attached`         | `boolean`                                     | Joins card children into one panel, whatever the `className` layout (a row, a column or a grid): no gap (a `gap-*` in `className` is overridden), shared edges, and only the panel's outer corners rounded (they follow `radius`), including under a short last row. In a flex row the cards share each line equally (`flex-1`; a card `className` such as `flex-none` or `basis-*` overrides it, and a card `min-w-*` sets where `flex-wrap` breaks). The group measures where the cards landed and re-measures when it resizes; before that (on the server) every corner is square. No effect on plain switches. |
-| `className`        | `string`                                      | Lays the group out. Unset, the switches stack in a column; `flex-row` lines them up, `flex-row flex-wrap gap-4` wraps them, `grid grid-cols-3 gap-3` makes a grid. Equal-width columns: use a grid.                                                                                                                                                                                                                                                                                                                                                                                                                |
-| `style`            | `React.CSSProperties`                         | Inline style on the group's `<fieldset>`. In an `attached` group its `gap`/`rowGap`/`columnGap` are overridden to `0`, like a `gap-*` class.                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `aria-label`       | `string`                                      | Accessible name for the group.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `aria-labelledby`  | `string`                                      | Id of the element naming the group.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| `aria-describedby` | `string`                                      | Id of the element describing the group.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `cTag`             | `string`                                      | Merges `componentConfig.SwitchGroup[cTag]` under the props.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| Prop               | Type                             | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| ------------------ | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `children`         | `ReactNode`                      | The switches or cards. Each needs a `value` to join the group; map data to them.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `value`            | `string[]`                       | Controlled selected values.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `defaultValue`     | `string[]`                       | Initially selected values.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `onChange`         | `(values) => void`               | Fired whenever the selection changes.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `disabled`         | `boolean`                        | Disables every child switch (each carries its own disabled state; the `<fieldset>` gets only `data-disabled`, no `aria-disabled`).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `readOnly`         | `boolean`                        | Makes every child switch read-only.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `attached`         | `boolean`                        | Joins card children into one panel, whatever the `className` layout (a row, a column or a grid): no gap (a `gap-*` in `className` is overridden), shared edges, and only the panel's outer corners rounded (they follow `radius`), including under a short last row. In a flex row the cards share each line equally (`flex-1`; a card `className` such as `flex-none` or `basis-*` overrides it, and a card `min-w-*` sets where `flex-wrap` breaks). The group measures where the cards landed and re-measures when it resizes; before that (on the server) every corner is square. No effect on plain switches. |
+| `className`        | `string`                         | Lays the group out. Unset, the switches stack in a column; `flex-row` lines them up, `flex-row flex-wrap gap-4` wraps them, `grid grid-cols-3 gap-3` makes a grid. Equal-width columns: use a grid.                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `style`            | `React.CSSProperties`            | Inline style on the group's `<fieldset>`. In an `attached` group its `gap`/`rowGap`/`columnGap` are overridden to `0`, like a `gap-*` class.                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `aria-label`       | `string`                         | Accessible name for the group.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `aria-labelledby`  | `string`                         | Id of the element naming the group.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `aria-describedby` | `string`                         | Id of the element describing the group.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `cTag`             | `string`                         | Merges `componentConfig.SwitchGroup[cTag]` under the props.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `ref`              | `React.Ref<HTMLFieldSetElement>` | The group's `<fieldset>`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| native attributes  | `React.FieldsetHTMLAttributes`   | `id`, `title`, `data-*`, event handlers and the rest land on the `<fieldset>`. `role`, the `aria-*` name and `disabled` stay the group's own (`disabled` reaches each switch, not the fieldset).                                                                                                                                                                                                                                                                                                                                                                                                                   |
 
 ---
 
@@ -563,7 +750,7 @@ The `SwitchGroup` component manages multiple switches as a single collection.
 Display a spinner inside the thumb while processing.
 
 ```tsx
-<Switch loading />
+<Switch loading aria-label="Sync" />
 ```
 
 ---
@@ -571,25 +758,32 @@ Display a spinner inside the thumb while processing.
 # Card Layout
 
 `SwitchCard` is a switch laid out as a clickable card — a larger target for settings pages —
-like `CheckboxCard` and `RadioCard`. It takes every `Switch` prop, plus `control` for the switch
-drawn inside it:
+like `CheckboxCard` and `RadioCard`. It takes every `Switch` prop, plus the card's body; its
+`SwitchControl`'s `profile` picks the switch drawn inside it:
 
 ```tsx
-<SwitchCard label="Premium Plan" description="Access all features" />
-<SwitchCard control="raised" label="Backups" />
-<SwitchCard control="default" label="Analytics" />
+<SwitchCard>
+  <SwitchLabel>Premium Plan</SwitchLabel>
+  <SwitchDescription>Access all features</SwitchDescription>
+  <SwitchControl />
+</SwitchCard>
+<SwitchCard>
+  <SwitchLabel>Backups</SwitchLabel>
+  <SwitchControl profile="raised" />
+</SwitchCard>
 ```
 
-| Prop         | Type                                               | Default         | Description                                                                                                      |
-| ------------ | -------------------------------------------------- | --------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `control`    | `"solid" \| "raised" \| "default"`                 | `"solid"`       | The switch inside the card: as `Switch`, `SwitchRaised` or `SwitchDefault`.                                      |
-| `hoverStyle` | `SwitchCardHover`                                  | the card's body | Card look on hover (`variant`, `appearance`, `color`).                                                           |
-| `radius`     | `"none"` \| `"sm"` \| `"md"` \| `"lg"` \| `"full"` | theme radius    | Card corner radius. In an `attached` group the shared corners are cleared and the panel's outer corners keep it. |
-| `spacing`    | `"compact"` \| `"standard"` \| `"spacious"`        | theme spacing   | Card padding and gap.                                                                                            |
+| Prop         | Type                                               | Default         | Description                                                                                                                                |
+| ------------ | -------------------------------------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `variant`    | `"outline" \| "solid" \| "solid-outline"`          | `"outline"`     | The unselected card body (with `appearance`). The selected body comes from `selectStyle`, else solid-outline in the card's own appearance. |
+| `hoverStyle` | `SwitchCardHover`                                  | the card's body | Card look on hover (`variant`, `appearance`, `color`).                                                                                     |
+| `radius`     | `"none"` \| `"sm"` \| `"md"` \| `"lg"` \| `"full"` | theme radius    | Card corner radius. In an `attached` group the shared corners are cleared and the panel's outer corners keep it.                           |
+| `spacing`    | `"compact"` \| `"standard"` \| `"spacious"`        | theme spacing   | Card padding and gap.                                                                                                                      |
 
 A `SwitchGroup` sets none of these, nor `selectStyle`: set them on each card (or with a `cTag`).
 
-Inside a `SwitchGroup attached`, only `SwitchCard` children join the panel. `isCard` is not a
+Inside a `SwitchGroup attached`, only `SwitchCard` children join the panel; plain `Switch`
+children do not. `isCard` is not a
 `Switch` prop: a card is `SwitchCard`.
 
 ---
@@ -599,7 +793,7 @@ Inside a `SwitchGroup attached`, only `SwitchCard` children join the panel. `isC
 ## Controlled
 
 ```tsx
-<Switch checked={checked} onChange={setChecked} />
+<Switch checked={checked} onChange={setChecked} aria-label="Wi-Fi" />
 ```
 
 ---
@@ -607,7 +801,7 @@ Inside a `SwitchGroup attached`, only `SwitchCard` children join the panel. `isC
 ## Uncontrolled
 
 ```tsx
-<Switch defaultChecked />
+<Switch defaultChecked aria-label="Wi-Fi" />
 ```
 
 ---
@@ -634,31 +828,78 @@ The switch sets one `palette-${color}` scope on its root; every track, thumb, ca
 # Best Practices
 
 - Use **Switch** for most toggle interactions.
-- Use **SwitchRaised** when the toggle should stand out visually.
-- Use **SwitchDefault** for traditional interfaces.
+- Use `<SwitchControl profile="raised" />` when the toggle should stand out visually.
+- Use `<SwitchControl profile="minimal" />` for traditional interfaces.
 - Keep labels concise and descriptive.
 - Use `SwitchCard` for larger touch targets or settings pages.
 - Use semantic colors (`brand`, `success`, `warning`, `danger`) instead of custom colors.
 - A switch is strictly on or off: `role="switch"` cannot be mixed. For a partial or mixed (select-all) state, use `Checkbox` with `indeterminate`.
-- Use `SwitchGroup` when multiple related toggles need shared state or selection limits.
+- Use `SwitchGroup` when multiple related toggles need shared state (it has no selection limit; enforce one in `onChange`).
+
+---
+
+# Migrating from `label` / `description`
+
+The `label` and `description` props are removed from `Switch` and `SwitchCard`. A switch that still receives them (untyped code, JSON, a `cTag` preset)
+ignores them, keeps them off the DOM and logs one development warning.
+
+| Before                                                  | After                                                                      |
+| ------------------------------------------------------- | -------------------------------------------------------------------------- |
+| `<Switch label="Wi-Fi" />`                              | `<Switch><SwitchControl /><SwitchLabel>Wi-Fi</SwitchLabel></Switch>`       |
+| `<Switch label="Wi-Fi" description="Join networks" />`  | add `<SwitchDescription>Join networks</SwitchDescription>` after the label |
+| `<Switch label="A" indicator={{ placement: "end" }} />` | write the label first, then `<SwitchControl />`                            |
+| `<SwitchCard label="Pro" />` (control at the end)       | `<SwitchCard><SwitchLabel>Pro</SwitchLabel><SwitchControl /></SwitchCard>` |
+| `<Switch label={maybe} />`                              | `<SwitchLabel>{maybe}</SwitchLabel>` — an empty part renders nothing       |
+| A switch named by `label`, with no visible text         | `aria-label`                                                               |
+
+`SwitchGroup`'s own `label` was removed too — name the group with `aria-label`, or point `aria-labelledby` at a heading of your own; `options` entries'
+`label` / `description` fields.
 
 ---
 
 # Changes from the previous API
 
-| Before                                                                                         | Now                                                                                                                      |
-| ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `Switch.Solid`, `SwitchSolid`, `Switch.Raised`, `Switch.Default`, `Switch.Group`               | `Switch`, `SwitchRaised`, `SwitchDefault`, `SwitchGroup` (named exports only, no default export)                         |
-| `track={{ type: "text", checked: "ON" }}`                                                      | `track={{ checked: "ON" }}`                                                                                              |
-| `thumb={{ type: "icon", checked: { type: "icon", name: "check" } }}`                           | `thumb={{ checked: { type: "icon", name: "check" } }}` or `thumb={{ checked: "@check" }}`                                |
-| `<Switch track={…} thumb={…} />`                                                               | `<Switch><SwitchIndicator track={…} thumb={…} /></Switch>` (with `SwitchLabel` / `SwitchDescription` parts for the text) |
-| `<SwitchGroup rounded="lg">`, and the group's `radius`, `spacing`, `selectStyle`, `hoverStyle` | `radius`, `spacing` and `hoverStyle` on each `SwitchCard`; `selectStyle` on each switch or card                          |
-| `color?: string`                                                                               | `color?: PaletteName`                                                                                                    |
-| `adaptive?: boolean`                                                                           | Removed. Dark classes are always emitted; an old value is ignored and kept off the DOM                                   |
+| Before                                                                                                                   | Now                                                                                                                                                                                                       |
+| ------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Switch.Solid`, `SwitchSolid`, `Switch.Raised`, `Switch.Default`, `Switch.Group`                                         | `Switch`, `SwitchGroup`; the raised and minimal controls are `<SwitchControl profile="raised" \| "minimal" />`                                                                                            |
+| `track={{ type: "text", checked: "ON" }}`                                                                                | `<SwitchTrack active="ON" />` inside `SwitchControl`                                                                                                                                                      |
+| `thumb={{ type: "icon", checked: { type: "icon", name: "check" } }}`                                                     | `<SwitchThumb active="@check" />` inside `SwitchControl`                                                                                                                                                  |
+| `<Switch track={…} thumb={…} />`                                                                                         | `<Switch><SwitchControl><SwitchTrack … /><SwitchThumb … /></SwitchControl></Switch>` (with `SwitchLabel` / `SwitchDescription` parts for the text)                                                        |
+| `SwitchIndicator`, `SwitchIndicatorProps`, `SwitchIndicatorSelectStyle`, `componentConfig.SwitchIndicator`               | `SwitchControl`, `SwitchControlProps`, `SwitchControlSelectStyle`, `componentConfig.SwitchControl`                                                                                                        |
+| `SwitchControl`'s `track` / `thumb={{ variant, checked, unchecked }}` and the `SwitchTrack` / `SwitchThumb` config types | `<SwitchTrack variant active inactive />` / `<SwitchThumb variant active inactive />` inside `SwitchControl`, typed `SwitchTrackProps` / `SwitchThumbProps`; each also takes `cTag`, `className`, `style` |
+| `<SwitchGroup rounded="lg">`, and the group's `radius`, `spacing`, `selectStyle`, `hoverStyle`                           | `radius`, `spacing` and `hoverStyle` on each `SwitchCard`; `selectStyle` on each switch or card                                                                                                           |
+| `color?: string`                                                                                                         | `color?: PaletteName`                                                                                                                                                                                     |
+| `adaptive?: boolean`                                                                                                     | Removed. Dark classes are always emitted; an old value is ignored and kept off the DOM                                                                                                                    |
 
 ---
 
 # Changes in this version
+
+### `SwitchLabel` takes `Label`'s form props
+
+`htmlFor`, `required`, `invalid` and `visuallyHidden` work on `SwitchLabel` as they do on `Label`.
+
+### `SwitchLabel` and `SwitchDescription` take Text's props
+
+Both are a `Text` and take its props (`size`, `weight`, `color`, `as`, `overflow`…);
+a prop you set replaces the part's own look for that property, and unset they look as before.
+No prop was removed. See [`SwitchLabel` and `SwitchDescription` props](#switchlabel-and-switchdescription-props).
+
+### `cTag`, `className` and `style` on every part
+
+- `SwitchControl` now takes `className` (after its own classes) and `style` (merged over its own) on the control it draws — the switch button — beside its `cTag`, which can preset them too.
+
+- **Layout is the caller's CSS**, as in Radix or shadcn/ui. The switch no longer sets a
+  direction (`flex-row` / `flex-row-reverse`), so `className="flex-col items-center"` stacks
+  the control above or below the text, and the label and description inherit the switch's text
+  alignment (`text-center`) instead of pinning `text-start`.
+
+- **`SwitchGroup` forwards `ref` and native attributes.** `ref` reaches the root `<fieldset>`, and `SwitchGroupProps` extends `React.FieldsetHTMLAttributes`, so `id`, `title`, `data-*` and handlers land on it.
+- **`options` and `fieldNames` removed from `SwitchGroup`**, with `SwitchGroupItem` and `SwitchGroupFieldNames`, as on `CheckboxGroup` and `RadioGroup`. A group is written from `Switch` / `SwitchCard` children only: `<SwitchGroup options={items} fieldNames={{ value: "id", label: "name" }} />` → `<SwitchGroup>{items.map((i) => <Switch key={i.id} value={String(i.id)}><SwitchControl /><SwitchLabel>{i.name}</SwitchLabel></Switch>)}</SwitchGroup>`.
+- **`SwitchRaised` and `SwitchDefault` removed**, with `SwitchRaisedProps` and `SwitchDefaultProps`. Switch now has the same containers as Checkbox and Radio — `Switch`, `SwitchCard` and `SwitchGroup` — and the control type is set on the indicator: `<SwitchRaised>…</SwitchRaised>` → `<Switch><SwitchControl profile="raised" />…</Switch>`, and `<SwitchDefault>` likewise with `profile="minimal"`. A bare `<SwitchRaised aria-label="x" />` becomes `<Switch aria-label="x"><SwitchControl profile="raised" /></Switch>`. Both shared the `componentConfig.Switch` key, so `cTag` presets are unchanged. `SwitchCard`'s `control` prop is removed for the same reason: `<SwitchCard control="raised">` → `<SwitchCard>…<SwitchControl profile="raised" /></SwitchCard>`; a `componentConfig.SwitchCard` preset that set `control` should move it to `profile` on a `componentConfig.SwitchControl` preset.
+- **`Slot` removed in favour of `Asset`.** The shared `Slot` part is gone: write the framework's `Asset` among the children the same way. `<Slot slot={x} />` → `<Asset value={x} />`, `<Slot>{el}</Slot>` → write `Avatar` / `Kbd` / Badge parts directly, or wrap other elements in `<Addon>` (`Asset` is for package glyphs only); its `value` is always an object (`{ type: "icon", name: "@check" }`). `SwitchSlot` (and its props type) is removed, and `componentConfig.Slot` `cTag` presets are no longer read. The `slot` field of `options` entries is unchanged and is drawn as an `Asset`.
+
+## Colour system
 
 Colour System migration (`docs/COLOR-SYSTEM-MIGRATION.md`):
 
@@ -670,3 +911,30 @@ Colour System migration (`docs/COLOR-SYSTEM-MIGRATION.md`):
 - **Card** colours follow the shared shade tables (with `border-*` for `outline-*`), except the onColor `outline` rows, which keep their 400 / 600 edge; a strong selected card is `bg-palette-fill` with `text-palette-on-fill`. White and black cards no longer use `white-N` / `black-N` (a grey ramp, not white): they use `bg-white` / `bg-black` and neutral shades.
 - **Error ring and edge** are `danger-600` / `dark:danger-400` (was `danger-500`).
 - **High Contrast:** the track and thumb carry `forced-colors:outline-solid forced-colors:outline-1`.
+- **Selected white and black cards with a strong `outline` body** edge in the colour itself (`border-white` / `border-black`, no `dark:` half) and hover/press with a 10% / 20% wash, as Button's strong outline (was a `neutral-600` / `dark:neutral-400` edge).
+
+## Parts and composition
+
+- **Group options inside fragments are found.** `SwitchGroup` reads options wrapped in `<>…</>` —
+  a conditional branch, a mapped list in a fragment, nested fragments — exactly as if written
+  directly. Before, a fragment hid them from `attached`, which then left the cards unjoined (selection already reached them through context).
+- **Parts inside fragments are found.** `SwitchControl` / `Label` / `Description` / `Asset`
+  wrapped in `<>…</>`, at any depth, now name, describe and lay out the switch like parts
+  written directly. Before, a fragment hid them: the switch fell back to the bare control
+  and `SwitchControl` threw.
+
+- **`SwitchControl` sets the control.** It takes `profile` (`labeled` / `raised` / `default`,
+  solid by default), `appearance`, `color` and
+  `selectStyle` (`{ appearance, color }`), giving the control a look apart from the switch's
+  text and a card's body — as `CheckboxIndicator` does. Unset fields follow the switch. New
+  types: `SwitchControlSelectStyle`, `SwitchProfile`.
+- **`indicator` removed.** The control is placed by the order of the parts, always in a row;
+  `align` moved to `SwitchControl`. `SwitchControlConfig` is no
+  longer exported.
+- **`label` and `description` removed.** `Switch` and
+  `SwitchCard` are composed from parts only — see
+  [Migrating from `label` / `description`](#migrating-from-label--description). With no parts
+  a switch draws its control alone, then any other children (they used to be dropped). An empty
+  `SwitchLabel` / `SwitchDescription` renders nothing and neither names nor describes the
+  switch. A label or description sent anyway is ignored, with a one-time development warning.
+- **`as` removed** from `Switch` and `SwitchCard`: a switch is always a `<button>`. Their `ref` is typed `React.Ref<HTMLButtonElement>`.

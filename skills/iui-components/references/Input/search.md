@@ -12,12 +12,13 @@
 - [Props](#props)
   - [Search Input Props](#search-input-props)
 - [Base Field Props](#base-field-props)
+- [Children](#children)
 - [Search Behavior](#search-behavior)
   - [Example](#example-1)
 - [Search on Enter](#search-on-enter)
+- [Clear Button](#clear-button)
 - [Escape to Clear](#escape-to-clear)
 - [Change Handling](#change-handling)
-  - [Example](#example-2)
 - [Controlled Search Input](#controlled-search-input)
 - [Uncontrolled Search Input](#uncontrolled-search-input)
 - [Read-only Search Input](#read-only-search-input)
@@ -27,27 +28,22 @@
 - [Prefix and Suffix](#prefix-and-suffix)
   - [Prefix](#prefix)
   - [Suffix](#suffix)
-- [Addons](#addons)
-  - [Prefix Addon](#prefix-addon)
-  - [Suffix Addon](#suffix-addon)
+- [Add-ons](#add-ons)
+  - [Prefix Add-on](#prefix-add-on)
+  - [Suffix Add-on](#suffix-add-on)
+- [Infotip](#infotip)
 - [Colors](#colors)
-  - [Example](#example-3)
 - [Different Sizes](#different-sizes)
-  - [Example](#example-4)
 - [Appearance](#appearance)
-  - [Example](#example-5)
 - [Variants](#variants)
-  - [Example](#example-6)
 - [Border Radius](#border-radius)
-  - [Example](#example-7)
 - [Spacing](#spacing)
 - [Autofocus](#autofocus)
 - [Placeholder](#placeholder)
 - [Floating Label](#floating-label)
+- [JSON Configuration](#json-configuration)
 - [Accessibility](#accessibility)
-  - [Supported Accessibility Properties](#supported-accessibility-properties)
   - [Accessibility Example](#accessibility-example)
-- [Dependent Slots](#dependent-slots)
 - [Dependencies](#dependencies)
 - [Implementation Notes](#implementation-notes)
 <!-- toc:end -->
@@ -64,15 +60,16 @@ It extends the shared Input functionality and provides search-specific behavior 
 - Native search input type
 - Search action on Enter
 - Empty-value prevention when searching
+- A built-in clear button
 - Escape-to-clear behavior
 - Controlled and uncontrolled values
-- Prefix and suffix content
-- Prefix and suffix addons
+- Prefix and suffix content (children around `<InputControl />`)
+- Add-ons (in an `<InputGroup>`)
 - Loading state
 - Disabled state
 - Read-only input
-- Control status
-- Floating labels
+- Infotip (`<Infotip>` child)
+- Floating labels (`<InputLabel>`)
 - Focus and hover styling
 - Semantic colors
 - Different sizes, spacing options, border-radius options, appearance options, visual variants
@@ -85,7 +82,14 @@ It extends the shared Input functionality and provides search-specific behavior 
 ## Import
 
 ```tsx
-import { InputSearch } from "@inventive-ui/components";
+import {
+  InputSearch,
+  InputControl,
+  InputAffix,
+  InputClear,
+  InputLabel,
+  InputGroup,
+} from "@inventive-ui/components";
 ```
 
 ---
@@ -103,7 +107,7 @@ type = "search";
 ### Example
 
 ```tsx
-<InputSearch placeholder="Search..." />
+<InputSearch aria-label="Search products" placeholder="Search..." />
 ```
 
 Use `InputSearch` when collecting values such as:
@@ -121,19 +125,7 @@ Use `InputSearch` when collecting values such as:
 
 ### Search Input Props
 
-The Search Input uses the shared Input props together with search-specific functionality.
-
-The component internally manages:
-
-```tsx
-type = "search";
-```
-
-The main search-specific callback is:
-
-```tsx
-onSearch;
-```
+The Search Input uses `InputSearchProps`: the shared Input props (minus the props that belong to other input types) plus `onSearch`.
 
 `onSearch` is triggered when the user presses **Enter** and the search value is not empty.
 
@@ -141,14 +133,10 @@ onSearch;
 
 ## Base Field Props
 
-The following properties are available through `BaseFieldProps` and the shared Input API.
-
 | Prop                    | Type                      | Required | Default      | Description                                                               |
 | ----------------------- | ------------------------- | -------- | ------------ | ------------------------------------------------------------------------- |
 | `loading`               | `boolean`                 | No       | `false`      | Displays the loading state.                                               |
-| `allowClear`            | `boolean`                 | No       | `false`      | Allows the user to clear the current input value.                         |
-| `clearIcon`             | `AssetOrNode`             | No       | `"@close"`   | Icon for the clear button.                                                |
-| `invalid`               | `boolean`                 | No       | `false`      | Indicates that the input is invalid.                                      |
+| `invalid`               | `boolean`                 | No       | `false`      | Error state and `aria-invalid="true"`.                                    |
 | `disabled`              | `boolean`                 | No       | `false`      | Disables interaction with the input.                                      |
 | `readOnly`              | `boolean`                 | No       | `false`      | Prevents the user from modifying the search value.                        |
 | `required`              | `boolean`                 | No       | `false`      | Indicates that the search value is required.                              |
@@ -156,27 +144,42 @@ The following properties are available through `BaseFieldProps` and the shared I
 | `focusStyle`            | `FocusStyleConfig`        | No       | -            | Configures custom focus styling.                                          |
 | `color`                 | `InputColor`              | No       | -            | Controls the input color theme. Falls back to the theme's global color.   |
 | `size`                  | `Size`                    | No       | `"base"`     | Controls the input size.                                                  |
-| `radius`                | `ComponentRadius`         | No       | -            | Controls the input border radius.                                         |
-| `spacing`               | `ComponentSpacing`        | No       | -            | Controls the input spacing.                                               |
-| `font`                  | `ComponentFont`           | No       | -            | Controls the input font family.                                           |
+| `radius`                | `ComponentRadius`         | No       | -            | Controls the input border radius. Falls back to the theme's radius.       |
+| `spacing`               | `ComponentSpacing`        | No       | -            | Controls the input spacing. Falls back to the theme's spacing.            |
 | `state`                 | `InputState`              | No       | -            | Sets the semantic input state.                                            |
 | `focused`               | `boolean`                 | No       | -            | Applies focused styling.                                                  |
 | `hovered`               | `boolean`                 | No       | -            | Applies hovered styling.                                                  |
 | `selected`              | `boolean`                 | No       | -            | Applies selected styling.                                                 |
 | `cTag`                  | `string`                  | No       | -            | Analytics or configuration tag.                                           |
-| `inlineMessage`         | `Record<string, any>`     | No       | -            | Configures the inline message slot.                                       |
+| `validationRules`       | `ValidationRule[]`        | No       | -            | Validation rules, checked when the input loses focus.                     |
+| `inlineMessage`         | `Record<string, any>`     | No       | -            | A message under the field: `{ description, state?, className? }`.         |
 | `showValidationMessage` | `boolean`                 | No       | `true`       | Controls whether validation feedback is displayed.                        |
-| `infotipProps`          | `Partial<InfotipProps>`   | No       | -            | Supports additional control-status Slot content.                          |
 | `appearance`            | `"soft" \| "dualTone"`    | No       | `"dualTone"` | Controls the visual appearance of the input.                              |
 | `fullWidth`             | `boolean`                 | No       | -            | Expands the input to the full available width.                            |
-| `floatingLabel`         | `any`                     | No       | -            | Configures floating label behavior.                                       |
 | `onSearch`              | `(value: string) => void` | No       | -            | Called with the trimmed value when Enter is pressed on a non-empty value. |
+
+The Search Input has no character counter.
+
+> [!NOTE]
+> Removed props: `label`, `floatingLabel`, `prefix`, `suffix`, `prefixAddon`, `suffixAddon`, `clearable`, `clearIcon`, `infotip` and `font`. They are ignored, kept off the DOM, and logged once in development. Use the children below instead.
+
+---
+
+## Children
+
+| Child              | Description                                                                               |
+| ------------------ | ----------------------------------------------------------------------------------------- |
+| `<InputControl />` | Marks where the text box sits. Parts before it are prefixes, parts after it are suffixes. |
+| `<InputAffix>`     | Groups several items inside the border (`<Text>`, `Asset`, `Button`, `<InputClear />`).   |
+| `<InputClear />`   | Your own clear button. It replaces the built-in one.                                      |
+| `<InputLabel>`     | The floating label.                                                                       |
+| `<Infotip>`        | The info icon beside the field.                                                           |
+
+Add-ons are not children of the field: they go in an `<InputGroup>` around it.
 
 ---
 
 ## Search Behavior
-
-The Search Input provides built-in search behavior through the `onSearch` callback.
 
 When the user presses **Enter**:
 
@@ -214,8 +217,6 @@ An empty or whitespace-only value does not trigger `onSearch`.
 
 ## Search on Enter
 
-Search is triggered specifically when the user presses the **Enter** key.
-
 ```tsx
 <InputSearch
   placeholder="Search..."
@@ -225,9 +226,32 @@ Search is triggered specifically when the user presses the **Enter** key.
 />
 ```
 
-The component still calls the native `onKeyDown` callback after handling the search behavior.
+The component still calls the native `onKeyDown` callback after handling the search behavior, so you can add your own keyboard handling.
 
-This allows additional keyboard handling when required.
+---
+
+## Clear Button
+
+The Search Input has a built-in clear button. It shows only when there is a value.
+
+```tsx
+<InputSearch placeholder="Search..." />
+```
+
+To change the clear button's icon, label or position, write your own `<InputClear />`. It replaces the built-in one, so there are never two.
+
+```tsx
+<InputSearch placeholder="Search...">
+  <InputControl />
+  <InputAffix>
+    <InputClear label="Clear search">
+      <Asset value={{ type: "icon", name: "@close" }} />
+    </InputClear>
+  </InputAffix>
+</InputSearch>
+```
+
+`<InputClear />` takes `onClear`, `label` (default `"Clear input"`) and an `<Asset>` child to replace the `@close` icon.
 
 ---
 
@@ -235,21 +259,24 @@ This allows additional keyboard handling when required.
 
 Pressing **Escape** clears the local search value.
 
-```tsx
-<InputSearch placeholder="Search..." />
-```
+Escape empties the field's own (uncontrolled) value; it does not call `onChange`. A controlled `value` is owned by you and is left alone, so clear it yourself in `onKeyDown`:
 
-Escape empties the field's own value. A controlled `value` is owned by you, so clear it in `onChange` or `onClear`.
+```tsx
+<InputSearch
+  aria-label="Search"
+  value={query}
+  onChange={(event) => setQuery(event.target.value)}
+  onKeyDown={(event) => {
+    if (event.key === "Escape") setQuery("");
+  }}
+/>
+```
 
 ---
 
 ## Change Handling
 
-The Search Input calls `onChange` whenever the input value changes.
-
-It also updates the component's local value and selected state.
-
-### Example
+The Search Input calls `onChange` whenever the input value changes, with the standard React input change event.
 
 ```tsx
 <InputSearch
@@ -260,17 +287,12 @@ It also updates the component's local value and selected state.
 />
 ```
 
-The `onChange` callback receives the standard React input change event.
-
 ---
 
 ## Controlled Search Input
 
-Use `value` and `onChange` when the search input is controlled by React state.
-
 ```tsx
 import { useState } from "react";
-
 import { InputSearch } from "@inventive-ui/components";
 
 function ControlledSearchInput() {
@@ -289,21 +311,15 @@ function ControlledSearchInput() {
 }
 ```
 
-The `onSearch` callback receives the trimmed search value when Enter is pressed.
-
 ---
 
 ## Uncontrolled Search Input
-
-Use `defaultValue` when the search input does not need to be controlled by React state.
 
 ```tsx
 <InputSearch
   defaultValue=""
   placeholder="Search..."
-  onSearch={(value) => {
-    console.log(value);
-  }}
+  onSearch={(value) => console.log(value)}
 />
 ```
 
@@ -343,89 +359,86 @@ Use `defaultValue` when the search input does not need to be controlled by React
 
 ## Prefix and Suffix
 
-The Search Input supports shared prefix and suffix configurations.
-
-Use `prefix` to display content before the search value.
-
-Use `suffix` to display content after the search value.
+Write content around `<InputControl />`: before it is a prefix, after it a suffix. A single element is its own affix; group several in one `<InputAffix>`.
 
 ### Prefix
 
 ```tsx
-<InputSearch
-  prefix={{
-    type: "icon",
-    name: "search",
-  }}
-  placeholder="Search..."
-/>
+<InputSearch placeholder="Search...">
+  <Asset value={{ type: "icon", name: "@search" }} />
+</InputSearch>
 ```
 
 ### Suffix
 
 ```tsx
-<InputSearch
-  suffix={{
-    variant: "ghost",
-    className: "p-0",
-    prefix: {
-      type: "icon",
-      name: "close",
-    },
-  }}
-  placeholder="Search..."
-/>
+<InputSearch placeholder="Search...">
+  <InputControl />
+  <Button aria-label="Search" variant="ghost" onClick={() => runSearch()}>
+    <Asset value={{ type: "icon", name: "@search" }} />
+  </Button>
+</InputSearch>
 ```
 
-Prefix and suffix use the shared `InputAffix` configuration.
+Without `<InputControl />`, every part is a prefix. An icon-only Button needs an `aria-label`.
 
 ---
 
-## Addons
+## Add-ons
 
-Use `prefixAddon` and `suffixAddon` for Slot-based content outside the main search input area.
+Add-ons sit outside the border, in an `<InputGroup>` around the field. A single item is passed directly.
 
-### Prefix Addon
-
-```tsx
-<InputSearch
-  prefixAddon={{
-    label: "Filter",
-  }}
-  placeholder="Search..."
-/>
-```
-
-### Suffix Addon
+### Prefix Add-on
 
 ```tsx
-<InputSearch
-  suffixAddon={{
-    label: "Search",
-  }}
-  placeholder="Search..."
-/>
+<InputGroup>
+  <Button onClick={() => openFilters()}>
+    <Text>Filter</Text>
+  </Button>
+  <InputSearch placeholder="Search..." />
+</InputGroup>
 ```
 
-`prefixAddon` and `suffixAddon` use Slot-based configurations.
+### Suffix Add-on
+
+```tsx
+<InputGroup>
+  <InputSearch placeholder="Search..." />
+  <Button onClick={() => runSearch()}>
+    <Text>Search</Text>
+  </Button>
+</InputGroup>
+```
+
+Add-on Buttons and Selects follow the field's `variant`, `appearance`, `radius` and `size`.
+
+---
+
+## Infotip
+
+```tsx
+<InputSearch placeholder="Search...">
+  <Infotip color="neutral" as="button">
+    <TooltipContent>
+      <TooltipDescription>Search by name, email or ID.</TooltipDescription>
+    </TooltipContent>
+  </Infotip>
+</InputSearch>
+```
 
 ---
 
 ## Colors
 
-The `color` prop controls the semantic color of the Search Input.
-
-Available colors include:
+`color` accepts any palette name; unset, it follows the theme's global color.
 
 | Color     | Usage                                          |
 | --------- | ---------------------------------------------- |
-| `brand`   | Neutral/default search input styling.          |
+| `brand`   | Brand-coloured search input styling.           |
 | `success` | Indicates successful or positive search state. |
 | `warning` | Indicates a warning or attention state.        |
 | `danger`  | Indicates an error or invalid state.           |
 | `info`    | Indicates informational state.                 |
-
-### Example
 
 ```tsx
 <InputSearch color="success" placeholder="Search..." />
@@ -435,8 +448,6 @@ Available colors include:
 
 ## Different Sizes
 
-The `size` prop supports:
-
 | Size   | Usage                           |
 | ------ | ------------------------------- |
 | `xs`   | Extra-small search input.       |
@@ -444,8 +455,6 @@ The `size` prop supports:
 | `base` | Default/base search input size. |
 | `lg`   | Large search input.             |
 | `xl`   | Extra-large search input.       |
-
-### Example
 
 ```tsx
 <InputSearch size="sm" placeholder="Search..." />
@@ -455,14 +464,10 @@ The `size` prop supports:
 
 ## Appearance
 
-The Search Input supports:
-
 | Appearance | Usage                                 |
 | ---------- | ------------------------------------- |
 | `soft`     | Uses the soft visual appearance.      |
 | `dualTone` | Uses the dual-tone visual appearance. |
-
-### Example
 
 ```tsx
 <InputSearch appearance="soft" placeholder="Search..." />
@@ -471,8 +476,6 @@ The Search Input supports:
 ---
 
 ## Variants
-
-The `variant` prop controls the visual style of the Search Input.
 
 | Variant           | Usage                                    |
 | ----------------- | ---------------------------------------- |
@@ -483,8 +486,6 @@ The `variant` prop controls the visual style of the Search Input.
 | `solid-underline` | Combined solid and underline appearance. |
 | `ghost`           | Minimal ghost appearance.                |
 
-### Example
-
 ```tsx
 <InputSearch variant="outline" placeholder="Search..." />
 ```
@@ -493,13 +494,7 @@ The `variant` prop controls the visual style of the Search Input.
 
 ## Border Radius
 
-The `radius` prop controls the border-radius configuration of the Search Input.
-
-It uses the shared `ComponentRadius` values.
-
-Use the radius values according to the visual design system configured for the application.
-
-### Example
+`radius` uses the shared `ComponentRadius` values.
 
 ```tsx
 <InputSearch radius="md" placeholder="Search..." />
@@ -509,17 +504,15 @@ Use the radius values according to the visual design system configured for the a
 
 ## Spacing
 
-The `spacing` prop controls the internal spacing of the Search Input.
+`spacing` uses the shared `ComponentSpacing` values.
 
-It uses the shared `ComponentSpacing` configuration.
-
-Use the spacing values according to the application's design system.
+```tsx
+<InputSearch spacing="compact" placeholder="Search..." />
+```
 
 ---
 
 ## Autofocus
-
-Use the native `autoFocus` property when the Search Input should receive focus automatically when rendered.
 
 ```tsx
 <InputSearch autoFocus placeholder="Search..." />
@@ -529,41 +522,51 @@ Use the native `autoFocus` property when the Search Input should receive focus a
 
 ## Placeholder
 
-The Search Input supports the native `placeholder` property.
-
 ```tsx
 <InputSearch placeholder="Search..." />
 ```
 
-When no `placeholder` is provided and no floating label is active, the component shows `Search...`.
+When no `placeholder` is provided and no `<InputLabel>` is written, the component shows `Search...`. A placeholder is not an accessible name; pair it with `aria-label` or an `<InputLabel>`.
 
 ---
 
 ## Floating Label
 
-The `floatingLabel` property can be used when floating-label behavior is required.
-
 ```tsx
-<InputSearch
-  variant="outline"
-  floatingLabel={{
-    label: "Search",
-    float: "on",
-  }}
-/>
+<InputSearch variant="outline">
+  <InputLabel float="on">Search</InputLabel>
+</InputSearch>
 ```
 
-The exact configuration depends on the supported floating-label Slot/configuration.
+`float` is `"in"` (default), `"on"`, `"over"` or `"out"`; a value the variant does not support falls back to its first supported one (`"on"` needs `outline`). The label names the input through `aria-labelledby`.
+
+---
+
+## JSON Configuration
+
+```tsx
+import type { InputSearchProps } from "@inventive-ui/components";
+
+const searchConfig: InputSearchProps = {
+  name: "q",
+  placeholder: "Search...",
+  size: "base",
+  radius: "md",
+  fullWidth: true,
+};
+```
+
+Usage:
+
+```tsx
+<InputSearch {...searchConfig} onSearch={runSearch}>
+  <Asset value={{ type: "icon", name: "@search" }} />
+</InputSearch>
+```
 
 ---
 
 ## Accessibility
-
-The Search Input supports standard HTML and ARIA accessibility properties.
-
-### Supported Accessibility Properties
-
-Common accessibility properties include:
 
 | Property           | Type                                                      | Description                                          |
 | ------------------ | --------------------------------------------------------- | ---------------------------------------------------- |
@@ -579,52 +582,24 @@ Common accessibility properties include:
 ### Accessibility Example
 
 ```tsx
-<InputSearch
-  id="search"
-  name="search"
-  aria-label="Search"
-  aria-describedby="search-message"
-/>
+<InputSearch id="search" name="search" aria-label="Search" />
 ```
 
-The component sets:
+> [!WARNING]
+> The Search Input sets `aria-invalid`, `aria-describedby` and `aria-labelledby` itself, after your props, so values you pass for these are ignored. Name the field with `aria-label` or an `<InputLabel>`; `aria-describedby` points at the validation message while one shows.
 
-```tsx
-aria-invalid="true"
-```
-
-when the `invalid` property is enabled.
-
-The component also uses the resolved input ID to construct its label and message references.
-
----
-
-## Dependent Slots
-
-Some Search Input features depend on Slot-based configurations.
-
-| Prop            | Type                    | Dependency                                                                          |
-| --------------- | ----------------------- | ----------------------------------------------------------------------------------- |
-| `infotipProps`  | `Partial<InfotipProps>` | Supports additional control-status Slot content.                                    |
-| `inlineMessage` | `Record<string, any>`   | Supports inline validation or message Slot content.                                 |
-| `floatingLabel` | `any`                   | Supports the configured floating-label Slot behavior.                               |
-| `prefixAddon`   | `Slot`                  | Supports Slot content before the search input, including buttons or other controls. |
-| `suffixAddon`   | `Slot`                  | Supports Slot content after the search input, including buttons or other controls.  |
-| `prefix`        | `InputAffix`            | Supports the shared input prefix/affix configuration.                               |
-| `suffix`        | `InputAffix`            | Supports the shared input suffix/affix configuration.                               |
-
-**Note:** Slot-based props should be documented according to the specific Slot type being passed. The Search Input itself does not define every property available inside a Slot.
+`ref` gives the field's outer box (`HTMLDivElement`), not the `<input>`.
 
 ---
 
 ## Dependencies
 
-The Search Input uses the following shared types and functionality:
-
-- `InputSearchProps` — Provides Search Input-specific properties and shared input behavior.
-- `React.InputHTMLAttributes<HTMLInputElement>` — Provides native HTML input properties and event handlers.
-- `Slot` — Provides configurable UI content such as addons, inline messages, control status, and floating labels.
-- `InputAffix` — Provides search input affix configuration.
+- `InputSearchProps` — Search Input properties and shared input behavior.
+- `React.InputHTMLAttributes<HTMLInputElement>` — Native HTML input properties and event handlers.
+- `InputControl`, `InputAffix`, `InputLabel`, `InputClear` — The shared Input parts.
+- `InputGroup` — Joins add-ons to the field.
+- `Button` / `Asset` / `Text` — Affix and add-on content, and the clear button.
+- `Infotip` — An `<Infotip>` child.
 - `InputColor` — Provides input color configuration.
 - `Size` — Provides supported input sizes.
 - `InputState` — Provides semantic input states.
@@ -635,22 +610,13 @@ The Search Input uses the following shared types and functionality:
 
 - Use `InputSearch` for search values.
 - The component internally uses `type="search"`.
-- Pressing Enter triggers `onSearch` when the trimmed value is not empty.
-- The value passed to `onSearch` is trimmed.
-- Empty or whitespace-only values do not trigger `onSearch`.
-- Pressing Escape clears the local search value.
-- `onChange` receives the standard React input change event.
-- `onKeyDown` continues to receive the keyboard event after the built-in search behavior is processed.
-- Use `value` and `onChange` for controlled search inputs.
-- Use `defaultValue` for uncontrolled search inputs.
-- Use `prefixAddon` for Slot-based content outside the main input area before the search value.
-- Use `suffixAddon` for Slot-based content outside the main input area after the search value.
-- Use `prefix` for shared input-affix content before the search value.
-- Use `suffix` for shared input-affix content after the search value.
-- Use `color` for semantic search input styling.
-- Use `size`, `radius`, `spacing`, `appearance`, and `variant` for visual configuration.
-- Use `autoFocus` when the input should receive focus automatically.
-- Use `fullWidth` when the input should occupy the available width.
-- Use `floatingLabel` when floating-label behavior is required.
-- Use `showValidationMessage` when validation feedback should be displayed.
-- Native HTML properties such as `id`, `name`, `placeholder`, `required`, `autoComplete`, and event handlers can be passed directly.
+- Pressing Enter triggers `onSearch` with the trimmed value when it is not empty.
+- The clear button is built in; a written `<InputClear />` replaces it.
+- Pressing Escape clears an uncontrolled search value (a controlled `value` is left alone, and `onChange` is not called).
+- `onKeyDown` still receives the keyboard event after the built-in search behavior.
+- Use `value` and `onChange` for controlled search inputs, `defaultValue` for uncontrolled ones.
+- Write content before `<InputControl />` for a prefix, after it for a suffix.
+- Use an `<InputGroup>` for add-ons outside the border.
+- Use `<InputLabel>` for a floating label and an `<Infotip>` child for help.
+- Use `color`, `size`, `radius`, `spacing`, `appearance` and `variant` for visual configuration.
+- Native HTML properties such as `id`, `name`, `placeholder`, `required`, `autoComplete` and event handlers can be passed directly (but not `aria-invalid` / `aria-describedby` / `aria-labelledby`, which the component overwrites).

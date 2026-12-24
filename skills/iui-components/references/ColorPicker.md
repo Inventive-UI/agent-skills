@@ -7,39 +7,46 @@
 
 - [Overview](#overview)
 - [Import](#import)
+- [Composition](#composition)
 - [Props](#props)
   - [ColorPicker](#colorpicker-1)
   - [ColorPickerArea](#colorpickerarea)
   - [ColorPickerContrast](#colorpickercontrast)
+  - [Section parts](#section-parts)
 - [Basic Usage](#basic-usage)
 - [Controlled](#controlled)
 - [Opacity](#opacity)
+- [Copy](#copy)
 - [Views](#views)
-- [Layout and sections](#layout-and-sections)
+- [Layout and order](#layout-and-order)
 - [Swatches](#swatches)
 - [Parts](#parts)
+- [In a popover](#in-a-popover)
 - [Keyboard](#keyboard)
 - [Accessibility](#accessibility)
 - [Configuration (cTag)](#configuration-ctag)
+- [Changes in this version](#changes-in-this-version)
+  - [cTag, className and style on every part](#ctag-classname-and-style-on-every-part)
+  - [Sections as parts](#sections-as-parts)
 <!-- toc:end -->
 
 ## Overview
 
-`ColorPicker` is a full colour editor. Two of its pieces are also parts of their own:
+`ColorPicker` is a full colour editor, written as parts in the order they are drawn. Two of them also work on their own, outside a picker:
 
-- `ColorPickerArea`: the 2D area alone (an HSV square, a grid of tints, or a hue wheel)
-- `ColorPickerContrast`: the WCAG contrast read-out alone
+- `ColorPickerArea`: the 2D area (an HSV square, a grid of tints, or a hue wheel)
+- `ColorPickerContrast`: the WCAG contrast read-out
 
 The component supports:
 
 - Three area views: `square` (saturation × brightness), `grid` (40 tints of the hue), `wheel` (hue × saturation)
 - Hue and opacity rails (the Slider family's `SliderColor` and `SliderOpacity`)
-- Typed values in HEX, RGB or HSL, plus an opacity field
+- Typed values in HEX, RGB or HSL, plus an opacity field and a copy-to-clipboard button
 - Theme colours (palette names or hex), ten generated shades and a recent list filled by Apply
 - A contrast ratio against any background, with AA Large / AA / AAA levels
 - Controlled or uncontrolled value, opacity, format and view mode
 - Keyboard operation of every control, and a pointer drag that never scrolls the page
-- Vertical or horizontal layout, three sizes, radius presets, and reorderable sections
+- Vertical or horizontal layout, five sizes, radius presets, and parts written in any order
 - Translatable strings, light and dark mode, RTL
 
 ---
@@ -49,8 +56,17 @@ The component supports:
 ```tsx
 import {
   ColorPicker,
+  ColorPickerActions,
+  ColorPickerAlpha,
+  ColorPickerApply,
   ColorPickerArea,
+  ColorPickerCancel,
   ColorPickerContrast,
+  ColorPickerFields,
+  ColorPickerHue,
+  ColorPickerPreview,
+  ColorPickerSwatches,
+  ColorPickerViewModes,
 } from "@inventive-ui/components";
 import type {
   ColorPickerProps,
@@ -60,53 +76,91 @@ import type {
 
 ---
 
+## Composition
+
+A picker's sections are parts, written as its children in the order drawn. Leave a part out and it is not drawn. With no children the picker draws its default set: contrast, view modes, area, hue, fields, theme and recent swatches, and Cancel / Apply.
+
+```text
+ColorPicker                     state; size, radius, color, orientation, labels
+├── ColorPickerContrast         contrast read-out: background=
+├── ColorPickerViewModes        square / grid / wheel switch
+├── ColorPickerArea             the 2D area
+├── ColorPickerHue              eyedropper · hue rail · copy button
+├── ColorPickerAlpha            opacity rail; also turns on the opacity field
+├── ColorPickerFields           format select · value (· opacity)
+├── ColorPickerSwatches         colors={[…]} | "shades" | "recent", title=
+├── ColorPickerPreview          large sample with its value
+└── ColorPickerActions          a button row: className="justify-*"
+    ├── ColorPickerCancel       onClick=
+    └── ColorPickerApply        onApply=; adds the colour to "recent"
+```
+
+| Part                   | What it is                                              | How you write it                                                         |
+| ---------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `ColorPickerContrast`  | The WCAG contrast read-out of the picked colour         | `<ColorPickerContrast background="#111827" />`; works alone with `color` |
+| `ColorPickerViewModes` | The switch between `square`, `grid` and `wheel`         | `viewMode` / `defaultViewMode` on the root                               |
+| `ColorPickerArea`      | The 2D area                                             | In a picker it edits the picker's colour; alone, `value` / `onChange`    |
+| `ColorPickerHue`       | The hue rail, between an eyedropper and a copy button   | `<ColorPickerHue />`                                                     |
+| `ColorPickerAlpha`     | The opacity rail; written, the fields show opacity too  | `<ColorPickerAlpha />`, with `alpha` / `defaultAlpha` on the root        |
+| `ColorPickerFields`    | Format select and typed value                           | `format` / `defaultFormat` on the root                                   |
+| `ColorPickerSwatches`  | A titled swatch row that picks a colour                 | `colors` (list, `"shades"` or `"recent"`), `title`                       |
+| `ColorPickerPreview`   | A box showing the colour and its hex                    | `<ColorPickerPreview />`                                                 |
+| `ColorPickerActions`   | A row of buttons under a divider, at the end by default | Children; a `justify-*` class moves them                                 |
+| `ColorPickerApply`     | Reports the colour and adds it to the recent swatches   | `onApply(hex, details)`; children replace "Apply"                        |
+| `ColorPickerCancel`    | A quiet button for backing out                          | `onClick`; children replace "Cancel"                                     |
+
+```tsx
+<ColorPicker defaultValue="#3366ff" orientation="horizontal">
+  <ColorPickerArea />
+  <ColorPickerHue />
+  <ColorPickerAlpha />
+  <ColorPickerFields />
+  <ColorPickerSwatches colors="shades" />
+  <ColorPickerActions>
+    <ColorPickerApply onApply={(hex) => save(hex)} />
+  </ColorPickerActions>
+</ColorPicker>
+```
+
+In `horizontal` orientation the view modes, area, hue and alpha form the first column and everything else the second. Anything else you write (a heading, your own control) is drawn where you put it. The parts other than the area and contrast draw nothing outside a picker, with a development warning. Rename any string with `labels`.
+
+Internally the picker renders `SliderColor`, `SliderOpacity`, `InputText`, `NativeSelect`, `ColorSwatch` and `Button`. They are not exposed as props; `size`, `radius`, `color` and `disabled` reach all of them.
+
+---
+
 ## Props
 
 ### ColorPicker
 
-| Prop               | Type                                                       | Required | Default                               | Description                                                                                                       |
-| ------------------ | ---------------------------------------------------------- | -------- | ------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| value              | `string`                                                   | No       | -                                     | The colour (`#hex`, `rgb()`, `hsl()`). Makes the picker controlled: a change its owner does not apply is undone.  |
-| defaultValue       | `string`                                                   | No       | `"#975FF2"`                           | The initial colour when uncontrolled. An 8-digit hex also sets the opacity.                                       |
-| alpha              | `number`                                                   | No       | -                                     | Opacity 0–100. Makes the opacity controlled.                                                                      |
-| defaultAlpha       | `number`                                                   | No       | `100`                                 | The initial opacity.                                                                                              |
-| onChange           | `(hex: string, details: ColorPickerChangeDetails) => void` | No       | -                                     | Every change from any control. `hex` is `#RRGGBB`; `details` adds `hex8`, `alpha`, `rgb`, `hsl` and `hsv`.        |
-| onApply            | `(hex: string, details: ColorPickerChangeDetails) => void` | No       | -                                     | The Apply button. Also adds the colour to the uncontrolled recent list.                                           |
-| onCancel           | `() => void`                                               | No       | -                                     | The Cancel button.                                                                                                |
-| format             | `"hex" \| "rgb" \| "hsl"`                                  | No       | -                                     | The value field's format, controlled.                                                                             |
-| defaultFormat      | `"hex" \| "rgb" \| "hsl"`                                  | No       | `"hex"`                               | The initial format.                                                                                               |
-| onFormatChange     | `(format) => void`                                         | No       | -                                     | The format select changed.                                                                                        |
-| viewMode           | `"square" \| "grid" \| "wheel"`                            | No       | -                                     | The area view, controlled.                                                                                        |
-| defaultViewMode    | `"square" \| "grid" \| "wheel"`                            | No       | `"square"`                            | The initial area view.                                                                                            |
-| onViewModeChange   | `(viewMode) => void`                                       | No       | -                                     | The view switch changed.                                                                                          |
-| showAlpha          | `boolean`                                                  | No       | `false`                               | Opacity rail and field.                                                                                           |
-| showContrast       | `boolean`                                                  | No       | `true`                                | Contrast read-out.                                                                                                |
-| showViewModes      | `boolean`                                                  | No       | `true`                                | Square / grid / wheel switch.                                                                                     |
-| showThemeColors    | `boolean`                                                  | No       | `true`                                | Theme colour swatches.                                                                                            |
-| showShades         | `boolean`                                                  | No       | `false`                               | Ten tints and shades of the current colour.                                                                       |
-| showRecentColors   | `boolean`                                                  | No       | `true`                                | Recent swatches (hidden while the list is empty).                                                                 |
-| showPreview        | `boolean`                                                  | No       | `false`                               | A large preview with the value as text.                                                                           |
-| showActions        | `boolean`                                                  | No       | `true`                                | Apply and Cancel.                                                                                                 |
-| themeColors        | `string[]`                                                 | No       | brand, success, danger, warning, info | Palette names (a custom accent works) or colour strings. A palette name picks the colour the theme paints for it. |
-| recentColors       | `string[]`                                                 | No       | -                                     | The recent list, controlled. Unset, Apply fills an internal list of six.                                          |
-| contrastBackground | `string`                                                   | No       | `"#FFFFFF"`                           | What the contrast ratio is measured against.                                                                      |
-| color              | `PaletteName`                                              | No       | theme                                 | Chrome palette: focus rings, the selected view and Apply. The picked colour is never a class.                     |
-| size               | `"sm" \| "base" \| "lg"`                                   | No       | `"base"`                              | Area height, gaps, and the size of every inner control.                                                           |
-| radius             | `"none" \| "sm" \| "md" \| "lg" \| "full"`                 | No       | theme                                 | Corner preset. Unset (or any other value) follows the theme radius, else `md`.                                    |
-| orientation        | `"vertical" \| "horizontal"`                               | No       | `"vertical"`                          | `horizontal` puts the view switch, area and rails in a first column; it stacks below the `sm` breakpoint.         |
-| actionsAlign       | `"start" \| "center" \| "end"`                             | No       | `"end"`                               | Where Apply / Cancel sit, in reading direction.                                                                   |
-| sections           | `ColorPickerSection[]`                                     | No       | every section, in order               | Which sections render and in which order. A section also needs its `show*` flag.                                  |
-| disabled           | `boolean`                                                  | No       | `false`                               | Disables every control; the root gets `data-disabled="true"`.                                                     |
-| labels             | `Partial<ColorPickerLabels>`                               | No       | English                               | Replaces any visible or accessible string.                                                                        |
-| as                 | `"div" \| "section"`                                       | No       | `"div"`                               | Root element. Any other value falls back to `div` with a development warning.                                     |
-| cTag               | `string`                                                   | No       | -                                     | Preset from `componentConfig.ColorPicker[cTag]`; explicit props win.                                              |
-| className          | `string`                                                   | No       | -                                     | Extra classes on the root.                                                                                        |
+| Prop             | Type                                                       | Required | Default         | Description                                                                                                      |
+| ---------------- | ---------------------------------------------------------- | -------- | --------------- | ---------------------------------------------------------------------------------------------------------------- |
+| value            | `string`                                                   | No       | -               | The colour (`#hex`, `rgb()`, `hsl()`). Makes the picker controlled: a change its owner does not apply is undone. |
+| defaultValue     | `string`                                                   | No       | `"#975FF2"`     | The initial colour when uncontrolled. An 8-digit hex also sets the opacity.                                      |
+| alpha            | `number`                                                   | No       | -               | Opacity 0–100. Makes the opacity controlled.                                                                     |
+| defaultAlpha     | `number`                                                   | No       | `100`           | The initial opacity.                                                                                             |
+| onChange         | `(hex: string, details: ColorPickerChangeDetails) => void` | No       | -               | Every change from any control. `hex` is `#RRGGBB`; `details` adds `hex8`, `alpha`, `rgb`, `hsl` and `hsv`.       |
+| format           | `"hex" \| "rgb" \| "hsl"`                                  | No       | -               | The value field's format, controlled.                                                                            |
+| defaultFormat    | `"hex" \| "rgb" \| "hsl"`                                  | No       | `"hex"`         | The initial format.                                                                                              |
+| onFormatChange   | `(format) => void`                                         | No       | -               | The format select changed.                                                                                       |
+| viewMode         | `"square" \| "grid" \| "wheel"`                            | No       | -               | The area view, controlled.                                                                                       |
+| defaultViewMode  | `"square" \| "grid" \| "wheel"`                            | No       | `"square"`      | The initial area view.                                                                                           |
+| onViewModeChange | `(viewMode) => void`                                       | No       | -               | The view switch changed.                                                                                         |
+| color            | `PaletteName`                                              | No       | theme           | Chrome palette: focus rings, the selected view and Apply. The picked colour is never a class.                    |
+| size             | `"xs" \| "sm" \| "base" \| "lg" \| "xl"`                   | No       | `"base"`        | Area height, gaps, and the size of every inner control (each inner control takes the same size).                 |
+| radius           | `"none" \| "sm" \| "md" \| "lg" \| "full"`                 | No       | theme           | Corner preset. Unset (or any other value) follows the theme radius, else `md`.                                   |
+| orientation      | `"vertical" \| "horizontal"`                               | No       | `"vertical"`    | `horizontal` puts the view switch, area and rails in a first column; it stacks below the `sm` breakpoint.        |
+| children         | `ReactNode`                                                | No       | the default set | The parts, in the order drawn (see Composition).                                                                 |
+| disabled         | `boolean`                                                  | No       | `false`         | Disables every control; the root gets `data-disabled="true"`.                                                    |
+| labels           | `Partial<ColorPickerLabels>`                               | No       | English         | Replaces any visible or accessible string.                                                                       |
+| as               | `"div" \| "section"`                                       | No       | `"div"`         | Root element. Any other value falls back to `div` with a development warning.                                    |
+| cTag             | `string`                                                   | No       | -               | Preset from `componentConfig.ColorPicker[cTag]`; explicit props win.                                             |
+| className        | `string`                                                   | No       | -               | Extra classes on the root.                                                                                       |
 
 The root is a `role="group"` named "Color picker" unless `aria-label` / `aria-labelledby` is passed. Other DOM props and the `ref` go to the root.
 
-`ColorPickerSection`: `"contrast" | "viewModes" | "area" | "hue" | "alpha" | "input" | "themeColors" | "shades" | "recentColors" | "preview" | "actions"`.
-
 ### ColorPickerArea
+
+Inside a picker, `value`, `defaultValue`, `onChange`, `viewMode`, `color`, `size` and `radius` come from the picker; the props below are for the area on its own.
 
 | Prop         | Type                                       | Default                    | Description                                                      |
 | ------------ | ------------------------------------------ | -------------------------- | ---------------------------------------------------------------- |
@@ -115,7 +169,7 @@ The root is a `role="group"` named "Color picker" unless `aria-label` / `aria-la
 | onChange     | `(value: HSVColor) => void`                | -                          | Every pointer move and key press.                                |
 | viewMode     | `"square" \| "grid" \| "wheel"`            | `"square"`                 | The view.                                                        |
 | color        | `PaletteName`                              | theme                      | Focus ring palette.                                              |
-| size         | `"sm" \| "base" \| "lg"`                   | `"base"`                   | Height (square) or diameter (wheel).                             |
+| size         | `"xs" \| "sm" \| "base" \| "lg" \| "xl"`   | `"base"`                   | Height (square) or diameter (wheel).                             |
 | radius       | `"none" \| "sm" \| "md" \| "lg" \| "full"` | theme                      | Corner preset.                                                   |
 | disabled     | `boolean`                                  | `false`                    | Out of the tab order; pointer and keys do nothing.               |
 | aria-label   | `string`                                   | per view                   | "Saturation and brightness", "Color grid", "Hue and saturation". |
@@ -123,24 +177,38 @@ The root is a `role="group"` named "Color picker" unless `aria-label` / `aria-la
 
 ### ColorPickerContrast
 
-| Prop       | Type                     | Default            | Description                                              |
-| ---------- | ------------------------ | ------------------ | -------------------------------------------------------- |
-| color      | `string`                 | required           | The foreground colour. Unparseable reads 1.00:1.         |
-| background | `string`                 | `"#FFFFFF"`        | What it is measured against.                             |
-| size       | `"sm" \| "base" \| "lg"` | `"base"`           | Text and sample size.                                    |
-| title      | `string`                 | `"Contrast ratio"` | The heading; it also names the levels list.              |
-| cTag       | `string`                 | -                  | Preset from `componentConfig.ColorPickerContrast[cTag]`. |
+| Prop       | Type                                     | Default            | Description                                                                                    |
+| ---------- | ---------------------------------------- | ------------------ | ---------------------------------------------------------------------------------------------- |
+| color      | `string`                                 | the picked colour  | The foreground colour. Alone, required: without it nothing is drawn. Unparseable reads 1.00:1. |
+| background | `string`                                 | `"#FFFFFF"`        | What it is measured against.                                                                   |
+| size       | `"xs" \| "sm" \| "base" \| "lg" \| "xl"` | `"base"`           | Text and sample size.                                                                          |
+| title      | `string`                                 | `"Contrast ratio"` | The heading; it also names the levels list.                                                    |
+| cTag       | `string`                                 | -                  | Preset from `componentConfig.ColorPickerContrast[cTag]`.                                       |
+
+### Section parts
+
+Every section part (`ColorPickerViewModes`, `ColorPickerHue`, `ColorPickerAlpha`, `ColorPickerFields`, `ColorPickerSwatches`, `ColorPickerPreview`, `ColorPickerActions`, `ColorPickerApply`, `ColorPickerCancel`) takes these, besides its own props listed under [Composition](#composition):
+
+| Prop      | Type            | Default | Description                                                                                                         |
+| --------- | --------------- | ------- | ------------------------------------------------------------------------------------------------------------------- |
+| cTag      | `string`        | -       | Preset from `componentConfig.<PartName>[cTag]` (e.g. `componentConfig.ColorPickerApply[cTag]`); explicit props win. |
+| className | `string`        | -       | Classes after the part's own, on its outermost element (the row, the switch, the swatch section, the button).       |
+| style     | `CSSProperties` | -       | Inline styles on the same element `className` lands on, merged over the part's own.                                 |
 
 ---
 
 ## Basic Usage
 
 ```tsx
-<ColorPicker
-  defaultValue="#2563EB"
-  onChange={(hex) => console.log(hex)}
-  onApply={(hex, { alpha }) => save(hex, alpha)}
-/>
+<ColorPicker defaultValue="#2563EB" onChange={(hex) => console.log(hex)}>
+  <ColorPickerArea />
+  <ColorPickerHue />
+  <ColorPickerFields />
+  <ColorPickerActions>
+    <ColorPickerCancel onClick={close} />
+    <ColorPickerApply onApply={(hex, { alpha }) => save(hex, alpha)} />
+  </ColorPickerActions>
+</ColorPicker>
 ```
 
 ---
@@ -162,14 +230,24 @@ A controlled picker shows exactly `value`: if its owner ignores a change, the pi
 
 ```tsx
 <ColorPicker
-  showAlpha
-  showPreview
   defaultAlpha={60}
   onChange={(hex, { alpha, hex8 }) => console.log(hex8)}
-/>
+>
+  <ColorPickerArea />
+  <ColorPickerHue />
+  <ColorPickerAlpha />
+  <ColorPickerFields />
+  <ColorPickerPreview />
+</ColorPicker>
 ```
 
 `hex` stays `#RRGGBB`; the opacity is in `details.alpha` (0–100) and `details.hex8` (`#RRGGBBAA`). Typing an 8-digit hex, `rgba()` or `hsla()` into the value field sets the opacity too.
+
+---
+
+## Copy
+
+`ColorPickerHue` ends with a copy button. It writes the colour as `#RRGGBB` (`#RRGGBBAA` while translucent) to the clipboard; for 1.5 seconds its icon turns into a check and its name changes from "Copy color" to "Color copied". It follows `disabled`. Its names are fixed English strings: `labels` does not cover them.
 
 ---
 
@@ -183,12 +261,26 @@ A controlled picker shows exactly `value`: if its owner ignores a change, the pi
 
 ---
 
-## Layout and sections
+## Layout and order
 
 ```tsx
-<ColorPicker orientation="horizontal" showAlpha showShades />
+<ColorPicker orientation="horizontal">
+  <ColorPickerArea />
+  <ColorPickerHue />
+  <ColorPickerAlpha />
+  <ColorPickerFields />
+  <ColorPickerSwatches colors="shades" />
+</ColorPicker>
 
-<ColorPicker sections={["area", "hue", "input", "actions"]} actionsAlign="start" />
+<ColorPicker>
+  <ColorPickerArea />
+  <ColorPickerHue />
+  <ColorPickerFields />
+  <ColorPickerActions className="justify-start">
+    <ColorPickerCancel />
+    <ColorPickerApply />
+  </ColorPickerActions>
+</ColorPicker>
 ```
 
 ---
@@ -196,14 +288,17 @@ A controlled picker shows exactly `value`: if its owner ignores a change, the pi
 ## Swatches
 
 ```tsx
-<ColorPicker
-  themeColors={["brand", "ocean", "#0EA5E9"]} // palette names (custom accents too) or colours
-  recentColors={recent} // controlled; unset, Apply fills it
-  showShades
-/>
+<ColorPicker>
+  <ColorPickerArea />
+  {/* palette names (custom accents too) or colours */}
+  <ColorPickerSwatches colors={["brand", "ocean", "#0EA5E9"]} />
+  <ColorPickerSwatches colors="shades" />
+  {/* the colours applied with ColorPickerApply; or pass your own list */}
+  <ColorPickerSwatches colors="recent" />
+</ColorPicker>
 ```
 
-A palette-name swatch is painted by its palette scope and picks the colour the theme paints for that name (its `fill` role), read in the browser.
+A row with no swatches (an empty recent list) is not drawn. A palette-name swatch is painted by its palette scope and picks the colour the theme paints for that name (its `fill` role), read in the browser.
 
 ---
 
@@ -215,6 +310,33 @@ const [hsv, setHsv] = React.useState({ h: 200, s: 70, v: 80 });
 
 <ColorPickerContrast color="#767676" background="#FFFFFF" />
 ```
+
+On their own, the area is controlled or uncontrolled through `value` / `defaultValue`, and the contrast needs a `color`. Inside a picker both follow the picker's colour.
+
+---
+
+## In a popover
+
+The picker draws its own panel (fill, edge, shadow) in light and dark mode. Written inside a `PopoverSurface`, it takes over the surface: the popover keeps positioning, focus and Escape but draws no fill, edge, shadow or tip of its own, so the picker never sits inside a second frame. Without this, the popover's default white surface, which stays white in dark mode, would show as a light edge and a white tip around a dark picker. Nothing needs to be set:
+
+```tsx
+<Popover placement="bottom-start">
+  <PopoverTrigger>
+    <Button>Pick a colour</Button>
+  </PopoverTrigger>
+  <PopoverSurface aria-label="Colour">
+    <ColorPicker value={hex} onChange={setHex}>
+      <ColorPickerArea />
+      <ColorPickerHue />
+      <ColorPickerFields />
+    </ColorPicker>
+  </PopoverSurface>
+</Popover>
+```
+
+- `withArrow` has no effect while a picker is inside: a tip in the popover's colour would not match the picker's panel.
+- The surface has no `PopoverTitle`, so give it an `aria-label`.
+- See it working in Components/ColorSwatch → Showcase, "Group with Custom Colour". There, the last swatch of a `ColorSwatchGroup` opens the picker.
 
 ---
 
@@ -228,6 +350,7 @@ const [hsv, setHsv] = React.useState({ h: 200, s: 70, v: 80 });
 | Hue / opacity rails   | The Slider keys: arrows, Page Up / Down, Home / End                                                                  |
 | View switch           | The SegmentedControl radio-group keys                                                                                |
 | Value / opacity field | A complete value applies as you type; Enter or leaving the field applies a shorter one or restores the current value |
+| Copy button           | Tab to it, Enter / Space to copy                                                                                     |
 | Swatches              | Tab to a swatch, Enter / Space to pick it                                                                            |
 
 ---
@@ -235,7 +358,7 @@ const [hsv, setHsv] = React.useState({ h: 200, s: 70, v: 80 });
 ## Accessibility
 
 - The root is a named `group`. The square and wheel are `role="slider"` with an `aria-valuetext` that speaks both values ("Saturation 33%, brightness 60%"); the grid is a `radiogroup` of cells named by their hex.
-- Every rail, select and field has an accessible name; every string can be translated with `labels`.
+- Every rail, select, field and button has an accessible name; every string except the copy button's can be translated with `labels`.
 - Swatch rows are `radiogroup`s named by their visible title: each swatch is a `role="radio"`, `aria-checked` while it is the picked colour (never `aria-pressed`: picking a colour is one choice among several). One tab stop, the checked swatch or else the first; the arrows move and pick, wrapping at the ends and following the reading direction; Home / End jump to the ends. The picked swatch shows a check, not a ring, so it never looks like the focus ring.
 - The contrast levels are a list named by the heading, and each says "passes" or "fails" in text, not only in colour. The ratio is truncated, never rounded up into a pass.
 - Disabled: the square and wheel get `aria-disabled` and leave the tab order; fields, buttons, grid cells and swatches are natively disabled.
@@ -250,7 +373,7 @@ const [hsv, setHsv] = React.useState({ h: 200, s: 70, v: 80 });
 // component.config.ts
 export const componentConfig = {
   ColorPicker: {
-    compact: { size: "sm", sections: ["area", "hue", "input"] },
+    compact: { size: "sm", orientation: "horizontal" },
   },
 } satisfies ComponentConfig;
 ```
@@ -258,3 +381,31 @@ export const componentConfig = {
 ```tsx
 <ColorPicker cTag="compact" />
 ```
+
+---
+
+## Changes in this version
+
+### `cTag`, `className` and `style` on every part
+
+- `cTag` is new on `ColorPickerHue`, `ColorPickerAlpha`, `ColorPickerPreview`, `ColorPickerFields`, `ColorPickerViewModes`, `ColorPickerActions`, `ColorPickerApply`, `ColorPickerCancel` and `ColorPickerSwatches`: each merges `componentConfig.<PartName>[cTag]` under its props.
+- `className` and `style` are new on `ColorPickerApply` and `ColorPickerCancel` (on the button) and `ColorPickerSwatches` (on the titled section).
+
+### Sections as parts
+
+| Before                                                | After                                                                                                          |
+| ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `sections={[…]}` (order) and eight `show*` flags      | Parts written as children, in order; leave one out and it is not drawn                                         |
+| `showContrast`, `contrastBackground`                  | `<ColorPickerContrast background={…} />`                                                                       |
+| `showViewModes`                                       | `<ColorPickerViewModes />`                                                                                     |
+| `area` / `hue` sections                               | `<ColorPickerArea />`, `<ColorPickerHue />`                                                                    |
+| `showAlpha`                                           | `<ColorPickerAlpha />` (the rail; it also turns on the opacity field)                                          |
+| `input` section                                       | `<ColorPickerFields />`                                                                                        |
+| `showThemeColors`, `themeColors`                      | `<ColorPickerSwatches colors={[…]} />`                                                                         |
+| `showShades`                                          | `<ColorPickerSwatches colors="shades" />`                                                                      |
+| `showRecentColors`, `recentColors`                    | `<ColorPickerSwatches colors="recent" />`, or your own list in `colors`                                        |
+| `showPreview`                                         | `<ColorPickerPreview />`                                                                                       |
+| `showActions`, `actionsAlign`, `onApply`, `onCancel`  | `<ColorPickerActions className="justify-…">` with `<ColorPickerCancel onClick>` / `<ColorPickerApply onApply>` |
+| `ColorPickerSection`, `ColorPickerActionsAlign` types | Removed                                                                                                        |
+
+`ColorPickerArea` and `ColorPickerContrast` work both inside a picker (following its colour) and on their own; `ColorPickerContrast`'s `color` is optional inside a picker. With no children the picker draws the same default set as before. The opacity rail is now its own row under the hue rail, aligned to it.

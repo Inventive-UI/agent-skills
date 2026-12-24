@@ -11,42 +11,23 @@
   - [Example](#example)
 - [Props](#props)
   - [Email Input Props](#email-input-props)
+- [Children](#children)
 - [Base Field Props](#base-field-props)
 - [Email Input Type](#email-input-type)
   - [Example](#example-1)
 - [Email Autocomplete](#email-autocomplete)
-  - [Example](#example-2)
 - [Native HTML Input Props](#native-html-input-props)
 - [Focus Style Configuration](#focus-style-configuration)
   - [Focus Style Props](#focus-style-props)
   - [Supported Variants](#supported-variants)
 - [Email Validation](#email-validation)
-  - [Example](#example-3)
+  - [Example](#example-2)
 - [Custom Validation Rules](#custom-validation-rules)
 - [Required Email Input](#required-email-input)
-- [Validation Messages](#validation-messages)
   - [Show Validation Message](#show-validation-message)
 - [Prefix and Suffix](#prefix-and-suffix)
-- [Prefix and Suffix Add-ons](#prefix-and-suffix-add-ons)
-- [Control Status](#control-status)
-  - [Slot Dependency](#slot-dependency)
-- [Floating Label](#floating-label)
-- [Controlled Email Input](#controlled-email-input)
-- [Disabled Email Input](#disabled-email-input)
-- [Loading Email Input](#loading-email-input)
-- [Clearable Email Input](#clearable-email-input)
-- [Full Width Email Input](#full-width-email-input)
-- [Different Sizes](#different-sizes)
-- [Appearance](#appearance)
-- [Semantic State](#semantic-state)
-- [JSON Configuration](#json-configuration)
-- [Accessibility](#accessibility)
-  - [Supported ARIA Properties](#supported-aria-properties)
-  - [Common HTML Properties](#common-html-properties)
-  - [Accessibility Example](#accessibility-example)
-- [Dependencies](#dependencies)
-  - [Email-Specific Dependencies](#email-specific-dependencies)
-- [Other Slot-Based Props](#other-slot-based-props)
+- [Add-ons](#add-ons)
+- [Infotip](#infotip)
 - [Implementation Notes](#implementation-notes)
 <!-- toc:end -->
 
@@ -64,14 +45,14 @@ The Email Input supports:
 - Controlled input values
 - Email validation
 - Custom validation rules
-- Clearable input
+- Clear button (`<InputClear />`)
 - Loading state
 - Disabled state
-- Prefix and suffix content
-- Prefix and suffix add-ons
+- Prefix and suffix content (children around `<InputControl />`)
+- Add-ons (in an `<InputGroup>`)
 - Inline validation messages
-- Control status
-- Floating labels
+- Infotip (`<Infotip>` child)
+- Floating labels (`<InputLabel>`)
 - Focus and hover styling
 - Semantic colors
 - Different sizes
@@ -86,7 +67,14 @@ The Email Input supports:
 ## Import
 
 ```tsx
-import { InputEmail } from "@inventive-ui/components";
+import {
+  InputEmail,
+  InputLabel,
+  InputControl,
+  InputAffix,
+  InputClear,
+  InputGroup,
+} from "@inventive-ui/components";
 ```
 
 ---
@@ -103,7 +91,7 @@ The input type is handled internally by the component, so you do not need to pas
 import { InputEmail } from "@inventive-ui/components";
 
 function BasicEmailInput() {
-  return <InputEmail placeholder="Enter your email" />;
+  return <InputEmail aria-label="Email" placeholder="Enter your email" />;
 }
 ```
 
@@ -122,7 +110,7 @@ Use `InputEmail` when the input is intended for email values such as:
 
 ### Email Input Props
 
-The Email Input uses `InputProps`.
+The Email Input uses `InputEmailProps`: `InputProps` without the props that belong to other input types (password, card, tag, number, telephone, number-format and OTP props are compile errors here).
 
 `InputProps` is composed from:
 
@@ -136,8 +124,27 @@ The Email Input does not add additional public email-specific props beyond the s
 The component internally handles:
 
 - `type="email"`
-- `autoComplete="email"`
+- `autoComplete="email"` and `inputMode="email"` (either can be overridden by passing your own)
 - Built-in email validation
+- A default placeholder, `"your@example.com"`, when neither `placeholder` nor an `<InputLabel>` is set
+
+---
+
+## Children
+
+Content is written as children. Props are data and behaviour.
+
+| Child              | Description                                                                                                                     |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
+| `<InputControl />` | Marks where the text box sits. Parts before it are prefixes, parts after it are suffixes.                                       |
+| `<InputAffix>`     | Groups several items inside the border (`<Text>`, an `Asset`, a `Button`, `<InputClear />`). A single element is its own affix. |
+| `<InputClear />`   | A clear button; shows only when there is a value. Write it inside an `<InputAffix>`.                                            |
+| `<InputLabel>`     | The floating label.                                                                                                             |
+| `<Infotip>`        | The info icon beside the field, with its own `TooltipContent`.                                                                  |
+
+Add-ons are not children of the field: they go in an `<InputGroup>` around it.
+
+The Email Input has no character counter.
 
 ---
 
@@ -145,40 +152,34 @@ The component internally handles:
 
 The following properties are available through `BaseFieldProps`.
 
-| Prop                    | Type                    | Required | Default     | Description                                               |
-| ----------------------- | ----------------------- | -------- | ----------- | --------------------------------------------------------- |
-| `allowClear`            | `boolean`               | No       | -           | Allows the user to clear the current input value.         |
-| `clearIcon`             | `AssetOrNode`           | No       | `"@close"`  | Icon for the clear button. Defaults to `"@close"`.        |
-| `loading`               | `boolean`               | No       | -           | Displays the loading state.                               |
-| `invalid`               | `boolean`               | No       | -           | Indicates that the input is invalid.                      |
-| `disabled`              | `boolean`               | No       | -           | Disables interaction with the input.                      |
-| `readOnly`              | `boolean`               | No       | -           | Prevents the user from modifying the input value.         |
-| `required`              | `boolean`               | No       | -           | Indicates that an email value is required.                |
-| `variant`               | `ExtendedVariant`       | No       | `"outline"` | Controls the visual variant of the input.                 |
-| `focusStyle`            | `FocusStyleConfig`      | No       | -           | Configures custom focus styling.                          |
-| `color`                 | `InputColor`            | No       | -           | Controls the input color theme.                           |
-| `size`                  | `Size`                  | No       | -           | Controls the input size.                                  |
-| `radius`                | `ComponentRadius`       | No       | -           | Controls the input border radius.                         |
-| `spacing`               | `ComponentSpacing`      | No       | -           | Controls the input spacing.                               |
-| `font`                  | `ComponentFont`         | No       | -           | Controls the input font family.                           |
-| `state`                 | `InputState`            | No       | -           | Sets the semantic input state.                            |
-| `focused`               | `boolean`               | No       | -           | Applies focused styling.                                  |
-| `hovered`               | `boolean`               | No       | -           | Applies hovered styling.                                  |
-| `selected`              | `boolean`               | No       | -           | Applies selected styling.                                 |
-| `cTag`                  | `string`                | No       | -           | Analytics or configuration tag.                           |
-| `validationRules`       | `ValidationRule[]`      | No       | -           | Defines additional validation rules applied to the input. |
-| `prefix`                | `InputAffix`            | No       | -           | Content displayed before the input value.                 |
-| `suffix`                | `InputAffix`            | No       | -           | Content displayed after the input value.                  |
-| `prefixAddon`           | `InputAffix`            | No       | -           | Content displayed before the input container.             |
-| `suffixAddon`           | `InputAffix`            | No       | -           | Content displayed after the input container.              |
-| `inlineMessage`         | `Record<string, any>`   | No       | -           | Inline message to show, as `{ description, state }`.      |
-| `showValidationMessage` | `boolean`               | No       | -           | Controls whether the validation message is displayed.     |
-| `infotipProps`          | `Partial<InfotipProps>` | No       | -           | Shows an Infotip next to the field.                       |
-| `appearance`            | `"soft" \| "dualTone"`  | No       | -           | Controls the visual appearance of the input.              |
-| `fullWidth`             | `boolean`               | No       | -           | Expands the input to the full available width.            |
-| `floatingLabel`         | `any`                   | No       | -           | Configures floating label behavior.                       |
-| `className`             | `string`                | No       | -           | Applies a custom CSS class to the field container.        |
-| `style`                 | `React.CSSProperties`   | No       | -           | Applies inline styles to the input element.               |
+| Prop                    | Type                   | Required | Default      | Description                                                             |
+| ----------------------- | ---------------------- | -------- | ------------ | ----------------------------------------------------------------------- |
+| `loading`               | `boolean`              | No       | `false`      | Displays the loading state.                                             |
+| `invalid`               | `boolean`              | No       | `false`      | Error state and `aria-invalid="true"`.                                  |
+| `disabled`              | `boolean`              | No       | `false`      | Disables interaction with the input.                                    |
+| `readOnly`              | `boolean`              | No       | `false`      | Prevents the user from modifying the input value.                       |
+| `required`              | `boolean`              | No       | `false`      | Indicates that an email value is required.                              |
+| `variant`               | `ExtendedVariant`      | No       | `"outline"`  | Controls the visual variant of the input.                               |
+| `focusStyle`            | `FocusStyleConfig`     | No       | -            | Configures custom focus styling.                                        |
+| `color`                 | `InputColor`           | No       | -            | Controls the input color theme. Falls back to the theme's global color. |
+| `size`                  | `Size`                 | No       | `"base"`     | Controls the input size.                                                |
+| `radius`                | `ComponentRadius`      | No       | -            | Controls the input border radius.                                       |
+| `spacing`               | `ComponentSpacing`     | No       | -            | Controls the input spacing.                                             |
+| `state`                 | `InputState`           | No       | -            | Sets the semantic input state.                                          |
+| `focused`               | `boolean`              | No       | -            | Applies focused styling.                                                |
+| `hovered`               | `boolean`              | No       | -            | Applies hovered styling.                                                |
+| `selected`              | `boolean`              | No       | -            | Applies selected styling.                                               |
+| `cTag`                  | `string`               | No       | -            | Analytics or configuration tag.                                         |
+| `validationRules`       | `ValidationRule[]`     | No       | -            | Defines additional validation rules applied to the input.               |
+| `inlineMessage`         | `Record<string, any>`  | No       | -            | Inline message to show, as `{ description, state }`.                    |
+| `showValidationMessage` | `boolean`              | No       | `true`       | Controls whether the validation message is displayed.                   |
+| `appearance`            | `"soft" \| "dualTone"` | No       | `"dualTone"` | Controls the visual appearance of the input.                            |
+| `fullWidth`             | `boolean`              | No       | -            | Expands the input to the full available width.                          |
+| `className`             | `string`               | No       | -            | Applies a custom CSS class to the field container.                      |
+| `style`                 | `React.CSSProperties`  | No       | -            | Applies inline styles to the input element.                             |
+
+> [!NOTE]
+> Removed props: `label`, `floatingLabel`, `prefix`, `suffix`, `prefixAddon`, `suffixAddon`, `clearable`, `clearIcon`, `onClear`, `infotip` and `font`. They are ignored, kept off the DOM, and logged once in development. Use the children above instead.
 
 ---
 
@@ -212,21 +213,16 @@ The component already handles the email input type internally.
 
 ## Email Autocomplete
 
-The Email Input automatically sets:
+The Email Input sets, unless you pass your own:
 
 ```tsx
 autoComplete = "email";
+inputMode = "email";
 ```
 
 This allows browsers and assistive technologies to identify the field as an email-address input.
 
 You do not need to configure `autoComplete="email"` manually.
-
-### Example
-
-```tsx
-<InputEmail placeholder="Enter your email" />
-```
 
 ---
 
@@ -259,7 +255,9 @@ Common native HTML properties include:
 | `onMouseEnter` | `React.MouseEventHandler<HTMLInputElement>`  | No       | Called when the pointer enters the input.      |
 | `onMouseLeave` | `React.MouseEventHandler<HTMLInputElement>`  | No       | Called when the pointer leaves the input.      |
 
-The Email Input internally controls the `type` and `autoComplete` values.
+The Email Input sets `type="email"`; leave `type` unset (a `type` you pass is spread over it). `autoComplete` and `inputMode` default to `"email"` and can be overridden.
+
+To style the native `<input>` itself, use `<InputControl className style />`.
 
 ---
 
@@ -315,7 +313,7 @@ The default validation message is:
 Please enter a valid email
 ```
 
-The built-in rule is applied whenever the email value changes or loses focus.
+The built-in rule runs when the input loses focus. An empty field is not checked against it (only `required` applies to an empty value).
 
 ### Example
 
@@ -360,9 +358,7 @@ The custom rules are merged with the built-in email validation rule.
 />
 ```
 
-The component combines the provided validation rules with its built-in email rule.
-
-Validation rules are evaluated in the order provided to the validation utility, followed by the built-in email validation rule.
+When the field is empty, only `required` (prop or rule) is checked. Otherwise your rules are evaluated in the order provided, followed by the built-in email rule, stopping at the first failure. A failing rule without a `description` shows no message.
 
 ---
 
@@ -394,27 +390,9 @@ You can also provide a custom validation message:
 
 ---
 
-## Validation Messages
-
-The Email Input updates its validation message when the value changes and when the input loses focus.
-
-The `inlineMessage` prop provides the slot configuration used to render the inline message.
-
-```tsx
-<InputEmail
-  placeholder="Enter your email"
-  inlineMessage={{
-    description: "Please enter a valid email",
-    state: "error",
-  }}
-/>
-```
-
-The message renders the object's `description`, coloured by its `state`.
-
 ### Show Validation Message
 
-Use `showValidationMessage` to control whether the validation message is displayed.
+Use `showValidationMessage` to control whether the validation message is displayed (default `true`; `false` keeps the state colour but hides the message).
 
 ```tsx
 <InputEmail
@@ -433,111 +411,91 @@ Use `showValidationMessage` to control whether the validation message is display
 
 ## Prefix and Suffix
 
-Use `prefix` and `suffix` to display content around the email input.
+Write content around `<InputControl />`: before it is a prefix, after it a suffix. A single element is its own affix; group several in one `<InputAffix>`. Text is always a `<Text>`.
 
 ```tsx
-<InputEmail placeholder="Enter your email" prefix="@" suffix=".com" />
+<InputEmail placeholder="Enter your email">
+  <Asset value="@mail" />
+  <InputControl />
+  <Text>.com</Text>
+</InputEmail>
 ```
 
-Both properties use:
+Several items on one side go in one `<InputAffix>`:
 
 ```tsx
-InputAffix;
+<InputEmail aria-label="Email">
+  <Asset value="@mail" />
+  <InputControl />
+  <InputAffix>
+    <InputClear />
+    <Button aria-label="Send" onClick={send}>
+      <Asset value="@send" />
+    </Button>
+  </InputAffix>
+</InputEmail>
 ```
 
-`InputAffix` supports:
-
-```tsx
-InputAffixItem | InputAffixItem[]
-// InputAffixItem = AssetOrNode | InputAffixButton
-```
+Without `<InputControl />`, every part is a prefix. An icon-only Button needs an `aria-label`.
 
 ---
 
-## Prefix and Suffix Add-ons
+## Add-ons
 
-Use `prefixAddon` and `suffixAddon` for content outside the main input area.
+Add-ons sit outside the border, in an `<InputGroup>` around the field. A single item is passed directly.
 
 ```tsx
-<InputEmail placeholder="Enter your email" prefixAddon="Email:" />
+<InputGroup>
+  <Text>Email:</Text>
+  <InputEmail placeholder="Enter your email" />
+</InputGroup>
 ```
 
-Both properties use the `InputAffix` type.
+Add-on Buttons and Selects follow the field's `variant`, `appearance`, `radius` and `size`.
 
 ---
 
-## Control Status
+## Infotip
 
-Use `infotipProps` to display additional information, guidance, or contextual help.
+Write an `<Infotip>` child to display additional information, guidance, or contextual help. It has its own slot, so where you write it doesn't matter.
 
 ```tsx
-<InputEmail
-  placeholder="Enter your email"
-  infotipProps={{
-    icon: {
-      type: "icon",
-      name: "@info",
-    },
-    color: "neutral",
-    tooltip: {
-      title: {
-        children: "Email Address",
-      },
-      description: {
-        children: "Enter a valid email address.",
-      },
-      placement: "bottom",
-      trigger: "hover",
-      variant: "solid",
-      appearance: "strong",
-      showArrow: true,
-    },
-  }}
-/>
+<InputEmail placeholder="Enter your email">
+  <Infotip color="neutral" as="button">
+    <TooltipContent>
+      <TooltipIcon>
+        <Asset value={{ type: "icon", name: "@info", filled: false }} />
+      </TooltipIcon>
+      <TooltipTitle>Email Address</TooltipTitle>
+      <TooltipDescription>Enter a valid email address.</TooltipDescription>
+    </TooltipContent>
+  </Infotip>
+</InputEmail>
 ```
 
-`infotipProps` accepts `Partial<InfotipProps>`.
+- `as="button"` makes the Infotip a button, so keyboard users can reach it.
+- The tooltip's content is a `TooltipContent` child: `TooltipIcon`, `TooltipTitle`, `TooltipDescription`.
 
-### Slot Dependency
+````
 
-`infotipProps` does not define the complete configuration of its child content.
-
-The available properties depend on the Slot type being passed.
-
-For example:
-
-```text
-infotipProps
-    ↓
-Slot
-    ↓
-infotip
-    ↓
-tooltip configuration
-```
-
-Therefore, `infotipProps` should be documented according to the specific Slot type being used.
+The tooltip's content is a `TooltipContent` child (with an `<Asset>` child for another glyph); `tooltip` sets the tooltip's frame props. The Infotip button is named "More information" by default; give it an `aria-label` that says what it explains.
 
 ---
 
 ## Floating Label
 
-The `floatingLabel` property can be used when floating-label behavior is required.
+Write an `<InputLabel>` child for a floating label.
 
 ```tsx
-<InputEmail
-  floatingLabel={{
-    label: "Email",
-    float: "in",
-    prefix: {
-      type: "icon",
-      name: "mail",
-    },
-  }}
-/>
-```
+<InputEmail>
+  <InputLabel float="in">
+    <Asset value="@mail" />
+    Email
+  </InputLabel>
+</InputEmail>
+````
 
-The exact configuration depends on the supported floating-label Slot/configuration.
+An `<Asset>` before the text is the label's icon. `float` is `"in"` (default), `"on"`, `"over"` or `"out"`; a value the variant does not support falls back to its first supported one. The label names the input through `aria-labelledby`.
 
 ---
 
@@ -562,7 +520,7 @@ function ControlledEmailInput() {
 }
 ```
 
-The Email Input validates the new value whenever `onChange` is triggered.
+The Email Input validates the value when the input loses focus, not on every `onChange`.
 
 ---
 
@@ -589,10 +547,15 @@ Use `loading` when the application is performing an operation related to the ema
 ## Clearable Email Input
 
 ```tsx
-<InputEmail id="email" placeholder="Enter your email" allowClear />
+<InputEmail id="email" placeholder="Enter your email">
+  <InputControl />
+  <InputAffix>
+    <InputClear />
+  </InputAffix>
+</InputEmail>
 ```
 
-Use `allowClear` when the user should be able to clear the current email value.
+`<InputClear />` shows only when there is a value. It takes `onClear`, `label` (default `"Clear input"`) and an `<Asset>` child to replace the `@close` icon.
 
 ---
 
@@ -655,24 +618,31 @@ The exact supported values are defined by `InputState`.
 
 ## JSON Configuration
 
-The Email Input can also be configured using a JSON-compatible configuration object.
+The Email Input's props can be held in a JSON-compatible object. Content (label, icons, clear) is children, so it is written in JSX.
 
 ```tsx
-const emailInputConfig = {
+import type { InputEmailProps } from "@inventive-ui/components";
+
+const emailInputConfig: InputEmailProps = {
   name: "email",
   placeholder: "Enter your email",
   appearance: "dualTone",
   size: "base",
   radius: "md",
   fullWidth: true,
-  allowClear: true,
 };
 ```
 
 Usage:
 
 ```tsx
-<InputEmail {...emailInputConfig} />
+<InputEmail {...emailInputConfig}>
+  <InputLabel>Email</InputLabel>
+  <InputControl />
+  <InputAffix>
+    <InputClear />
+  </InputAffix>
+</InputEmail>
 ```
 
 The email type and email autocomplete behavior are handled internally by `InputEmail`.
@@ -698,11 +668,13 @@ The Email Input supports standard HTML and ARIA accessibility properties.
 
 ### Common HTML Properties
 
-| Property | Type                          | Description                                |
-| -------- | ----------------------------- | ------------------------------------------ |
-| `id`     | `string`                      | HTML identifier for the input.             |
-| `name`   | `string`                      | Name associated with the input value.      |
-| `ref`    | `React.Ref<HTMLInputElement>` | Reference to the underlying input element. |
+| Property | Type                        | Description                                             |
+| -------- | --------------------------- | ------------------------------------------------------- |
+| `id`     | `string`                    | HTML identifier for the input.                          |
+| `name`   | `string`                    | Name associated with the input value.                   |
+| `ref`    | `React.Ref<HTMLDivElement>` | Reference to the field's outer box (not the `<input>`). |
+
+Name the field with an `<InputLabel>` (linked through `aria-labelledby` automatically), an `aria-label`, or your own `aria-labelledby`; a placeholder is not a name. `aria-describedby` points at the validation message while one shows (your own `aria-describedby` replaces that link), and `aria-required` follows `required`.
 
 ### Accessibility Example
 
@@ -733,15 +705,16 @@ The Email Input uses the following shared types and functionality:
 
 - `BaseFieldProps` — Provides common field behavior, styling, states, validation, and configuration.
 - `React.InputHTMLAttributes<HTMLInputElement>` — Provides native HTML input properties and event handlers.
-- `Slot` — Provides configurable UI content such as prefixes, suffixes, inline messages, and control status.
+- `InputControl`, `InputAffix`, `InputLabel`, `InputClear` — The shared Input parts.
+- `InputGroup` — Joins add-ons to the field.
+- `Button` / `Asset` / `Text` — Content inside affixes and add-ons, and the clear button.
+- `Infotip` — An `<Infotip>` child.
 - `ValidationRule` — Provides configurable validation behavior.
-- `InputAffix` — Provides prefix, suffix, and add-on content.
 - `InputColor` — Provides input color configuration.
 - `Size` — Provides supported input sizes.
 - `InputState` — Provides semantic input states.
 - `ComponentRadius` — Provides border-radius configuration.
 - `ComponentSpacing` — Provides spacing configuration.
-- `ComponentFont` — Provides font configuration.
 - `validateInputValue` — Performs validation against required and configured validation rules.
 - `useInputContext` — Provides access to the input context and inline validation message handling.
 
@@ -762,38 +735,24 @@ This rule is automatically combined with the user-provided `validationRules`.
 
 ---
 
-## Other Slot-Based Props
-
-The following Email Input props accept slot-based configurations:
-
-| Prop            | Type                    | Dependency                                                                |
-| --------------- | ----------------------- | ------------------------------------------------------------------------- |
-| `infotipProps`  | `Partial<InfotipProps>` | Props for the Infotip shown next to the field.                            |
-| `inlineMessage` | `Record<string, any>`   | `{ description, state }` of the message shown under the field.            |
-| `prefix`        | `InputAffix`            | Can contain a string, Slot, or array of strings/Slots.                    |
-| `suffix`        | `InputAffix`            | Can contain a string, Slot, or array of strings/Slots.                    |
-| `prefixAddon`   | `InputAffix`            | Can contain a string, Slot, or array of strings/Slots.                    |
-| `suffixAddon`   | `InputAffix`            | Can contain a string, Slot, or array of strings/Slots.                    |
-| `floatingLabel` | `any`                   | Configuration depends on the supported floating-label Slot/configuration. |
-
 ## Implementation Notes
 
 - Use `InputEmail` for email address input.
 - Do not pass `type="email"` manually; the component sets it internally.
-- The component automatically sets `autoComplete="email"`.
+- The component sets `autoComplete="email"` and `inputMode="email"` unless you pass your own.
 - The component automatically applies email pattern validation.
 - Custom `validationRules` are combined with the built-in email validation rule.
-- Validation runs when the input value changes and when the input loses focus.
+- Validation runs when the input loses focus.
 - Use `required` when an email address is mandatory.
-- Use `allowClear` when the input should provide a clear action.
-- Use `prefix` and `suffix` for content associated with the input value.
-- Use `prefixAddon` and `suffixAddon` for content outside the main input area.
-- Use `infotipProps` for contextual information or status guidance.
-- Use `inlineMessage` for configuring the validation-message Slot.
+- Use `<InputAffix><InputClear /></InputAffix>` for a clear button.
+- Write content before `<InputControl />` for a prefix, after it for a suffix.
+- Use an `<InputGroup>` for add-ons outside the border.
+- Use an `<Infotip>` child for contextual information.
+- Use `<InputLabel>` for a floating label.
+- Use `inlineMessage` to set the message shown under the field (`{ description, state }`).
 - Use `focusStyle` to customize focus styling.
 - Use `fullWidth` when the input should occupy the available width.
-- Use `floatingLabel` when floating-label behavior is required.
 - Use `value` and `onChange` when implementing a controlled input.
 - Native HTML properties such as `id`, `name`, `placeholder`, `required`, `maxLength`, `minLength`, and event handlers can be passed directly.
 - The underlying HTML input is always rendered with `type="email"`.
-- The underlying HTML input automatically uses `autoComplete="email"`.
+- The underlying HTML input uses `autoComplete="email"` unless overridden.

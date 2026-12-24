@@ -7,72 +7,136 @@
 
   - [Note : Tree imports its dependencies (ListboxItem, ScrollArea, InputSearch) directly — see [Dependencies](#dependencies).](#note--tree-imports-its-dependencies-listboxitem-scrollarea-inputsearch-directly--see-dependenciesdependencies)
 - [Import](#import)
+- [Composition](#composition)
 - [Props](#props)
   - [Tree Props (TreeProps)](#tree-props-treeprops)
   - [TreeIndicatorConfig](#treeindicatorconfig)
-  - [TreeSwitcherConfig](#treeswitcherconfig)
-  - [TreeNodeData (Nested)](#treenodedata-nested)
-  - [FlatTreeNodeData](#flattreenodedata)
+  - [TreeItem props (TreeItemProps)](#treeitem-props-treeitemprops)
+  - [TreeSwitcher props (TreeSwitcherProps)](#treeswitcher-props-treeswitcherprops)
+  - [Part props (TreeItem, TreeSearch, TreeEmpty, TreeSwitcher, TreeLoading, TreeLoadError)](#part-props-treeitem-treesearch-treeempty-treeswitcher-treeloading-treeloaderror)
 - [Examples](#examples)
   - [Basic Nested Tree](#basic-nested-tree)
-  - [Flat Data with parentId](#flat-data-with-parentid)
-  - [Custom Field Names](#custom-field-names)
+  - [Rows from data](#rows-from-data)
   - [Multi Select with Checkboxes](#multi-select-with-checkboxes)
   - [Controlled Selection & Expansion](#controlled-selection--expansion)
   - [Default File / Folder Icons](#default-file--folder-icons)
   - [Custom Expand/Collapse Icons](#custom-expandcollapse-icons)
   - [With Search / Filter](#with-search--filter)
   - [Lazy Loading](#lazy-loading)
-  - [Drag-and-Drop onReorder](#drag-and-drop-onreorder)
+  - [Drag-and-Drop Reorder](#drag-and-drop-reorder)
   - [Inline Editing](#inline-editing)
   - [Custom Node Renderer](#custom-node-renderer)
   - [Aligned Indent (flush left)](#aligned-indent-flush-left)
   - [Right-Click Context Menu](#right-click-context-menu)
   - [Loading & Disabled States](#loading--disabled-states)
+  - [Disabled tree and items](#disabled-tree-and-items)
 - [Sample JSON Configuration](#sample-json-configuration)
 - [Special Configuration / Notes](#special-configuration--notes)
   - [Dependencies](#dependencies)
   - [cTag (Configuration Tag)](#ctag-configuration-tag)
   - [Controlled vs Uncontrolled](#controlled-vs-uncontrolled)
-  - [Nested vs Flat Data Auto-Detection](#nested-vs-flat-data-auto-detection)
   - [Keyboard Navigation](#keyboard-navigation)
   - [Indicator Notes](#indicator-notes)
   - [Inline Editing](#inline-editing-1)
   - [Lazy Loading](#lazy-loading-1)
   - [Styling Variants & Appearances](#styling-variants--appearances)
 - [Prop changes](#prop-changes)
+- [Changes in this version](#changes-in-this-version)
+  - [Renames, TreeIndicator, full TreeSearch](#renames-treeindicator-full-treesearch)
+  - [Rows are children](#rows-are-children)
+  - [Defaults: ghost selected, neutral hover](#defaults-ghost-selected-neutral-hover)
 <!-- toc:end -->
 
-A composable hierarchical selection component that supports nested and flat data, single/multi-select, keyboard navigation, drag-and-drop onReordering, search/filter, lazy loading, inline editing, and slot-based node rendering. It accepts data via the `items` prop in either nested (`TreeNodeData[]`) or flat (`FlatTreeNodeData[]`) format.
+A composable hierarchical selection component: single/multi-select, keyboard navigation, drag-and-drop reordering, search/filter, lazy loading, inline editing and custom row rendering. Its rows are written as nested `TreeItem` children.
 
 ### Note : Tree imports its dependencies (ListboxItem, ScrollArea, InputSearch) directly — see [Dependencies](#dependencies).
 
 ## Import
 
 ```tsx
-import { Tree } from "@inventive-ui/components";
+import {
+  Tree,
+  TreeItem,
+  TreeEmpty,
+  TreeSearch,
+} from "@inventive-ui/components";
 
-<Tree
-  items={[
-    {
-      id: "1",
-      label: "Fruits",
-      children: [
-        { id: "1-1", label: "Apple" },
-        { id: "1-2", label: "Banana" },
-      ],
-    },
-    {
-      id: "2",
-      label: "Vegetables",
-      children: [
-        { id: "2-1", label: "Carrot" },
-        { id: "2-2", label: "Potato" },
-      ],
-    },
-  ]}
-/>;
+<Tree aria-label="Food">
+  <TreeItem value="1">
+    Fruits
+    <TreeItem value="1-1">Apple</TreeItem>
+    <TreeItem value="1-2">Banana</TreeItem>
+  </TreeItem>
+  <TreeItem value="2">
+    Vegetables
+    <TreeItem value="2-1">Carrot</TreeItem>
+    <TreeItem value="2-2">Potato</TreeItem>
+  </TreeItem>
+</Tree>;
 ```
+
+---
+
+## Composition
+
+A tree's rows are `TreeItem` children, nested for their children. A row's text is its label; an `<Asset>` written before the text replaces the folder / file icon, and the `<Asset>`s after it sit at the row's end. `renderItem` replaces a row's content. The other parts set the chrome: `TreeSearch` (the search box above the rows), `TreeEmpty` (what shows with no items, or with `search`, no matches), `TreeSwitcher` (the expander glyphs and side), `TreeLoading` and `TreeLoadError` (the loading texts). Parts are found only when written directly in `Tree` (fragments and arrays are opened), and a `TreeItem` also inside another `TreeItem`; rendered anywhere else they throw.
+
+```text
+Tree
+├── TreeSearch                  the search box (placeholder=, aria-label=)
+├── TreeEmpty                   no items; <TreeEmpty forSearch> no matches
+├── TreeSwitcher                expander side and glyphs (<Asset> collapsed, <Asset> expanded)
+├── TreeLoading                 the loader's announced text, while loading (the theme's spinner)
+├── TreeLoadError               a failed loadChildren's text
+└── TreeItem                    one row, in written order
+    ├── <TreeIndicator>         checkbox · radio · tick (one, on Tree)
+    ├── <Asset>                 before the text: replaces the type icon
+    ├── text                    the label
+    ├── <Asset> <Asset>         after the text: end glyph, then end add-on
+    └── TreeItem …              its children
+```
+
+| Piece               | What it is                                                           | How you write it                                                         |
+| ------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| Rows                | One `treeitem` per `TreeItem`, nested as written                     | `<TreeItem value>` with text, nested `TreeItem`s for its children        |
+| Expander            | The arrow on branch nodes, before the label unless placed at the end | Drawn for you; change it with `<TreeSwitcher placement>` and `<Asset>`s  |
+| Type icon           | Folder / open folder on branches, file on leaves                     | Drawn for you; an `<Asset>` before the row's text replaces it            |
+| End glyphs          | Content after the label, and an add-on after that                    | One or two `<Asset>`s after the row's text                               |
+| Selection indicator | A radio, checkbox or tick on each row                                | `<TreeIndicator />`, or `checkable` for checkboxes                       |
+| Connecting lines    | Lines between parent and child; off when `checkable`                 | Drawn for you; hide with `showLine={false}`                              |
+| Search box          | An input above the rows                                              | `<TreeSearch placeholder aria-label />`; `searchValue`, `filterTreeNode` |
+| Loader              | Centred while `loading`, and per row during `loadChildren`           | `loading`, `TreeItem loadChildren`; text from `<TreeLoading>`            |
+| Empty state         | Text when there are no rows, or no search matches                    | `<TreeEmpty>`, `<TreeEmpty forSearch>`; defaults otherwise               |
+
+```tsx
+<Tree aria-label="Files" multiple checkable onChange={setSelected}>
+  <TreeSearch placeholder="Find a file" />
+  <TreeEmpty forSearch>No file matches</TreeEmpty>
+  <TreeItem value="src">
+    src
+    <TreeItem value="app">
+      App.tsx
+      <Asset value="@lock" />
+    </TreeItem>
+  </TreeItem>
+</Tree>
+```
+
+Rows from data are a `map` to `TreeItem`s:
+
+```tsx
+const rows = (nodes: Folder[]) =>
+  nodes.map((n) => (
+    <TreeItem key={n.id} value={n.id} disabled={n.locked}>
+      {n.name}
+      {n.children && rows(n.children)}
+    </TreeItem>
+  ));
+
+<Tree aria-label="Folders">{rows(folders)}</Tree>;
+```
+
+Internally each row is a `ListboxItem`, the body scrolls in a `ScrollArea`, and the search box is an `InputSearch`. `size`, `spacing`, `radius`, `color`, `selectStyle` and `hoverStyle` pass down to the rows; a `TreeItem`'s own `spacing` or `radius` wins.
 
 ---
 
@@ -80,126 +144,110 @@ import { Tree } from "@inventive-ui/components";
 
 ### Tree Props (`TreeProps`)
 
-| Prop                      | Type                                                                                                   | Required | Default                                      | Description                                                                                                                                                                                                                                                                                                           |
-| ------------------------- | ------------------------------------------------------------------------------------------------------ | -------- | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `items`                   | `TreeNodeData[] \| FlatTreeNodeData[] \| object[]`                                                     | Yes      | —                                            | Tree data — nested or flat structure. Was `options`.                                                                                                                                                                                                                                                                  |
-| `fieldNames`              | `{ id?, label?, children?, parentId?, disabled? }`                                                     | No       | default key names                            | Which keys of each item hold the id, label, children, parent id and disabled flag. Unset keys keep their defaults; numeric ids are stringified                                                                                                                                                                        |
-| `optionsFormat`           | `"nested" \| "flat"`                                                                                   | No       | Auto-detected                                | Data format hint (`"flat"` when items have `parentId`)                                                                                                                                                                                                                                                                |
-| `value`                   | `string[]`                                                                                             | No       | —                                            | Controlled selected node IDs                                                                                                                                                                                                                                                                                          |
-| `defaultValue`            | `string[]`                                                                                             | No       | —                                            | Default selected node IDs (uncontrolled)                                                                                                                                                                                                                                                                              |
-| `onChange`                | `(ids: string[]) => void`                                                                              | No       | —                                            | Selection change callback                                                                                                                                                                                                                                                                                             |
-| `selectionMode`           | `"single" \| "multiple" \| "none"`                                                                     | No       | `"single"`                                   | Selection mode                                                                                                                                                                                                                                                                                                        |
-| `toggleSelectionOnClick`  | `boolean`                                                                                              | No       | `false`                                      | In `multiple` mode, a plain row click toggles the node instead of replacing the selection (e.g. embedded multi-selects)                                                                                                                                                                                               |
-| `expandedItems`           | `string[]`                                                                                             | No       | —                                            | Controlled expanded node IDs. Was `expanded`.                                                                                                                                                                                                                                                                         |
-| `defaultExpandedItems`    | `string[]`                                                                                             | No       | —                                            | Default expanded node IDs (uncontrolled). Was `defaultExpanded`.                                                                                                                                                                                                                                                      |
-| `onExpandedChange`        | `(ids: string[]) => void`                                                                              | No       | —                                            | Expansion change callback                                                                                                                                                                                                                                                                                             |
-| `defaultExpandAll`        | `boolean`                                                                                              | No       | `false`                                      | Expand all nodes by default                                                                                                                                                                                                                                                                                           |
-| `size`                    | `"xs" \| "sm" \| "base" \| "lg" \| "xl"`                                                               | No       | `"base"`                                     | Node size                                                                                                                                                                                                                                                                                                             |
-| `spacing`                 | `"compact" \| "standard" \| "spacious"`                                                                | No       | theme spacing                                | Density preset for the tree, overriding the theme's global spacing. Cascades to all nodes; a per-node `spacing` wins. Left unset, follows the theme spacing                                                                                                                                                           |
-| `radius`                  | `"none" \| "sm" \| "md" \| "lg" \| "full"`                                                             | No       | theme radius                                 | Corner radius preset for tree node rows, overriding the theme's global radius. Cascades to all nodes; a per-node `radius` wins. Left unset, follows the theme radius                                                                                                                                                  |
-| `color`                   | `PaletteName`                                                                                          | No       | —                                            | Palette for the rows: a semantic colour or any palette the theme defines.                                                                                                                                                                                                                                             |
-| `checkable`               | `boolean`                                                                                              | No       | `false`                                      | Show checkboxes for multi-select                                                                                                                                                                                                                                                                                      |
-| `checkStrictly`           | `boolean`                                                                                              | No       | `false`                                      | Checkbox mode without cascade: checking a node never checks its children or parents                                                                                                                                                                                                                                   |
-| `checkboxPlacement`       | `"start" \| "end"`                                                                                     | No       | `"start"`                                    | Position of the checkbox when `checkable` is true — start or end of the node                                                                                                                                                                                                                                          |
-| `indicator`               | `TreeIndicatorConfig`                                                                                  | No       | `{ type: "none" }`                           | Selection indicator configuration                                                                                                                                                                                                                                                                                     |
-| `selectStyle`             | `{ variant?, appearance? }`                                                                            | No       | `{ variant: "solid", appearance: "strong" }` | Selected item visual style                                                                                                                                                                                                                                                                                            |
-| `hoverStyle`              | `{ variant?, appearance?, color? }`                                                                    | No       | `{ variant: "solid", appearance: "soft" }`   | Hover state visual style                                                                                                                                                                                                                                                                                              |
-| `textOverflow`            | `"line-clamp-1" \| "line-clamp-2" \| "wrap"`                                                           | No       | `"line-clamp-1"`                             | Text overflow behavior                                                                                                                                                                                                                                                                                                |
-| `switcherIcon`            | `TreeSwitcherConfig`                                                                                   | No       | `@right` / `@collapse` in `prefixAddon`      | Expand/collapse icons for branch nodes (was `switcher`) — `{ expandIcon?, collapseIcon?, placement? }` (fallback `@folder`/`@docs` stays in `prefix` unless a `prefix` is given)                                                                                                                                      |
-| `disabled`                | `boolean`                                                                                              | No       | `false`                                      | Disable the entire tree                                                                                                                                                                                                                                                                                               |
-| `loading`                 | `boolean`                                                                                              | No       | `false`                                      | Whole-tree loading. With no rows yet, shows one centered loader announced via `role="status"`; with rows, keeps them mounted and dimmed (refresh). Sets `aria-busy` (on the tree and each row) and blocks selecting, expanding, editing and dragging; rows stay reachable with the arrow keys, Home/End and typeahead |
-| `loader`                  | `AssetOrNode`                                                                                          | No       | —                                            | Custom loader slot for the `loading` overlay                                                                                                                                                                                                                                                                          |
-| `emptyText`               | `ReactNode`                                                                                            | No       | `"No items to display"`                      | Empty-state content when there are no items                                                                                                                                                                                                                                                                           |
-| `searchEmptyText`         | `ReactNode`                                                                                            | No       | `"No results found"`                         | Empty-state content when a search matches nothing                                                                                                                                                                                                                                                                     |
-| `localeText`              | `{ searchPlaceholder?, searchAriaLabel?, emptyText?, searchEmptyText?, loadErrorText?, loadingText? }` | No       | —                                            | Locale overrides (explicit props win)                                                                                                                                                                                                                                                                                 |
-| `lazyLoad`                | `boolean`                                                                                              | No       | `false`                                      | Enable async lazy-loading via `loadChildren`                                                                                                                                                                                                                                                                          |
-| `onLoadError`             | `(id: string, error: unknown) => void`                                                                 | No       | —                                            | Called when `loadChildren` rejects; the row shows an error state and expanding again retries                                                                                                                                                                                                                          |
-| `renderNode`              | `(node, props: TreeRenderNodeProps) => ReactNode`                                                      | No       | —                                            | Custom row content. The row keeps its treeitem role, ARIA, focus ring and keyboard handling; `props` carries the row state and `toggle()`, `select()`, `startEdit()`, `stopEdit()`. Wire clicks yourself                                                                                                              |
-| `className`               | `string`                                                                                               | No       | —                                            | Additional CSS classes                                                                                                                                                                                                                                                                                                |
-| `maxHeight`               | `number \| string`                                                                                     | No       | `640`                                        | Max height of the scrollable tree container                                                                                                                                                                                                                                                                           |
-| `showLine`                | `boolean`                                                                                              | No       | `true`                                       | Show connecting lines (was `showLines`) between parent and child nodes. Always off when `checkable` is true (dev warning)                                                                                                                                                                                             |
-| `indentVariant`           | `"standard" \| "aligned"`                                                                              | No       | `"standard"`                                 | Indentation style — offsets children vs flush left                                                                                                                                                                                                                                                                    |
-| `onRightClick`            | `({ event, node, rowRect? }) => void`                                                                  | No       | —                                            | Right-click callback. Also fired from the keyboard by `Shift+F10` / `ContextMenu` on the focused node                                                                                                                                                                                                                 |
-| `rearrangeable`           | `boolean`                                                                                              | No       | `false`                                      | Drag rows to reorder them (before or after a row). Turns virtualization off while enabled                                                                                                                                                                                                                             |
-| `onReorder`               | `(items) => void`                                                                                      | No       | —                                            | Called after a drag reorder with the items rebuilt in your own shape (nested or flat, your `fieldNames` keys). Pass it back as `items` to persist the order                                                                                                                                                           |
-| `searchable`              | `boolean`                                                                                              | No       | `false`                                      | Show the built-in search input. The only switch for the input: a controlled query alone filters without showing it. ArrowDown in the input moves focus to the first matching row                                                                                                                                      |
-| `searchQuery`             | `string`                                                                                               | No       | —                                            | Controlled search query (same as `searchValue`)                                                                                                                                                                                                                                                                       |
-| `searchValue`             | `string`                                                                                               | No       | —                                            | Controlled search query — Listbox.Search name; wins over `searchQuery`                                                                                                                                                                                                                                                |
-| `searchAriaLabel`         | `string`                                                                                               | No       | `"Search tree"`                              | Accessible name for the search input                                                                                                                                                                                                                                                                                  |
-| `highlightVariant`        | `"text" \| "background" \| "none"`                                                                     | No       | `"text"`                                     | How matched search text is highlighted in labels                                                                                                                                                                                                                                                                      |
-| `defaultSearchQuery`      | `string`                                                                                               | No       | —                                            | Default search query (uncontrolled)                                                                                                                                                                                                                                                                                   |
-| `onSearchChange`          | `(query: string) => void`                                                                              | No       | —                                            | Query change callback — Listbox.Search name                                                                                                                                                                                                                                                                           |
-| `filterTreeNode`          | `(node, query) => boolean`                                                                             | No       | label contains query                         | Whether a node matches the search query. Was `filterFunction`; the `filterFn` alias is removed.                                                                                                                                                                                                                       |
-| `searchPlaceholder`       | `string`                                                                                               | No       | —                                            | Search input placeholder                                                                                                                                                                                                                                                                                              |
-| `editable`                | `boolean`                                                                                              | No       | `false`                                      | Enable double-click inline label editing                                                                                                                                                                                                                                                                              |
-| `expandOnHover`           | `boolean`                                                                                              | No       | `false`                                      | The expander chevron replaces the item icon on hover instead of having its own slot                                                                                                                                                                                                                                   |
-| `onNodeEdit`              | `(id: string, newLabel: string) => void`                                                               | No       | —                                            | Node edit callback                                                                                                                                                                                                                                                                                                    |
-| `defaultFocusedId`        | `string`                                                                                               | No       | —                                            | Default focused node ID (uncontrolled initial focus)                                                                                                                                                                                                                                                                  |
-| `focusedId`               | `string`                                                                                               | No       | —                                            | Controlled focused node ID                                                                                                                                                                                                                                                                                            |
-| `onFocusChange`           | `(id: string \| null) => void`                                                                         | No       | —                                            | Callback fired when focused node changes                                                                                                                                                                                                                                                                              |
-| `apiRef`                  | `RefObject<TreeApi \| null>`                                                                           | No       | —                                            | Imperative handle: `expandAll()`, `collapseAll()`, `focusItem(id)` (expands its parents), `scrollToItem(id)`                                                                                                                                                                                                          |
-| `virtualization`          | `"auto" \| boolean`                                                                                    | No       | `"auto"`                                     | Render only the rows in view. `"auto"` turns on above `virtualizationThreshold` visible rows. Works with connector lines; off while `rearrangeable` is on                                                                                                                                                             |
-| `virtualizationThreshold` | `number`                                                                                               | No       | `50`                                         | Visible-row count at which `"auto"` virtualization turns on                                                                                                                                                                                                                                                           |
-| `virtualOverscan`         | `number`                                                                                               | No       | `5`                                          | Extra rows rendered above and below the viewport when virtualized                                                                                                                                                                                                                                                     |
-| `aria-label`              | `string`                                                                                               | No       | —                                            | Accessible label for the tree                                                                                                                                                                                                                                                                                         |
-| `aria-labelledby`         | `string`                                                                                               | No       | —                                            | Accessible label reference for the tree                                                                                                                                                                                                                                                                               |
-| `cTag`                    | `string`                                                                                               | No       | —                                            | Configuration tag for theme overrides                                                                                                                                                                                                                                                                                 |
+| Prop                      | Type                                              | Required | Default                                                      | Description                                                                                                                                                                                                                                                                                                           |
+| ------------------------- | ------------------------------------------------- | -------- | ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `children`                | `ReactNode`                                       | No       | —                                                            | The rows (`TreeItem`s) and parts (`TreeSearch`, `TreeEmpty`, `TreeSwitcher`, `TreeLoading`, `TreeLoadError`), in any order                                                                                                                                                                                            |
+| `value`                   | `string[]`                                        | No       | —                                                            | Controlled selected node IDs                                                                                                                                                                                                                                                                                          |
+| `defaultValue`            | `string[]`                                        | No       | —                                                            | Default selected node IDs (uncontrolled)                                                                                                                                                                                                                                                                              |
+| `onChange`                | `(ids: string[]) => void`                         | No       | —                                                            | Selection change callback                                                                                                                                                                                                                                                                                             |
+| `multiple`                | `boolean`                                         | No       | `false`                                                      | Several rows can be selected at once.                                                                                                                                                                                                                                                                                 |
+| `selectable`              | `boolean`                                         | No       | `true`                                                       | Rows can be selected at all; `false` makes a tree that only navigates (was `selectionMode="none"`).                                                                                                                                                                                                                   |
+| `toggleSelectionOnClick`  | `boolean`                                         | No       | `false`                                                      | In `multiple` mode, a plain row click toggles the node instead of replacing the selection (e.g. embedded multi-selects)                                                                                                                                                                                               |
+| `expandedItems`           | `string[]`                                        | No       | —                                                            | Controlled expanded node IDs. Was `expanded`.                                                                                                                                                                                                                                                                         |
+| `defaultExpandedItems`    | `string[]`                                        | No       | —                                                            | Default expanded node IDs (uncontrolled). Was `defaultExpanded`.                                                                                                                                                                                                                                                      |
+| `onExpandedChange`        | `(ids: string[]) => void`                         | No       | —                                                            | Expansion change callback                                                                                                                                                                                                                                                                                             |
+| `defaultExpandAll`        | `boolean`                                         | No       | `false`                                                      | Expand all nodes by default                                                                                                                                                                                                                                                                                           |
+| `size`                    | `"xs" \| "sm" \| "base" \| "lg" \| "xl"`          | No       | `"base"`                                                     | Node size                                                                                                                                                                                                                                                                                                             |
+| `spacing`                 | `"compact" \| "standard" \| "spacious"`           | No       | theme spacing                                                | Density preset for the tree, overriding the theme's global spacing. Cascades to all nodes; a per-node `spacing` wins. Left unset, follows the theme spacing                                                                                                                                                           |
+| `radius`                  | `"none" \| "sm" \| "md" \| "lg" \| "full"`        | No       | theme radius                                                 | Corner radius preset for tree node rows, overriding the theme's global radius. Cascades to all nodes; a per-node `radius` wins. Left unset, follows the theme radius                                                                                                                                                  |
+| `color`                   | `PaletteName`                                     | No       | —                                                            | Palette for the rows: a semantic colour or any palette the theme defines.                                                                                                                                                                                                                                             |
+| `checkable`               | `boolean`                                         | No       | `false`                                                      | Show checkboxes for multi-select                                                                                                                                                                                                                                                                                      |
+| `checkStrictly`           | `boolean`                                         | No       | `false`                                                      | Checkbox mode without cascade: checking a node never checks its children or parents                                                                                                                                                                                                                                   |
+| `selectStyle`             | `{ variant?, appearance? }`                       | No       | `{ variant: "ghost", appearance: "strong" }`                 | Selected item visual style                                                                                                                                                                                                                                                                                            |
+| `hoverStyle`              | `{ variant?, appearance?, color? }`               | No       | `{ variant: "solid", appearance: "soft", color: "neutral" }` | Hover state visual style                                                                                                                                                                                                                                                                                              |
+| `textOverflow`            | `"line-clamp-1" \| "line-clamp-2" \| "wrap"`      | No       | `"line-clamp-1"`                                             | Text overflow behavior                                                                                                                                                                                                                                                                                                |
+| `disabled`                | `boolean`                                         | No       | `false`                                                      | Disable the entire tree: no selecting, expanding, editing, dragging or right-click menu, no tab stop; the selection stays visible. See [Disabled tree and items](#disabled-tree-and-items)                                                                                                                            |
+| `loading`                 | `boolean`                                         | No       | `false`                                                      | Whole-tree loading. With no rows yet, shows one centered loader announced via `role="status"`; with rows, keeps them mounted and dimmed (refresh). Sets `aria-busy` (on the tree and each row) and blocks selecting, expanding, editing and dragging; rows stay reachable with the arrow keys, Home/End and typeahead |
+| `onLoadError`             | `(id: string, error: unknown) => void`            | No       | —                                                            | Called when a `TreeItem`'s `loadChildren` rejects; the row shows the `TreeLoadError` text and expanding again retries                                                                                                                                                                                                 |
+| `renderItem`              | `(node, props: TreeRenderItemProps) => ReactNode` | No       | —                                                            | Custom row content. The row keeps its treeitem role, ARIA, focus ring and keyboard handling; `props` carries the row state and `toggle()`, `select()`, `startEdit()`, `stopEdit()`. Wire clicks yourself                                                                                                              |
+| `className`               | `string`                                          | No       | —                                                            | Additional CSS classes                                                                                                                                                                                                                                                                                                |
+| `maxHeight`               | `number \| string`                                | No       | `640`                                                        | Max height of the scrollable tree container. It also shrinks to a flex parent and stays within a fixed-height parent                                                                                                                                                                                                  |
+| `showLine`                | `boolean`                                         | No       | `true`                                                       | Show connecting lines (was `showLines`) between parent and child nodes. Always off when `checkable` is true (dev warning)                                                                                                                                                                                             |
+| `indentVariant`           | `"standard" \| "aligned"`                         | No       | `"standard"`                                                 | Indentation style — offsets children vs flush left                                                                                                                                                                                                                                                                    |
+| `onRightClick`            | `({ event, node, rowRect? }) => void`             | No       | —                                                            | Right-click callback. Also fired from the keyboard by `Shift+F10` / `ContextMenu` on the focused node. Never fired while the tree is `disabled`                                                                                                                                                                       |
+| `reorderable`             | `boolean`                                         | No       | `false`                                                      | Drag rows to reorder them (before or after a row). Turns virtualization off while enabled. Disabled rows (and a disabled tree) can't be picked up                                                                                                                                                                     |
+| `onReorder`               | `(move: TreeReorderEvent) => void`                | No       | —                                                            | Called after a drag moves a row, with `{ value, parent, index }`: where it now sits. The tree keeps the order until your rows change; move the `TreeItem` in your data to persist it                                                                                                                                  |
+| `searchValue`             | `string`                                          | No       | —                                                            | Controlled search query. With `TreeSearch`, the box's value; without it, it still filters                                                                                                                                                                                                                             |
+| `highlightVariant`        | `"text" \| "background" \| "none"`                | No       | `"text"`                                                     | How matched search text is highlighted in labels                                                                                                                                                                                                                                                                      |
+| `defaultSearchValue`      | `string`                                          | No       | —                                                            | Default search query (uncontrolled)                                                                                                                                                                                                                                                                                   |
+| `onSearch`                | `(query: string) => void`                         | No       | —                                                            | Query change callback — Listbox.Search name                                                                                                                                                                                                                                                                           |
+| `filterTreeNode`          | `(node, query) => boolean`                        | No       | label contains query                                         | Whether a node matches the search query. Was `filterFunction`; the `filterFn` alias is removed.                                                                                                                                                                                                                       |
+| `editable`                | `boolean`                                         | No       | `false`                                                      | Enable double-click inline label editing                                                                                                                                                                                                                                                                              |
+| `expandOnHover`           | `boolean`                                         | No       | `false`                                                      | The expander chevron replaces the item icon on hover instead of having its own slot                                                                                                                                                                                                                                   |
+| `onItemLabelChange`       | `(id: string, newLabel: string) => void`          | No       | —                                                            | Node edit callback                                                                                                                                                                                                                                                                                                    |
+| `defaultFocusedValue`     | `string`                                          | No       | —                                                            | Default focused node ID (uncontrolled initial focus)                                                                                                                                                                                                                                                                  |
+| `focusedValue`            | `string`                                          | No       | —                                                            | Controlled focused node ID                                                                                                                                                                                                                                                                                            |
+| `onFocusChange`           | `(id: string \| null) => void`                    | No       | —                                                            | Callback fired when focused node changes                                                                                                                                                                                                                                                                              |
+| `apiRef`                  | `RefObject<TreeApi \| null>`                      | No       | —                                                            | Imperative handle: `expandAll()`, `collapseAll()`, `focusItem(id)` (expands its parents), `scrollToItem(id)`                                                                                                                                                                                                          |
+| `virtualization`          | `"auto" \| boolean`                               | No       | `"auto"`                                                     | Render only the rows in view. `"auto"` turns on above `virtualizationThreshold` visible rows. Works with connector lines; off while `reorderable` is on                                                                                                                                                               |
+| `virtualizationThreshold` | `number`                                          | No       | `50`                                                         | Visible-row count at which `"auto"` virtualization turns on                                                                                                                                                                                                                                                           |
+| `virtualOverscan`         | `number`                                          | No       | `5`                                                          | Extra rows rendered above and below the viewport when virtualized                                                                                                                                                                                                                                                     |
+| `aria-label`              | `string`                                          | No       | —                                                            | Accessible label for the tree                                                                                                                                                                                                                                                                                         |
+| `aria-labelledby`         | `string`                                          | No       | —                                                            | Accessible label reference for the tree                                                                                                                                                                                                                                                                               |
+| `cTag`                    | `string`                                          | No       | —                                                            | Configuration tag for theme overrides                                                                                                                                                                                                                                                                                 |
 
 ### TreeIndicatorConfig
 
-| Prop                    | Type                            | Required | Default   | Description                                                               |
-| ----------------------- | ------------------------------- | -------- | --------- | ------------------------------------------------------------------------- |
-| `type`                  | `"none" \| "tick" \| "default"` | Yes      | —         | Indicator type (`default` = radio in single-select, checkbox in multiple) |
-| `name`                  | `string`                        | No       | —         | Icon name                                                                 |
-| `size`                  | `string`                        | No       | —         | Indicator size                                                            |
-| `variant`               | `string`                        | No       | —         | Indicator variant                                                         |
-| `color`                 | `string`                        | No       | —         | Indicator color                                                           |
-| `indeterminateIconName` | `string`                        | No       | —         | Icon for indeterminate state                                              |
-| `placement`             | `"start" \| "end"`              | No       | `"start"` | Indicator position                                                        |
+| Prop                | Type                                                | Required | Default   | Description                                                                                                                                                                                                                                                                                                             |
+| ------------------- | --------------------------------------------------- | -------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `icon`              | `"none" \| "tick" \| "default" \| string \| object` | Yes      | —         | `"default"`: a radio for single-select, a checkbox for multi-select. `"tick"`: a check while selected. `"none"`: nothing. Any other string is an icon alias (`"@star"`) and an object an asset (`{ type: "flag", code: "IN" }`), both drawn only while selected. `"radio"` / `"checkbox"` draw nothing: use `"default"` |
+| `name`              | `string`                                            | No       | `"check"` | The check glyph a `"tick"` or a checked checkbox draws                                                                                                                                                                                                                                                                  |
+| `size`              | `string`                                            | No       | —         | Indicator size                                                                                                                                                                                                                                                                                                          |
+| `variant`           | `string`                                            | No       | —         | Indicator variant                                                                                                                                                                                                                                                                                                       |
+| `color`             | `string`                                            | No       | —         | Indicator color                                                                                                                                                                                                                                                                                                         |
+| `indeterminateIcon` | `"dash" \| "square" \| string \| object`            | No       | `"dash"`  | The checkbox's indeterminate glyph: `"dash"`, `"square"`, an icon alias or an asset                                                                                                                                                                                                                                     |
+| `placement`         | `"start" \| "end"`                                  | No       | `"start"` | Indicator position                                                                                                                                                                                                                                                                                                      |
 
-### TreeSwitcherConfig
+### TreeItem props (`TreeItemProps`)
 
-| Prop           | Type                                 | Required | Default     | Description                                         |
-| -------------- | ------------------------------------ | -------- | ----------- | --------------------------------------------------- |
-| `expandIcon`   | `string \| ReactNode \| ElementType` | No       | `@right`    | Icon for the collapsed state                        |
-| `collapseIcon` | `string \| ReactNode \| ElementType` | No       | `@collapse` | Icon for the expanded state                         |
-| `placement`    | `"start" \| "end"`                   | No       | `"start"`   | Placement of both icons — before or after the label |
+| Prop           | Type                                       | Required | Default | Description                                                                                                                      |
+| -------------- | ------------------------------------------ | -------- | ------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `value`        | `string`                                   | Yes      | —       | The row's id: what `value`, `expandedItems` and the callbacks name it by                                                         |
+| `children`     | `ReactNode`                                | No       | —       | The text label (the `value` when there is none), `<Asset>`s before / after it, and nested `TreeItem`s for the row's children     |
+| `disabled`     | `boolean`                                  | No       | `false` | The row can't be selected, expanded, renamed or dragged                                                                          |
+| `loadChildren` | `() => Promise<ReactNode>`                 | No       | —       | Makes the row a branch that loads on first expand; resolves to the `TreeItem`s to show under it. Loads once; a rejection retries |
+| `spacing`      | `"compact" \| "standard" \| "spacious"`    | No       | tree's  | This row's density, over the tree's `spacing`                                                                                    |
+| `radius`       | `"none" \| "sm" \| "md" \| "lg" \| "full"` | No       | tree's  | This row's corner radius, over the tree's `radius`                                                                               |
+| `cTag`         | `string`                                   | No       | —       | Merges `componentConfig.TreeItem[cTag]` under these props                                                                        |
+| `className`    | `string`                                   | No       | —       | Classes on the row (the `treeitem`)                                                                                              |
+| `style`        | `CSSProperties`                            | No       | —       | Inline styles on the row                                                                                                         |
 
-### TreeNodeData (Nested)
+Assets after the text: the first is the row's end glyph (`suffix`), a second its end add-on (`suffixAddon`), after it.
 
-```ts
-{
-  id: string;                        // required
-  label: string;                     // required
-  children?: TreeNodeData[];         // child nodes
-  disabled?: boolean;                // disable this node
-  prefix?: AssetOrNode;               // leading slot (icon, avatar, etc.)
-  suffix?: AssetOrNode;               // trailing slot
-  suffixAddon?: AssetOrNode;          // trailing addon slot (after suffix)
-  loadChildren?: () => Promise<TreeNodeData[] | FlatTreeNodeData[]>; // lazy-load children
-  spacing?: "compact" | "standard" | "spacious"; // per-node density override (wins over Tree spacing)
-  radius?: "none" | "sm" | "md" | "lg" | "full"; // per-node radius override (wins over Tree radius)
-  [key: string]: unknown;            // custom data
-}
-```
+### TreeSwitcher props (`TreeSwitcherProps`)
 
-### FlatTreeNodeData
+| Prop        | Type               | Required | Default   | Description                                                                                         |
+| ----------- | ------------------ | -------- | --------- | --------------------------------------------------------------------------------------------------- |
+| `children`  | `<Asset>`s         | No       | chevrons  | The first is shown on a collapsed branch, the second on an expanded one; one glyph is used for both |
+| `placement` | `"start" \| "end"` | No       | `"start"` | The expander's side — before or after the label                                                     |
 
-```ts
-{
-  id: string;                        // required
-  label: string;                     // required
-  parentId?: string | null;          // parent reference (null/undefined = root)
-  disabled?: boolean;
-  prefix?: AssetOrNode;
-  suffix?: AssetOrNode;
-  suffixAddon?: AssetOrNode;
-  loadChildren?: () => Promise<TreeNodeData[] | FlatTreeNodeData[]>;
-  spacing?: "compact" | "standard" | "spacious"; // per-node density override (wins over Tree spacing)
-  radius?: "none" | "sm" | "md" | "lg" | "full"; // per-node radius override (wins over Tree radius)
-  [key: string]: unknown;
-}
-```
+### Part props (`TreeItem`, `TreeSearch`, `TreeEmpty`, `TreeSwitcher`, `TreeLoading`, `TreeLoadError`)
+
+`TreeSearch` takes the search input's props (`placeholder`, `aria-label`, `clearable`, `variant`, …), all but the value and change handling, which stay with Tree; `TreeEmpty` takes `forSearch` and `children`; `TreeIndicator` takes the mark's props (see [Indicator Notes](#indicator-notes));
+`TreeLoading` and `TreeLoadError` take their text as `children` (defaults `Loading…` and
+`Loading failed — expand the row to retry.`). Each also takes:
+
+| Part            | `cTag`                                | `className` / `style` land on                                             |
+| --------------- | ------------------------------------- | ------------------------------------------------------------------------- |
+| `TreeItem`      | `componentConfig.TreeItem[cTag]`      | The row (`role="treeitem"`)                                               |
+| `TreeSearch`    | `componentConfig.TreeSearch[cTag]`    | The wrapper around the search box (`data-tree-search`)                    |
+| `TreeEmpty`     | `componentConfig.TreeEmpty[cTag]`     | The empty-state box (`data-tree-empty`), from the `TreeEmpty` showing now |
+| `TreeSwitcher`  | `componentConfig.TreeSwitcher[cTag]`  | Each expander glyph                                                       |
+| `TreeLoading`   | `componentConfig.TreeLoading[cTag]`   | The loader box (`data-tree-loading`)                                      |
+| `TreeLoadError` | `componentConfig.TreeLoadError[cTag]` | The visually hidden failure description a failed row points at            |
+
+`cTag` merges the preset under the part's own props (own props win) and never reaches the DOM.
+`className` comes after the element's own classes; `style` is merged over its own.
 
 ---
 
@@ -208,86 +256,47 @@ import { Tree } from "@inventive-ui/components";
 ### Basic Nested Tree
 
 ```tsx
-<Tree
-  items={[
-    {
-      id: "1",
-      label: "Documents",
-      children: [
-        { id: "1-1", label: "Work" },
-        { id: "1-2", label: "Personal" },
-      ],
-    },
-    {
-      id: "2",
-      label: "Images",
-      children: [
-        { id: "2-1", label: "Screenshots" },
-        { id: "2-2", label: "Photos" },
-      ],
-    },
-  ]}
-/>
+<Tree aria-label="Files">
+  <TreeItem value="1">
+    Documents
+    <TreeItem value="1-1">Work</TreeItem>
+    <TreeItem value="1-2">Personal</TreeItem>
+  </TreeItem>
+  <TreeItem value="2">
+    Images
+    <TreeItem value="2-1">Screenshots</TreeItem>
+    <TreeItem value="2-2">Photos</TreeItem>
+  </TreeItem>
+</Tree>
 ```
 
-### Flat Data with `parentId`
+### Rows from data
+
+Map nested data to `TreeItem`s; for flat records (`parentId`), nest them first.
 
 ```tsx
-<Tree
-  items={[
-    { id: "1", label: "Documents" },
-    { id: "1-1", label: "Work", parentId: "1" },
-    { id: "1-2", label: "Personal", parentId: "1" },
-    { id: "2", label: "Images" },
-    { id: "2-1", label: "Screenshots", parentId: "2" },
-  ]}
-/>
+const rows = (nodes: Folder[]) =>
+  nodes.map((n) => (
+    <TreeItem key={n.key} value={String(n.key)} disabled={n.locked}>
+      {n.name}
+      {n.nodes && rows(n.nodes)}
+    </TreeItem>
+  ));
+
+<Tree aria-label="Files">{rows(files)}</Tree>;
 ```
-
-### Custom Field Names
-
-Map your own data keys instead of reshaping the data. Unset keys keep their defaults (`id`, `label`, `children`, `parentId`, `disabled`). `onChange`, `onExpandedChange` and the other id callbacks receive ids as strings; `onReorder` returns your items with their original keys and values.
-
-```tsx
-const files = [
-  {
-    key: 1,
-    name: "Documents",
-    nodes: [{ key: 2, name: "Resume.pdf", locked: true }],
-  },
-];
-
-<Tree
-  items={files}
-  fieldNames={{
-    id: "key",
-    label: "name",
-    children: "nodes",
-    disabled: "locked",
-  }}
-/>;
-```
-
-For flat data, `fieldNames.parentId` also drives format auto-detection.
 
 ### Multi Select with Checkboxes
 
 ```tsx
-<Tree
-  selectionMode="multiple"
-  checkable
-  indicator={{ type: "default" }}
-  items={[
-    {
-      id: "1",
-      label: "Fruits",
-      children: [
-        { id: "1-1", label: "Apple" },
-        { id: "1-2", label: "Banana" },
-      ],
-    },
-  ]}
-/>
+<Tree aria-label="Fruits" multiple checkable>
+  <TreeIndicator />
+  <TreeItem value="1">
+    Fruits
+    <TreeItem value="1-1">Apple</TreeItem>
+    <TreeItem value="1-2">Banana</TreeItem>
+  </TreeItem>
+</Tree>
 ```
 
 ### Controlled Selection & Expansion
@@ -301,8 +310,9 @@ const [expanded, setExpanded] = useState<string[]>(["1"]);
   onChange={(ids: string[]) => setSelected(ids)}
   expandedItems={expanded}
   onExpandedChange={(ids: string[]) => setExpanded(ids)}
-  items={treeData}
-/>;
+>
+  {rows(treeData)}
+</Tree>;
 ```
 
 ### Default File / Folder Icons
@@ -313,73 +323,88 @@ By default, nodes show file-type icons — folder icons for branch nodes and a f
 - Expanded branch node → `@collapse` expander in `prefixAddon`, `@folderOpen` fallback in `prefix`
 - Leaf node (no children) → `@file` fallback in `prefix`
 
-The `prefixAddon` slot always holds the expand/collapse indicator (or `suffixAddon` when `placement: "end"`). The `prefix` slot holds the fallback icon — `@folder`/`@folderOpen` for branch nodes and `@file` for leaf nodes. Leaves render an invisible placeholder in `prefixAddon` so labels stay aligned with branch rows. When a node supplies a `prefix` via `items`, it renders in `prefix` in place of the fallback icon.
+The `prefixAddon` slot always holds the expand/collapse indicator (or `suffixAddon` when `placement: "end"`). The `prefix` slot holds the fallback icon — `@folder`/`@folderOpen` for branch nodes and `@file` for leaf nodes. Leaves render an invisible placeholder in `prefixAddon` so labels stay aligned with branch rows. An `<Asset>` written before a `TreeItem`'s text renders in `prefix` in place of the fallback icon.
 
 ### Custom Expand/Collapse Icons
 
-Providing `switcherIcon` replaces the default expander icons on branch nodes. It holds both icon states and their placement in one prop. Branch nodes render the expander in `prefixAddon` (or `suffixAddon` with `placement: "end"`); the fallback icon stays in `prefix` and is replaced by a node's own `prefix` when provided:
+A `TreeSwitcher` replaces the default expander glyphs on branch nodes: its first `<Asset>` is
+shown collapsed, its second expanded. Branch nodes render the expander in `prefixAddon` (or
+`suffixAddon` with `placement="end"`); the fallback icon stays in `prefix` and is replaced by a
+row's own icon:
 
 ```tsx
-<Tree
-  items={treeData}
-  switcherIcon={{
-    expandIcon: "@right",
-    collapseIcon: "@down",
-  }}
-/>
+<Tree aria-label="Files">
+  <TreeSwitcher>
+    <Asset value="@right" />
+    <Asset value="@down" />
+  </TreeSwitcher>
+  {rows(treeData)}
+</Tree>
 ```
 
 #### End-position icons
 
-`placement: "end"` places both the expand and collapse icons after the label:
+`placement="end"` places the expander after the label:
 
 ```tsx
-<Tree
-  items={treeData}
-  switcherIcon={{
-    expandIcon: "@right",
-    collapseIcon: "@down",
-    placement: "end",
-  }}
-/>
+<Tree aria-label="Files">
+  <TreeSwitcher placement="end">
+    <Asset value="@right" />
+    <Asset value="@down" />
+  </TreeSwitcher>
+  {rows(treeData)}
+</Tree>
 ```
 
 ### With Search / Filter
 
 ```tsx
-<Tree searchable searchPlaceholder="Search nodes..." items={largeTreeData} />
+<Tree aria-label="Files">
+  <TreeSearch placeholder="Search nodes..." />
+  {rows(largeTreeData)}
+</Tree>
 ```
 
 ### Lazy Loading
 
+A `TreeItem` with `loadChildren` is a branch until it loads. The promise resolves to the
+`TreeItem`s to show under it; it runs once, and a rejection calls `onLoadError`, describes the
+row with the `TreeLoadError` text and retries on the next expand.
+
 ```tsx
-<Tree
-  lazyLoad
-  items={[
-    {
-      id: "1",
-      label: "Dynamic Folder",
-      loadChildren: async () => {
-        const res = await fetch("/api/children/1");
-        return res.json();
-      },
-    },
-  ]}
-/>
+<Tree aria-label="Remote files" onLoadError={report}>
+  <TreeLoadError>Couldn't reach the server — expand to retry.</TreeLoadError>
+  <TreeItem
+    value="1"
+    loadChildren={async () => {
+      const res = await fetch("/api/children/1");
+      return rows(await res.json());
+    }}
+  >
+    Dynamic Folder
+  </TreeItem>
+</Tree>
 ```
 
-### Drag-and-Drop onReorder
+### Drag-and-Drop Reorder
 
-Uncontrolled order follows the latest `items`: a reorder is reverted when the parent passes a new `items` array unless the result is fed back. Persist with `onReorder` as below.
+The tree keeps a dragged order itself and reports each move to `onReorder` as
+`{ value, parent, index }` — the moved row, its parent's `value` (`null` at the top level) and
+its position there. It follows your written order again once your rows change (ids, order,
+text or `disabled`), so apply the move to your own data to keep it.
 
 ```tsx
-const [treeData, setTreeData] = useState(initialTree);
+const [data, setData] = useState(initialTree);
 
 <Tree
-  rearrangeable
-  items={treeData}
-  onReorder={(newTree) => setTreeData(newTree)}
-/>;
+  aria-label="Files"
+  reorderable
+  onReorder={({ value, parent, index }) =>
+    setData((d) => moveNode(d, value, parent, index))
+  }
+>
+  {rows(data)}
+</Tree>;
 ```
 
 ### Inline Editing
@@ -387,21 +412,22 @@ const [treeData, setTreeData] = useState(initialTree);
 ```tsx
 <Tree
   editable
-  onNodeEdit={(id: string, newLabel: string) => {
+  onItemLabelChange={(id: string, newLabel: string) => {
     console.log(`Node ${id} renamed to ${newLabel}`);
   }}
-  items={treeData}
-/>
+>
+  {rows(treeData)}
+</Tree>
 ```
 
 ### Custom Node Renderer
 
-`renderNode` replaces the row content; the row itself keeps the `treeitem` role, ARIA state, focus ring and keyboard navigation. Mouse clicks are not wired for you — call the actions in `props`.
+`renderItem` replaces the row content; the row itself keeps the `treeitem` role, ARIA state, focus ring and keyboard navigation. Mouse clicks are not wired for you — call the actions in `props`.
 
 ```tsx
 <Tree
-  items={treeData}
-  renderNode={(node, props) => (
+  aria-label="Files"
+  renderItem={(node, props) => (
     <div className="flex items-center gap-2">
       {props.hasChildren && (
         <button type="button" onClick={props.toggle}>
@@ -412,7 +438,9 @@ const [treeData, setTreeData] = useState(initialTree);
       {props.loading && <span>Loading…</span>}
     </div>
   )}
-/>
+>
+  {rows(treeData)}
+</Tree>
 ```
 
 `props` also includes `depth`, `selected`, `indeterminate`, `disabled`, `focused`, `lastChild`, `lastChildPath`, `hasLoadError`, `editing`, `startEdit()` and `stopEdit()`.
@@ -420,7 +448,9 @@ const [treeData, setTreeData] = useState(initialTree);
 ### Aligned Indent (flush left)
 
 ```tsx
-<Tree indentVariant="aligned" showLine={false} items={treeData} />
+<Tree aria-label="Files" indentVariant="aligned" showLine={false}>
+  {rows(treeData)}
+</Tree>
 ```
 
 ### Right-Click Context Menu
@@ -431,28 +461,51 @@ const [treeData, setTreeData] = useState(initialTree);
     event.preventDefault();
     console.log("Right-clicked:", node.id);
   }}
-  items={treeData}
-/>
+>
+  {rows(treeData)}
+</Tree>
 ```
 
 ### Loading & Disabled States
 
 ```tsx
-<Tree loading disabled items={[]} />
+<Tree aria-label="Files" loading>
+  <TreeLoading>Fetching files…</TreeLoading>
+</Tree>
+<Tree aria-label="Files" disabled defaultValue={["1-1"]}>
+  {rows(treeData)}
+</Tree>
 ```
+
+### Disabled tree and items
+
+A **disabled tree** (`disabled`) is `aria-disabled`, has no tab stop and ignores every click,
+double-click, key and right-click: nothing is selected, expanded, renamed, dragged, and
+`onRightClick` never fires (from the mouse or from `Shift+F10` / the ContextMenu key). Its
+search box is disabled. Selected rows keep their selected fill, faded, so the value stays
+visible.
+
+A **disabled item** (`<TreeItem disabled>`) can still
+be reached with the arrow keys, but click, Enter and Space do nothing and a disabled branch
+does not expand (by click, arrow key or `*`). It can't be renamed or dragged. In checkbox mode
+a checked parent's cascade skips disabled items, a parent counts as checked once all its
+enabled children are, and select-all and Shift ranges leave disabled items out. Disabled rows
+show the `not-allowed` cursor instead of the pointer, also in a `reorderable` tree. An
+expanded disabled branch keeps its enabled children usable, and enabled items keep their
+right-click menu.
 
 ---
 
 ## Sample JSON Configuration
 
-Plain props objects, spread onto the component: `<Tree {...config} />`.
+Plain props objects, spread onto the component: `<Tree {...config}>{rows}</Tree>`. The rows are
+children, so they aren't part of a config.
 
 ```json
 {
   "size": "sm",
-  "selectionMode": "multiple",
+  "multiple": true,
   "checkable": true,
-  "indicator": { "type": "default" },
   "selectStyle": {
     "variant": "solid",
     "appearance": "soft"
@@ -462,28 +515,7 @@ Plain props objects, spread onto the component: `<Tree {...config} />`.
     "appearance": "soft",
     "color": "same"
   },
-  "showLine": true,
-  "items": [
-    {
-      "id": "1",
-      "label": "Root",
-      "children": [
-        { "id": "1-1", "label": "Child 1" },
-        { "id": "1-2", "label": "Child 2", "disabled": true }
-      ]
-    }
-  ]
-}
-```
-
-```json
-{
-  "items": [
-    { "id": "1", "label": "Root A" },
-    { "id": "1-1", "label": "Child A-1", "parentId": "1" },
-    { "id": "1-2", "label": "Child A-2", "parentId": "1" },
-    { "id": "2", "label": "Root B" }
-  ]
+  "showLine": true
 }
 ```
 
@@ -497,7 +529,7 @@ Tree imports its dependencies directly; you don't register anything for them:
 
 - **ListboxItem** — renders each tree node (and its Checkbox / Radio indicators)
 - **ScrollArea** — wraps the tree rows
-- **InputSearch** — the built-in search input (`searchable`)
+- **InputSearch** — the search box (`TreeSearch`)
 - **`Asset`** (`@inventive-ui/framework/assets`) — expand/collapse chevrons, folder/file icons and the loader
 
 ### cTag (Configuration Tag)
@@ -506,14 +538,10 @@ When a `cTag` string is provided, the component merges props from `componentConf
 
 ### Controlled vs Uncontrolled
 
-- **Uncontrolled**: omit `value` / `expanded`, optionally set `defaultValue` / `defaultExpanded` / `defaultExpandAll`
-- **Controlled**: pass `value` and/or `expanded` with their respective change callbacks (`onChange`, `onExpandedChange`)
+- **Uncontrolled**: omit `value` / `expandedItems`, optionally set `defaultValue` / `defaultExpandedItems` / `defaultExpandAll`
+- **Controlled**: pass `value` and/or `expandedItems` with their respective change callbacks (`onChange`, `onExpandedChange`)
 
 Internal state only updates when uncontrolled.
-
-### Nested vs Flat Data Auto-Detection
-
-The component inspects the first item in `items`. If it contains a `parentId` field, the data is treated as **flat** and rebuilt into a tree internally. Otherwise, it is treated as **nested**. You can force the format by passing `optionsFormat: "nested"` or `optionsFormat: "flat"`.
 
 ### Keyboard Navigation
 
@@ -541,20 +569,20 @@ The component inspects the first item in `items`. If it contains a `parentId` fi
 
 ### Indicator Notes
 
-- Default indicator is `{ type: "none" }` — no visible selection indicator
-- `indicator.type: "default"` renders a radio in single-select mode and a checkbox in multiple mode. There is no `"radio"` type — `default` covers both visuals
-- `checkable` with `selectionMode="multiple"` forces `"default"` (checkbox), placed by `checkboxPlacement`
-- A `"default"` indicator with single-select + `checkable`, or with `selectionMode="none"`, is suppressed to `"none"`
-- `indeterminateIconName` is used for partially-selected parent nodes in checkbox mode
-- The checkbox renders at the start of each node by default. Use `checkboxPlacement="end"` (or `indicator.placement: "end"`) to render it at the end instead.
+- With no `TreeIndicator` written, rows draw no selection mark (`checkable` still draws checkboxes)
+- `<TreeIndicator />` draws `icon="default"`: a radio in single-select mode, a checkbox with `multiple`. Its props are `ListboxItemIndicator`'s (`icon`, `size`, `variant`, `color`, `indeterminateIcon`) plus `placement`, `cTag`, `className` and `style`
+- `checkable` with `multiple` forces `"default"` (checkbox), on `TreeIndicator`'s `placement` side
+- A `"default"` indicator with single-select + `checkable`, or with `selectable={false}`, is suppressed to `"none"`
+- `indeterminateIcon` is used for partially-selected parent nodes in checkbox mode
+- The mark renders at the start of each row by default; `<TreeIndicator placement="end" />` moves it to the end
 
 ### Inline Editing
 
-When `editable` is `true`, double-clicking a node label (or pressing `F2` on the focused node, or `Enter` on a focused leaf) enters edit mode. Press `Enter` to commit or `Escape` to cancel. The `onNodeEdit` callback fires with the node ID and new label.
+When `editable` is `true`, double-clicking a node label (or pressing `F2` on the focused node, or `Enter` on a focused leaf) enters edit mode. Press `Enter` to commit or `Escape` to cancel. The `onItemLabelChange` callback fires with the node ID and new label.
 
 ### Lazy Loading
 
-When `lazyLoad` is `true`, any node with a `loadChildren` function can dynamically fetch its children on first expansion. Children are merged into the tree after resolution.
+A `TreeItem` with `loadChildren` fetches its children on first expansion; the `TreeItem`s it resolves to are merged under it. See [Lazy Loading](#lazy-loading).
 
 ### Styling Variants & Appearances
 
@@ -564,16 +592,71 @@ When `lazyLoad` is `true`, any node with a `loadChildren` function can dynamical
 
 ## Prop changes
 
-| Before                | After                                              |
-| --------------------- | -------------------------------------------------- |
-| `options`             | `items`                                            |
-| `expanded`            | `expandedItems`                                    |
-| `defaultExpanded`     | `defaultExpandedItems`                             |
-| `switcher`            | `switcherIcon`                                     |
-| `showLines`           | `showLine`                                         |
-| `filterFunction`      | `filterTreeNode`                                   |
-| `filterFn`            | Removed — use `filterTreeNode`                     |
-| `onSearchQueryChange` | Removed — use `onSearchChange`                     |
-| `color?: string`      | `color?: PaletteName` (palette names autocomplete) |
+| Before                        | After                                                                 |
+| ----------------------------- | --------------------------------------------------------------------- |
+| `options`, `items`            | Removed — write `TreeItem` children                                   |
+| `fieldNames`, `optionsFormat` | Removed — map your data to `TreeItem`s                                |
+| `lazyLoad`                    | Removed — a `TreeItem` with `loadChildren` is lazy                    |
+| `expanded`                    | `expandedItems`                                                       |
+| `defaultExpanded`             | `defaultExpandedItems`                                                |
+| `switcher`, `switcherIcon`    | Removed — `<TreeSwitcher placement>` with `<Asset>`s                  |
+| `localeText`                  | Removed — `<TreeLoading>`, `<TreeLoadError>`                          |
+| `onReorder(items)`            | `onReorder({ value, parent, index })`                                 |
+| `TreeNode` export             | Removed — style rows with `TreeItem`'s `cTag` / `className` / `style` |
+| `showLines`                   | `showLine`                                                            |
+| `filterFunction`              | `filterTreeNode`                                                      |
+| `filterFn`                    | Removed — use `filterTreeNode`                                        |
+| `onSearchQueryChange`         | Removed — use `onSearch`                                              |
+| `color?: string`              | `color?: PaletteName` (palette names autocomplete)                    |
 
-The renamed props are still read, with a development warning. The removed ones are ignored (also with a warning) and never reach the DOM.
+Renamed and removed props are no longer read: they are type errors and are ignored.
+
+## Changes in this version
+
+- The tree shrinks to fit a flex parent (`min-h-0`) and is capped at a fixed-height parent's height, so its rows scroll and virtualise inside it instead of spilling out at the 640px `maxHeight`.
+
+### Renames, `TreeIndicator`, full `TreeSearch`
+
+| Before                                         | Now                                                                     |
+| ---------------------------------------------- | ----------------------------------------------------------------------- |
+| `selectionMode`                                | `multiple` (boolean, default `false`); `"none"` is `selectable={false}` |
+| `defaultSearchQuery`, `onSearchChange`         | `defaultSearchValue`, `onSearch`                                        |
+| `onNodeEdit`                                   | `onItemLabelChange`                                                     |
+| `renderNode` (`TreeRenderNodeProps`)           | `renderItem` (`TreeRenderItemProps`)                                    |
+| `focusedId`, `defaultFocusedId`                | `focusedValue`, `defaultFocusedValue`                                   |
+| `indicator`, `checkboxPlacement`               | the `<TreeIndicator>` part (its `placement` places the checkbox too)    |
+| `TreeSearch`: `placeholder`, `aria-label` only | the search input's props                                                |
+| `<TreeEmpty search>`                           | `<TreeEmpty forSearch>`                                                 |
+
+No aliases: the old names are type errors.
+
+- **`rearrangeable` is `reorderable`.** Same behaviour, new name. No alias: `rearrangeable` is a type error.
+
+### Rows are children
+
+`items`, `fieldNames`, `optionsFormat` and `lazyLoad` are removed: write each row as a
+`TreeItem`, nested for its children; its `<Asset>`s before and after the text replace the
+`prefix` / `suffix` / `suffixAddon` fields, and its `loadChildren` resolves to `TreeItem`s.
+`TreeNodeData`, `FlatTreeNodeData`, `TreeFieldNames` and `flattenTree` are no longer exported.
+`onReorder` reports the move (`{ value, parent, index }`) instead of rebuilt items.
+`switcherIcon` became `<TreeSwitcher>`, `localeText` became `<TreeLoading>` and
+`<TreeLoadError>`, `TreeNode` (the internal row) is no longer exported, and the default exports
+of `Tree`, `TreeSearch` and `TreeEmpty` are removed.
+
+### Defaults: ghost selected, neutral hover
+
+A selected node is now `ghost` (no fill; its text takes the colour) and the hover wash is
+`neutral`. Before: `selectStyle={{ variant: "solid", appearance: "strong" }}` and a hover in the
+tree's colour. Pass those to keep the old look.
+
+- **`cTag`, `className` and `style` on every part.** `TreeItem`, `TreeSearch`, `TreeEmpty`,
+  `TreeSwitcher`, `TreeLoading` and `TreeLoadError` take all three: `cTag` merges
+  `componentConfig.<Part>[cTag]` under the part's props, and `className` / `style` land on the
+  part's element (see [Part props](#part-props-treeitem-treesearch-treeempty-treeswitcher-treeloading-treeloaderror)).
+- **`indicator`: `type` is renamed `icon`, `indeterminateIconName` is renamed `indeterminateIcon`.** `icon` also takes an icon alias or an asset object now, drawn while selected; the default is `{ icon: "none" }`.
+- **`loader` is removed.** The spinner shown while `loading` is the theme's, set once in `assets.config.json` → `loader`. No alias: an untyped caller's `loader` is no longer read.
+- A disabled tree opens no right-click menu: `onRightClick` never fires, from a mouse
+  right-click or from `Shift+F10` / the ContextMenu key.
+- Disabled items can't be dragged in a `reorderable` tree, and disabled rows lose the
+  rearrange `cursor-pointer`, so the theme's `not-allowed` cursor shows.
+- Rows come from `ListboxItem`: a disabled selected row keeps its selected fill, faded.

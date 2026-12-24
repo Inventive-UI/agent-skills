@@ -2,17 +2,18 @@
 
 # InlineMessage — Component Usage
 
-A short status line beside the thing it describes, such as validation feedback, a hint or a success note: an optional icon, then a bold `title`, a `description` and an optional second line.
+A short status line beside the thing it describes, such as validation feedback, a hint or a success note: an optional icon, then a bold title and the message text, written as children.
 
 ## Table of contents
 
 - [Import & setup](#import--setup)
+- [Composition](#composition)
 - [Quick usage](#quick-usage)
 - [Anatomy](#anatomy)
-- [Composing with parts](#composing-with-parts)
+- [Parts](#parts)
 - [Props reference](#props-reference)
 - [Colours](#colours)
-- [Icon slot](#icon-slot)
+- [Icon](#icon)
 - [Size and spacing](#size-and-spacing)
 - [Sample JSON configuration](#sample-json-configuration)
 - [Usage examples](#usage-examples)
@@ -24,54 +25,51 @@ A short status line beside the thing it describes, such as validation feedback, 
 ## Import & setup
 
 ```tsx
-import { InlineMessage } from "@inventive-ui/components/InlineMessage";
-```
-
-Types: `InlineMessageProps`, `InlineMessageSize`, and for the parts `InlineMessageRootProps`, `InlineMessageIndicatorProps`, `InlineMessagePartProps`.
-
-> [!NOTE]
-> Colors, radius, spacing and typography come from `theme.config.ts`, applied by the bootstrap that `iui init` wires into the app entry. No per-component setup call is needed. See the `iui-setup` and `iui-config` skills.
-
-## Quick usage
-
-```tsx
-<InlineMessage
-  color="danger"
-  slot="@error"
-  title="Required."
-  description="Enter an email address."
-/>
-```
-
-Renders a `div` with `role="status"`: the icon, then **Required.** Enter an email address.
-
-## Anatomy
-
-```mermaid
-flowchart LR
-    Root["root (as, role, colour)"] --> Icon["icon slot<br/>(hidden when unset)"]
-    Root --> Text["text column"]
-    Text --> Line1["title (bold) + description"]
-    Text --> Line2["children (own line)"]
-```
-
-`title` and `description` share the first line; `children` go on a line of their own beneath them. Each part is left out when it is empty.
-
-## Composing with parts
-
-`InlineMessage` takes its content as props. When you need a different arrangement (your own title node, a link inside the text, an icon after the text), build the same message from parts instead. `InlineMessageRoot` takes every frame prop of `InlineMessage` (`color`, `size`, `spacing`, `noWrap`, `as`, `role`, `aria-*`, `id`, `className`, `cTag`) except the content ones (`title`, `description`, `slot`), and its children render where they are written.
-
-```tsx
 import {
-  InlineMessageRoot,
+  InlineMessage,
   InlineMessageIndicator,
   InlineMessageBody,
   InlineMessageContent,
   InlineMessageTitle,
   InlineMessageDescription,
-} from "@inventive-ui/components";
+} from "@inventive-ui/components/InlineMessage";
+```
 
-<InlineMessageRoot color="danger" id="email-error">
+Types: `InlineMessageProps`, `InlineMessageSize`, and for the parts `InlineMessageIndicatorProps`, `InlineMessagePartProps`.
+
+> [!NOTE]
+> Colors, radius, spacing and typography come from `theme.config.ts`, applied by the bootstrap that `iui init` wires into the app entry. No per-component setup call is needed. See the `iui-setup` and `iui-config` skills.
+
+## Composition
+
+`InlineMessage` is the root. Its children are parts or plain text, and they are drawn in the order written.
+
+```text
+InlineMessage
+├── InlineMessageIndicator      optional: leading icon (leave it out for none)
+└── InlineMessageBody           drawn for you
+    ├── InlineMessageContent    drawn for you
+    │   ├── InlineMessageTitle
+    │   └── InlineMessageDescription  ← plain text becomes this
+    └── your own lines          only when you write the Body yourself
+```
+
+| Piece                      | What it is                                                             | How you write it                                                                 |
+| -------------------------- | ---------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `InlineMessage`            | The frame: element, role, colour, size, spacing                        | The root                                                                         |
+| `InlineMessageIndicator`   | The leading icon in the message colour                                 | Written empty: the colour's own icon. An `<Asset>` child replaces it             |
+| `InlineMessageTitle`       | The bold lead-in                                                       | A part                                                                           |
+| `InlineMessageDescription` | The message text, on the title's line                                  | Plain-text children, or the part when it needs a `className` / `cTag`            |
+| `InlineMessageBody`        | The text column beside the icon                                        | Drawn for you around the title and text; write it to lay the column out yourself |
+| `InlineMessageContent`     | The first line: title and description                                  | Drawn for you; write it inside your own `InlineMessageBody`                      |
+| Alert cue                  | The screen-reader-only "Alert: " read first for `danger` and `warning` | Drawn for you by the root                                                        |
+
+**How the children are laid out.** Indicators stay where you write them. Everything else (titles, descriptions, plain text and other nodes) is gathered into one `InlineMessageBody` → `InlineMessageContent` at the place the first of them is written. Each run of plain text or other loose nodes becomes one `InlineMessageDescription`, so an indicator written after the text draws after it.
+
+**Your own layout.** Write an `InlineMessageBody` (or `InlineMessageContent`) and the children are drawn exactly as written, with nothing gathered. That is how you add a second line under the first:
+
+```tsx
+<InlineMessage color="danger">
   <InlineMessageIndicator />
   <InlineMessageBody>
     <InlineMessageContent>
@@ -82,46 +80,67 @@ import {
     </InlineMessageContent>
     <span>Use the address you sign in with.</span>
   </InlineMessageBody>
-</InlineMessageRoot>;
+</InlineMessage>
 ```
 
-| Part                       | Renders                                                                                                                                                         |
-| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `InlineMessageIndicator`   | The leading icon in the message colour, sized by `size`. Unset `icon`: the colour's own icon (`@error`, `@warning`, `@success`, `@info`). Always `aria-hidden`. |
-| `InlineMessageBody`        | The text column beside the icon. Truncates under `noWrap`. Lines after `InlineMessageContent` (your own `span`s) stack beneath it.                              |
-| `InlineMessageContent`     | The first line: title and description side by side.                                                                                                             |
-| `InlineMessageTitle`       | The bold lead-in (`strong`).                                                                                                                                    |
-| `InlineMessageDescription` | The message text, on the title's line.                                                                                                                          |
+## Quick usage
 
-- **`InlineMessage` is these parts.** The props API renders exactly this arrangement (with an indicator only when `slot` is set), so a composed message looks and reads the same: role, live region, colour, gap and the screen-reader "Alert: " cue all come from the root.
+```tsx
+<InlineMessage color="danger">
+  <InlineMessageIndicator />
+  <InlineMessageTitle>Required.</InlineMessageTitle>
+  Enter an email address.
+</InlineMessage>
+```
+
+Renders a `div` with `role="status"`: the danger icon, then **Required.** Enter an email address.
+
+## Anatomy
+
+```mermaid
+flowchart LR
+    Root["InlineMessage (as, role, colour)"] --> Icon["InlineMessageIndicator<br/>(only when written)"]
+    Root --> Text["InlineMessageBody"]
+    Text --> Line1["InlineMessageContent:<br/>title (bold) + description"]
+    Text --> Line2["your own lines<br/>(written Body only)"]
+```
+
+An empty `InlineMessageTitle` or `InlineMessageDescription` draws nothing.
+
+## Parts
+
+| Part                       | Renders                                                                                                                                                                                                                                                                         |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `InlineMessageIndicator`   | The leading icon in the message colour, sized by `size`. Written empty: the colour's own icon (`danger` `@error`, `warning` `@warning`, `success` `@success`, `info`/`neutral` `@info`; any other colour `@placeholder`). An `<Asset>` child replaces it. Always `aria-hidden`. |
+| `InlineMessageBody`        | The text column beside the icon. Under `truncate` its lines stay on one row; `InlineMessageContent` ends in an ellipsis. Lines after `InlineMessageContent` stack beneath it.                                                                                                   |
+| `InlineMessageContent`     | The first line: title and description side by side.                                                                                                                                                                                                                             |
+| `InlineMessageTitle`       | The bold lead-in (`strong`).                                                                                                                                                                                                                                                    |
+| `InlineMessageDescription` | The message text, on the title's line.                                                                                                                                                                                                                                          |
+
 - **The "Alert: " cue belongs to the root.** For `danger` and `warning` it is the root's first child, so it is read first whatever order the parts are in.
-- **Nothing inspects the children.** Parts find the root through context, so they work inside your own components and wrappers. A part outside a root throws `<InlineMessageTitle> must be used inside <InlineMessageRoot>.` (naming the part).
-- **`InlineMessage` hides the icon by default; `InlineMessageIndicator` shows one.** Leave the part out for no icon, or pass `icon={{ type: "none" }}`.
-- **A second line under `noWrap`:** give your own line `className="truncate"`, as `InlineMessage` does for `children`.
-- Every part takes `className` (applied after its own classes) and a `cTag` (`componentConfig.InlineMessageTitle`, `InlineMessageDescription`…). A shared `InlineMessage` preset still styles the root; its content props (`title`, `description`, `slot`) are ignored there.
+- **Parts find the message through context**, so they work inside your own components and wrappers. A part outside a message throws `<InlineMessageTitle> must be used inside <InlineMessage>.` (naming the part). The gathering into a Body only sees parts written directly as children, though: a wrapper component counts as a loose node and becomes a description line.
+- **A second line under `truncate`:** give your own line `className="truncate"`.
+- Every part takes `className` (applied after its own classes), `style`, a `cTag` (`componentConfig.InlineMessageTitle`, `InlineMessageDescription`…), a forwarded `ref`, and any other HTML attribute (`id`, `data-*`, handlers) on its own element. An indicator preset can give its glyph as `children`, an `"@alias"` or an icon descriptor, since a preset cannot hold JSX.
 
 ## Props reference
 
-`InlineMessageProps` extends `React.HTMLAttributes<HTMLElement>` (minus `slot`), so `data-*`, `style` and event handlers land on the root.
+`InlineMessageProps` extends `React.HTMLAttributes<HTMLElement>` without `title`, so `data-*`, `style` and event handlers land on the root. `title` is rejected by TypeScript: it was the old lead-in prop, so write `<InlineMessageTitle>`.
 
 ### Content
 
-| Prop          | Type                                                               | Required | Default | Description                                                    |
-| ------------- | ------------------------------------------------------------------ | -------- | ------- | -------------------------------------------------------------- |
-| `title`       | `string`                                                           | No       | —       | Bold lead-in, on the same line as `description`.               |
-| `description` | `React.ReactNode`                                                  | No       | —       | The message text.                                              |
-| `children`    | `React.ReactNode`                                                  | No       | —       | Extra content on its own line below the title and description. |
-| `slot`        | `AssetOrNode \| { type: "icon"; name?: string; filled?: boolean }` | No       | none    | Leading icon. See [Icon slot](#icon-slot).                     |
+| Prop       | Type              | Required | Default | Description                                                                    |
+| ---------- | ----------------- | -------- | ------- | ------------------------------------------------------------------------------ |
+| `children` | `React.ReactNode` | No       | —       | The parts and plain text, in the order drawn. See [Composition](#composition). |
 
 ### Appearance
 
-| Prop        | Type                                     | Required | Default       | Description                                                              |
-| ----------- | ---------------------------------------- | -------- | ------------- | ------------------------------------------------------------------------ |
-| `color`     | `PaletteName`                            | No       | `"neutral"`   | Any palette name. See [Colours](#colours).                               |
-| `size`      | `"xs" \| "sm" \| "base" \| "lg" \| "xl"` | No       | `"base"`      | Text size and icon size.                                                 |
-| `spacing`   | `"compact" \| "standard" \| "spacious"`  | No       | theme spacing | Gap between the icon and the text.                                       |
-| `noWrap`    | `boolean`                                | No       | `false`       | Keeps each line on one row and truncates it with an ellipsis.            |
-| `className` | `string`                                 | No       | —             | Merged onto the root. Replaces (does not merge with) a `cTag` className. |
+| Prop        | Type                                     | Required | Default       | Description                                                                                                   |
+| ----------- | ---------------------------------------- | -------- | ------------- | ------------------------------------------------------------------------------------------------------------- |
+| `color`     | `PaletteName`                            | No       | `"neutral"`   | Any palette name. See [Colours](#colours).                                                                    |
+| `size`      | `"xs" \| "sm" \| "base" \| "lg" \| "xl"` | No       | `"base"`      | Text size and icon size.                                                                                      |
+| `spacing`   | `"compact" \| "standard" \| "spacious"`  | No       | theme spacing | Gap between the icon and the text.                                                                            |
+| `truncate`  | `boolean`                                | No       | `false`       | Keeps each line on one row and ends it with an ellipsis when it overflows, as `Text`'s `overflow="truncate"`. |
+| `className` | `string`                                 | No       | —             | Merged onto the root. Replaces (does not merge with) a `cTag` className.                                      |
 
 ### Others
 
@@ -135,36 +154,60 @@ import {
 | `cTag`       | `string`                                     | No       | —          | Reads defaults from `componentConfig.InlineMessage[cTag]`.                       |
 | `ref`        | `Ref<HTMLElement>`                           | No       | —          | Forwarded to the root.                                                           |
 
+### `InlineMessageIndicator`
+
+| Prop                  | Type                                    | Description                                                                                  |
+| --------------------- | --------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `children`            | `React.ReactNode`                       | An `<Asset>` (or any element) drawn in place of the colour's icon. Empty: the colour's icon. |
+| `className`           | `string`                                | Merged onto the part.                                                                        |
+| `style`               | `CSSProperties`                         | Inline styles on the same element.                                                           |
+| `cTag`                | `string`                                | Reads defaults from `componentConfig.InlineMessageIndicator[cTag]`.                          |
+| `ref`                 | `Ref<HTMLSpanElement>`                  | Forwarded to the part's `<span>`.                                                            |
+| Other HTML attributes | `React.HTMLAttributes<HTMLSpanElement>` | `id`, `data-*`, handlers, on the same `<span>`. The icon inside it stays `aria-hidden`.      |
+
+### `InlineMessageBody`, `InlineMessageContent`
+
+Both take `InlineMessagePartProps`.
+
+| Prop                  | Type                                | Description                                                                                   |
+| --------------------- | ----------------------------------- | --------------------------------------------------------------------------------------------- |
+| `children`            | `React.ReactNode`                   | The part's content.                                                                           |
+| `className`           | `string`                            | Merged after the part's own classes.                                                          |
+| `style`               | `CSSProperties`                     | Inline styles on the same element.                                                            |
+| `cTag`                | `string`                            | Reads defaults from `componentConfig.<Part>[cTag]`, e.g. `componentConfig.InlineMessageBody`. |
+| `ref`                 | `Ref<HTMLElement>`                  | Forwarded to the part's `<span>`.                                                             |
+| Other HTML attributes | `React.HTMLAttributes<HTMLElement>` | `id`, `data-*`, handlers, on the same element.                                                |
+
 ## Colours
 
 The colour applies to the whole message, both the icon and the text.
 
-| `color`                                            | Light         | Dark          |
-| -------------------------------------------------- | ------------- | ------------- |
-| Any palette (`brand`, `danger`, `teal`, an accent) | `-700` shade  | `-300` shade  |
-| `gray`                                             | `neutral-600` | `neutral-400` |
-| `white`                                            | white         | black         |
-| `black`                                            | black         | white         |
+| `color`                                            | Light        | Dark         |
+| -------------------------------------------------- | ------------ | ------------ |
+| Any palette (`brand`, `danger`, `teal`, an accent) | `-700` shade | `-300` shade |
+| `gray`                                             | `gray-30`    | `gray-60`    |
+| `white`                                            | white        | white        |
+| `black`                                            | black        | black        |
 
-These are the shared page-text shades (docs/COLOR-SYSTEM-MIGRATION.md §4 Step 2), 4.5:1 or better for every palette on a page or card. Dark classes are always emitted.
+White and black keep one colour in both themes, as everywhere in the library: put white text on a dark surface and black text on a light one. The palette rows are the shared page-text shades (docs/COLOR-SYSTEM-MIGRATION.md §4 Step 2), 4.5:1 or better for every palette on a page or card. Dark classes are always emitted.
 
 Palettes read the `palette-${color}` scope that the message sets on itself, so a consumer's own accent palettes work without extra classes.
 
-## Icon slot
+## Icon
 
-| `slot` value                      | Renders                                                       |
-| --------------------------------- | ------------------------------------------------------------- |
-| unset, `{}` or `{ type: "none" }` | No icon.                                                      |
-| `"@error"` (an alias)             | That icon.                                                    |
-| `{ name: "info", filled: true }`  | That icon. A descriptor without `type` is treated as an icon. |
-| `{ type: "icon" }`                | The `@placeholder` icon.                                      |
-| A React element                   | The element as it is.                                         |
+| You write                                                                                    | Renders                                       |
+| -------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| No `InlineMessageIndicator`                                                                  | No icon.                                      |
+| `<InlineMessageIndicator />`                                                                 | The colour's own icon (see [Parts](#parts)).  |
+| `<InlineMessageIndicator><Asset value={{ type: "icon", name: "@check" }} /></…>`             | That icon, sized and coloured by the message. |
+| `<InlineMessageIndicator><Asset value={{ type: "icon", name: "info", filled: true }} /></…>` | That icon.                                    |
+| `<InlineMessageIndicator><MyIcon /></…>`                                                     | The element as it is.                         |
 
 Icons take the message colour and are sized by `size` unless the descriptor sets its own `size`:
 
 | `size`  | `xs` | `sm` | `base` | `lg` | `xl` |
 | ------- | ---- | ---- | ------ | ---- | ---- |
-| Icon px | 16   | 20   | 24     | 24   | 28   |
+| Icon px | 16   | 20   | 24     | 28   | 28   |
 
 ## Size and spacing
 
@@ -173,43 +216,42 @@ Icons take the message colour and are sized by `size` unless the descriptor sets
 | `xs`   | 12 / 16 px         | `gap-1`       | `gap-1.5`      | `gap-2`        |
 | `sm`   | 14 / 20 px         | `gap-1.5`     | `gap-2`        | `gap-2.5`      |
 | `base` | 16 / 24 px         | `gap-2`       | `gap-2.5`      | `gap-3`        |
-| `lg`   | 16 / 24 px         | `gap-2.5`     | `gap-3`        | `gap-3.5`      |
-| `xl`   | 18 / 28 px         | `gap-3`       | `gap-3.5`      | `gap-4`        |
+| `lg`   | 18 / 28 px         | `gap-2.5`     | `gap-3`        | `gap-3.5`      |
+| `xl`   | 20 / 28 px         | `gap-3`       | `gap-3.5`      | `gap-4`        |
 
 Unset, `spacing` follows the theme's global spacing, then `standard`.
 
 ## Sample JSON configuration
 
-Every prop except `as`, node-valued content and `ref` is JSON-serialisable:
+The frame props are JSON-serialisable; the content is written as children:
 
 ```json
 {
   "color": "warning",
   "size": "sm",
   "spacing": "compact",
-  "title": "Heads up.",
-  "description": "Changes apply after a restart.",
-  "slot": { "type": "icon", "name": "warning", "filled": true },
-  "noWrap": false
+  "truncate": false
 }
 ```
 
-House defaults go in `component.config.ts` and are picked up with `cTag`:
+House defaults go in `component.config.ts` and are picked up with `cTag`. The indicator's glyph is set on the part's own preset:
 
 ```ts
 export const componentConfig = {
   InlineMessage: {
-    "field-error": {
-      color: "danger",
-      size: "sm",
-      slot: { type: "icon", name: "error" },
-    },
+    "field-error": { color: "danger", size: "sm" },
+  },
+  InlineMessageIndicator: {
+    "field-error": { children: { type: "icon", name: "error" } },
   },
 };
 ```
 
 ```tsx
-<InlineMessage cTag="field-error" description="Enter a valid date." />
+<InlineMessage cTag="field-error">
+  <InlineMessageIndicator cTag="field-error" />
+  Enter a valid date.
+</InlineMessage>
 ```
 
 ## Usage examples
@@ -218,13 +260,20 @@ export const componentConfig = {
 
 ```tsx
 <InputText aria-describedby="email-msg" />
-<InlineMessage id="email-msg" color="danger" size="sm" slot="@error" description="Enter an email address." />
+<InlineMessage id="email-msg" color="danger" size="sm">
+  <InlineMessageIndicator />
+  Enter an email address.
+</InlineMessage>
 ```
 
-**Success with a second line**
+**Success with your own glyph**
 
 ```tsx
-<InlineMessage color="success" slot="@check" title="Saved.">
+<InlineMessage color="success">
+  <InlineMessageIndicator>
+    <Asset value={{ type: "icon", name: "@check" }} />
+  </InlineMessageIndicator>
+  <InlineMessageTitle>Saved.</InlineMessageTitle>
   Last synced a few seconds ago.
 </InlineMessage>
 ```
@@ -232,7 +281,9 @@ export const componentConfig = {
 **One-line, truncated**
 
 ```tsx
-<InlineMessage noWrap description={longPath} style={{ maxWidth: 240 }} />
+<InlineMessage truncate style={{ maxWidth: 240 }}>
+  {longPath}
+</InlineMessage>
 ```
 
 ## Accessibility
@@ -245,27 +296,84 @@ export const componentConfig = {
 ## Special configuration & gotchas
 
 > [!NOTE]
-> Every explicit prop, `slot` and `className` included, replaces its `cTag` config value; nothing is merged.
+> Every explicit prop, `className` included, replaces its `cTag` config value; nothing is merged.
 
 > [!NOTE]
 > `InlineMessage` has no background or border, so it takes no `radius`. A `radius`, `font` or `font-family` passed through config is dropped rather than leaking onto the DOM.
 
 > [!NOTE]
-> `base` and `lg` render at the same text size and icon size; only the gap differs.
+> The component is wrapped in `React.memo`, but JSX children are new on every render, so it re-renders with its parent.
 
 > [!NOTE]
-> The component is wrapped in `React.memo`. Pass stable `slot` objects and nodes when it re-renders often.
+
+### `InlineMessageTitle` and `InlineMessageDescription`
+
+Both render a [`Text`](Text.md) and take Text's props (`InlineMessageTextPartProps`, Text's props without `htmlFor`), plus a forwarded `ref`. An empty one draws nothing; the title is followed by a real space, so the title and description wrap as words. Defaults are title / description:
+
+| Prop                                            | Type                                                                                  | Default                      | Description                                                                                           |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------- | ---------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `children`                                      | `React.ReactNode`                                                                     | —                            | The text.                                                                                             |
+| `as`                                            | `"span" \| "p" \| "div" \| "strong" \| "h1"` … `"h6"` and Text's other elements       | `"strong"` / `"span"`        | Element rendered.                                                                                     |
+| `size`                                          | `"2xs"` … `"9xl"`                                                                     | — (the message's)            | Text size.                                                                                            |
+| `weight`                                        | `"thin"` … `"black"`                                                                  | `"bold"` / — (the message's) | Font weight.                                                                                          |
+| `align`                                         | `"start" \| "center" \| "end" \| "justify"`                                           | —                            | Horizontal alignment.                                                                                 |
+| `overflow`                                      | `"wrap" \| "nowrap" \| "preserve" \| "truncate" \| "line-clamp-1"` … `"line-clamp-6"` | —                            | How long text wraps, truncates or clamps.                                                             |
+| `color`                                         | `PaletteName \| "inherit" \| "current" \| "transparent"` or a CSS colour              | `"inherit"` (the message's)  | Colour.                                                                                               |
+| `lineHeight`                                    | `"none" \| "tight" \| "snug" \| "normal" \| "relaxed" \| "loose"`                     | —                            | Line height.                                                                                          |
+| `fontFamily`                                    | `"inter" \| "arial" \| "mono" \| "sans" \| "serif"`                                   | —                            | Font family.                                                                                          |
+| `letterSpacing`, `textTransform`                | Text's values                                                                         | —                            | Letter spacing, casing.                                                                               |
+| `italic`, `underline`, `strikethrough`, `block` | `boolean`                                                                             | `false`                      | Italic, underlined, struck through, block.                                                            |
+| `cTag`                                          | `string`                                                                              | —                            | Merges `componentConfig.InlineMessageTitle[cTag]` / `componentConfig.InlineMessageDescription[cTag]`. |
+| `id`, `className`, `style`, HTML attributes     | —                                                                                     | —                            | On the rendered element; `className` after the part's own classes.                                    |
+| `ref`                                           | `Ref<HTMLElement>`                                                                    | —                            | Forwarded to the rendered element.                                                                    |
+
+“—” adds no class, so the part keeps the message's own size and line. The description stays `inline` unless `block` is set.
+
+> `title` is left out of `InlineMessageProps`, so `<InlineMessage title="…">` is a TypeScript error rather than a silent HTML tooltip where a lead-in used to be. Write `<InlineMessageTitle>`; for a hover hint, wrap the message in a `Tooltip`.
 
 ## Changes in this version
 
+### `InlineMessageTitle` and `InlineMessageDescription` take Text's props
+
+| Before                                                                        | After                                                                                                  |
+| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Took `InlineMessagePartProps` (HTML attributes, `className`, `style`, `cTag`) | Render a `Text` and take Text's props (`InlineMessageTextPartProps`): `weight`, `size`, `as`, `color`… |
+| The title was a `<strong>` with a `font-bold` class                           | Still a `<strong>`, bold through Text's `weight`; `weight="regular"` now takes effect                  |
+
+HTML attributes, `ref` and `cTag` work as before. Unset, both look as before.
+
+### Parts forward refs and take HTML attributes
+
+| Before                                                   | After                                                                                      |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Parts took only `children`, `className`, `style`, `cTag` | Every part forwards its `ref` and takes `id`, `data-*`, handlers and other HTML attributes |
+| `InlineMessageProps` declared its own `ref`              | The `ref` comes from `forwardRef` (still `Ref<HTMLElement>`, on the root)                  |
+
+### Parts as children
+
+| Before                                           | After                                                                                                 |
+| ------------------------------------------------ | ----------------------------------------------------------------------------------------------------- |
+| `title="Required."`                              | `<InlineMessageTitle>Required.</InlineMessageTitle>`                                                  |
+| `description="Enter an email address."`          | Plain-text children, or `<InlineMessageDescription>`                                                  |
+| `icon="@check"` / `icon={{ type: "icon", … }}`   | `<InlineMessageIndicator><Asset value={{ type: "icon", name: "@check" }} /></InlineMessageIndicator>` |
+| `children` (a second line under the first)       | Plain text is now the description line; for a second line write your own `InlineMessageBody`          |
+| `InlineMessageRoot`                              | Removed: `InlineMessage` is the root and draws written parts as written                               |
+| `InlineMessageIndicator icon={…}`                | An `<Asset>` child                                                                                    |
+| `InlineMessageIndicator icon={{ type: "none" }}` | Leave the part out                                                                                    |
+| `slot`, `noWrap` (read with a warning)           | No longer read: `InlineMessageIndicator`, `truncate`                                                  |
+| `ref: Ref<any>`                                  | `ref: Ref<HTMLElement>`                                                                               |
+
+Removed props are not filtered: an unknown prop reaches the DOM like any other attribute.
+
 ### Colour System migration
 
-| Before                                                                                     | After                                                                                                                                              |
-| ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `adaptive` prop (default `true`)                                                           | Removed. Dark classes are always emitted.                                                                                                          |
-| A palette `color` painted `text-palette-600 dark:text-palette-400`                         | `text-palette-700 dark:text-palette-300`, the shared page-text shades. 600 was under 4.5:1 on white for some palettes (rose 3.75:1, violet 4.40:1) |
-| `gray` painted `text-gray-48 dark:text-gray-40` (4.29:1 on white, 3.34:1 on the dark page) | `text-neutral-600 dark:text-neutral-400` (6.8:1, 6.7:1)                                                                                            |
-| `color="error"` / `color="help"` aliases for `danger` / `neutral`                          | Removed. Pass `danger` or `neutral`                                                                                                                |
+| Before                                                                                     | After                                                                                                                                                |
+| ------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `adaptive` prop (default `true`)                                                           | Removed. Dark classes are always emitted.                                                                                                            |
+| A palette `color` painted `text-palette-600 dark:text-palette-400`                         | `text-palette-700 dark:text-palette-300`, the shared page-text shades. 600 was under 4.5:1 on white for some palettes (rose 3.75:1, violet 4.40:1)   |
+| `gray` painted `text-gray-48 dark:text-gray-40` (4.29:1 on white, 3.34:1 on the dark page) | `text-gray-30 dark:text-gray-60`, the library's description shade                                                                                    |
+| `color="error"` / `color="help"` aliases for `danger` / `neutral`                          | Removed. Pass `danger` or `neutral`                                                                                                                  |
+| `white` / `black` inverted in dark mode (`text-white dark:text-black`)                     | One colour in both themes (`text-white`, `text-black`), as everywhere in the library: put white text on a dark surface and black text on a light one |
 
 ## Related docs
 

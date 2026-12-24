@@ -6,15 +6,21 @@
 **Contents**
 
 - [Import](#import)
+- [Composition](#composition)
+- [Header](#header)
+  - [DrawerTitle and DrawerDescription props](#drawertitle-and-drawerdescription-props)
+- [Footer](#footer)
 - [Structure](#structure)
-- [Variants](#variants)
-- [Open state](#open-state)
-- [Modal behaviour](#modal-behaviour)
-- [Header config (header)](#header-config-header)
-- [Footer config (footer)](#footer-config-footer)
 - [Placement, size, direction](#placement-size-direction)
 - [Other props](#other-props)
+  - [Part props](#part-props)
 - [Accessibility](#accessibility)
+- [Changes in this version](#changes-in-this-version)
+  - [onOpen and onClose removed](#onopen-and-onclose-removed)
+  - [Text props on DrawerTitle and DrawerDescription](#text-props-on-drawertitle-and-drawerdescription)
+  - [Each variant reads its own config key](#each-variant-reads-its-own-config-key)
+  - [cTag, className and style on every part](#ctag-classname-and-style-on-every-part)
+  - [Header and footer config props removed](#header-and-footer-config-props-removed)
 <!-- toc:end -->
 
 A panel that slides in from an edge of the screen. `DrawerOverlay` and `DrawerFloat` are modal dialogs (backdrop, focus trap, Escape, scroll lock, focus return); `DrawerInline` sits in the layout as an `aside` and pushes the content beside it.
@@ -29,6 +35,9 @@ import {
   DrawerFloat,
   DrawerInline,
   DrawerHeader,
+  DrawerTitle,
+  DrawerDescription,
+  DrawerClose,
   DrawerBody,
   DrawerFooter,
 } from "@inventive-ui/components";
@@ -36,88 +45,139 @@ import {
 
 The parts are separate named exports; there is no dot syntax (`Drawer.Overlay`). Each part is its own module.
 
+## Composition
+
+A drawer is written as a root part holding sections as children, read in the order written. The root draws the frame, the trigger wiring and (with `closeMode` other than `"default"`) its own close button; the header and footer are what you write in them.
+
+```text
+DrawerOverlay | DrawerFloat | DrawerInline
+├── DrawerTrigger               toggles the drawer
+├── DrawerHeader                layout= align= variant=
+│   ├── …controls               written before the title: at its start
+│   ├── DrawerTitle             the h2 that names the dialog; <Asset>s beside the text
+│   ├── DrawerDescription       describes the dialog
+│   └── …controls, DrawerClose  written after: at its end
+├── DrawerBody                  loose children are wrapped in one
+├── DrawerFooter                your buttons and links, in one row; variant=
+├── close button                drawn for you with closeMode="over-the-drawer" | "floating" | "detached"
+├── resize handle               resizable=
+└── pull tab                    swipeable=
+```
+
+| Piece               | What it is                                            | How you write it                                                                        |
+| ------------------- | ----------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `DrawerOverlay`     | The root: a modal panel on an edge, with a backdrop   | One element; `open`, `onOpenChange`, `placement`, `size`                                |
+| `DrawerFloat`       | The root: a modal panel inset from the edges          | Same props as `DrawerOverlay`                                                           |
+| `DrawerInline`      | The root: a non-modal `aside` in the layout           | Same props, minus the modal-only ones; name it with `aria-label`                        |
+| `DrawerHeader`      | The title bar                                         | Its children, in order: controls, `DrawerTitle`, `DrawerDescription`, controls          |
+| `DrawerTitle`       | The `h2` that names the dialog                        | `<DrawerTitle><Asset value={{ type: "icon", name: "@filter" }} />Filters</DrawerTitle>` |
+| `DrawerDescription` | Text under the title that describes the dialog        | `<DrawerDescription>…</DrawerDescription>`                                              |
+| `DrawerClose`       | A ghost icon button (`@close`) that closes the drawer | Written where it goes (usually last in the header)                                      |
+| Header controls     | Back, settings, any buttons around the title          | Your `Button` elements (icon-only ones too), before or after the title                  |
+| `DrawerBody`        | The scrolling content                                 | `<DrawerBody>` children; loose children are wrapped in one for you                      |
+| `DrawerFooter`      | The action bar                                        | Your buttons and links as children; `className="justify-between"` to spread             |
+| `DrawerTrigger`     | The element that toggles the drawer                   | A part wrapping your element; it gets `aria-expanded`, `aria-controls`                  |
+| Resize handle       | A keyboard-operable separator on the inner edge       | `resizable`                                                                             |
+| Pull tab            | A grip for swiping a bottom or side drawer            | `swipeable`                                                                             |
+
+```tsx
+<DrawerOverlay>
+  <DrawerTrigger>
+    <Button label="Filters" />
+  </DrawerTrigger>
+  <DrawerHeader>
+    <DrawerTitle>Filters</DrawerTitle>
+    <DrawerDescription>Narrow the results</DrawerDescription>
+    <DrawerClose />
+  </DrawerHeader>
+  <DrawerBody>…</DrawerBody>
+  <DrawerFooter>
+    <Button
+      label="Reset"
+      variant="solid"
+      appearance="soft"
+      color="neutral"
+      onClick={reset}
+    />
+    <Button label="Apply" onClick={apply} />
+  </DrawerFooter>
+</DrawerOverlay>
+```
+
+Header, body and footer are siblings and are not nested. A modal drawer needs a name, from a `DrawerTitle`, `aria-label` or `aria-labelledby`.
+
+## Header
+
+What you write before the `DrawerTitle` / `DrawerDescription` sits at the start of the header, what you write after it at the end:
+
+```tsx
+<DrawerHeader>
+  <Button aria-label="Back" variant="ghost" onClick={back}>
+    <Asset value={{ type: "icon", name: "@arrowLeft" }} />
+  </Button>
+  <DrawerTitle>
+    <Asset value={{ type: "icon", name: "@filter" }} />
+    Filters
+  </DrawerTitle>
+  <DrawerDescription>Narrow the results</DrawerDescription>
+  <Button aria-label="Settings" variant="ghost">
+    <Asset value={{ type: "icon", name: "@settings" }} />
+  </Button>
+  <DrawerClose />
+</DrawerHeader>
+```
+
+| `DrawerHeader` prop | Type                                                | Notes                                                                                                                       |
+| ------------------- | --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `layout`            | `"inline" \| "stack"`                               | `inline` (default): the title between the controls. `stack`: controls on the first row, the title and description under it. |
+| `align`             | `"start" \| "center"`                               | Alignment of the title and description. Default `"start"`.                                                                  |
+| `variant`           | `"none" \| "solid" \| "divider" \| "solid-divider"` | Default `"divider"`.                                                                                                        |
+
+- **`DrawerTitle`** is an `h2` with the dialog's title id. `<Asset>`s (or Badge parts) written before or after its text sit beside it; only the text clamps to one line.
+- **`DrawerDescription`** is a `p` with the dialog's description id, clamped to two lines.
+
+### `DrawerTitle` and `DrawerDescription` props
+
+Both render a [`Text`](Text.md) and take Text's props; on `DrawerTitle` they land on the text's `h2`, not on the assets beside it. The ids are the drawer's own: an `id` you pass is replaced. Unset, `size`, `weight`, `align`, `overflow` and `color` add no class of their own, so the part keeps the look it had; set one and it replaces only that part of the look. Any other HTML attribute lands on the element too.
+
+| Prop                                            | Type                                                                                  | Default                                            | Description                                                                                                            |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------- | -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `children`                                      | `React.ReactNode`                                                                     | —                                                  | The text.                                                                                                              |
+| `as`                                            | `"span" \| "p" \| "div" \| "h1"` … `"h6"` and Text's other elements                   | `"h2"` / `"p"`                                     | Element rendered.                                                                                                      |
+| `size`                                          | `"2xs"` … `"9xl"`                                                                     | the header's                                       | Text size.                                                                                                             |
+| `weight`                                        | `"thin"` … `"black"`                                                                  | the header's                                       | Font weight.                                                                                                           |
+| `color`                                         | `PaletteName \| "inherit" \| "current" \| "transparent"` or a CSS colour              | the header's                                       | Colour.                                                                                                                |
+| `align`                                         | `"start" \| "center" \| "end" \| "justify"`                                           | the header's `align` (description, `stack` layout) | Horizontal alignment.                                                                                                  |
+| `overflow`                                      | `"wrap" \| "nowrap" \| "preserve" \| "truncate" \| "line-clamp-1"` … `"line-clamp-6"` | the header's                                       | How long text wraps, truncates or clamps.                                                                              |
+| `fontFamily`                                    | `"inter" \| "arial" \| "mono" \| "sans" \| "serif"`                                   | theme font                                         | Font family.                                                                                                           |
+| `lineHeight`, `letterSpacing`, `textTransform`  | Text's                                                                                | the header's                                       | Line height (a `size` also replaces the header's), letter spacing, casing.                                             |
+| `italic`, `underline`, `strikethrough`, `block` | `boolean`                                                                             | `false`                                            | Italic, underlined, struck through, block.                                                                             |
+| `cTag`                                          | `string`                                                                              | —                                                  | Merges `componentConfig.DrawerTitle[cTag]` / `componentConfig.DrawerDescription[cTag]`. Never reaches the DOM or Text. |
+| `className`, `style`                            | —                                                                                     | —                                                  | On the rendered element; `className` after the part's own classes.                                                     |
+
+- **`DrawerClose`** closes the drawer. Empty it draws `@close`; an `<Asset>` child replaces it; `aria-label` defaults to `"Close"`. It shows with `closeMode="default"` (or a `full` drawer); with the other close modes the drawer draws its own button and `DrawerClose` hides. A peeking swipeable drawer shows none.
+
+## Footer
+
+The footer's children sit in one row at the end. A `justify-*` class in `className` aligns them otherwise (`justify-between` puts a link at the start and the buttons at the end). Actions do not close the drawer on their own; close it from `onClick`.
+
+```tsx
+<DrawerFooter className="justify-between" variant="solid-divider">
+  <Link href="/help">Help</Link>
+  <Button label="Apply" onClick={apply} />
+</DrawerFooter>
+```
+
+`variant` (`DrawerVariant`, default `"none"`) is the footer's fill and divider.
+
 ## Structure
 
-```tsx
-<DrawerOverlay
-  open={open}
-  onClose={() => setOpen(false)}
-  header={{ title: { text: "Filters" }, description: "Narrow the results" }}
-  footer={{
-    primaryAction: { label: "Apply", onClick: apply },
-    secondaryAction: { label: "Reset", onClick: reset },
-  }}
->
-  <DrawerHeader />
-  <DrawerBody>…</DrawerBody>
-  <DrawerFooter />
-</DrawerOverlay>
-```
-
-- `<DrawerHeader />` and `<DrawerFooter />` without children render the root's `header` / `footer` config. With children they render the children instead.
 - Children that are not a header, body or footer are wrapped in a body.
 - Header, body and footer are siblings; nesting one inside another logs an error in development.
+- Parts are recognised by `Symbol.for` brands, so they still count when two copies of the package are loaded.
 
-## Variants
-
-| Part            | Behaviour                                                                                   |
-| --------------- | ------------------------------------------------------------------------------------------- |
-| `DrawerOverlay` | Modal, full-height (or `height`%) panel on an edge, with a backdrop.                        |
-| `DrawerFloat`   | Modal, inset from the viewport edges with rounded corners.                                  |
-| `DrawerInline`  | Not modal. An `aside` in the layout; no backdrop, no focus trap. Name it with `aria-label`. |
-
-## Open state
-
-Controlled with `open` + `onClose` / `onOpenChange`, or uncontrolled with a `trigger` element:
-
-```tsx
-<DrawerOverlay
-  trigger={<Button label="Open" />}
-  header={{ title: { text: "Menu" } }}
->
-  <DrawerHeader />
-  <DrawerBody>…</DrawerBody>
-</DrawerOverlay>
-```
-
-The trigger gets `aria-expanded`, `aria-controls` (while open) and `aria-haspopup="dialog"` (modal variants).
-
-## Modal behaviour
-
-- **Escape** closes the drawer (`closeOnEsc`, default `true`). It is ignored mid-IME-composition and when something inside already handled it (`event.defaultPrevented`).
-- **Layers:** the drawer registers on the shared floating layer stack. A Menu, Popover or Select opened inside is the innermost layer: Escape closes it first, and the backdrop press that dismisses it does not also close the drawer. Nested drawers close innermost first.
-- **Backdrop click** closes the drawer (`closeOnInteractionOutside`, default `true`).
 - **Focus** moves to `initialFocusRef` (or the panel) on open, stays inside on Tab / Shift+Tab, and returns to `finalFocusRef` (or the element focused before opening) on close.
 - **Page scroll** (`scrollBehavior`): by default the page stops scrolling while open (`"lock"`), unless the drawer is portalled into its own `container` or laid out inline (`"follow"`). `"close"` closes the drawer when the page scrolls.
-
-## Header config (`header`)
-
-| Key                 | Type                                                | Notes                                                              |
-| ------------------- | --------------------------------------------------- | ------------------------------------------------------------------ |
-| `title.text`        | `ReactNode`                                         | Rendered as an `h2`; names the dialog (`aria-labelledby`).         |
-| `title.leading`     | `AssetOrNode`                                       | Before the title: `"@info"`, `{ type: "icon", name }`, an element. |
-| `title.trailing`    | `AssetOrNode`                                       | After the title.                                                   |
-| `title.align`       | `"start" \| "center"`                               |                                                                    |
-| `description`       | `ReactNode`                                         | Describes the dialog (`aria-describedby`).                         |
-| `prefix.icon/addOn` | `DrawerButtonConfig \| ReactElement`                | Controls before the title, rendered as ghost Buttons.              |
-| `suffix.icon/addOn` | `DrawerButtonConfig \| ReactElement`                | Controls after the title.                                          |
-| `layout`            | `"inline" \| "stack"`                               |                                                                    |
-| `closeIconPosition` | `"start" \| "end"`                                  | Where the header close button sits (`closeMode="default"`).        |
-| `variant`           | `"none" \| "solid" \| "divider" \| "solid-divider"` | Default `"divider"`.                                               |
-
-A `DrawerButtonConfig` is any Button prop set, e.g. `{ prefix: "@arrowLeft", "aria-label": "Back", onClick }`. An icon-only control needs an `aria-label`.
-
-## Footer config (`footer`)
-
-| Key               | Type                                        | Notes                                                            |
-| ----------------- | ------------------------------------------- | ---------------------------------------------------------------- |
-| `primaryAction`   | `DrawerActionConfig \| ReactElement`        | `{ label, onClick, …ButtonProps }`. Brand, solid.                |
-| `secondaryAction` | `DrawerActionConfig \| ReactElement`        | Neutral, soft (brand, strong with `align: "justify"`).           |
-| `link`            | `{ text, href } \| ReactElement`            | Before the buttons.                                              |
-| `align`           | `"start" \| "center" \| "end" \| "justify"` | Default `"end"`.                                                 |
-| `variant`         | `DrawerVariant`                             | Default `"none"`. `"solid-divider"` uses outlined-solid buttons. |
-
-Actions do not close the drawer on their own; close it from `onClick`.
 
 ## Placement, size, direction
 
@@ -129,34 +189,89 @@ Actions do not close the drawer on their own; close it from `onClick`.
 
 ## Other props
 
-| Prop                                                | Default                                          | Notes                                                                                                                                          |
-| --------------------------------------------------- | ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `backdrop`                                          | `"blur"`                                         | `"none" \| "dim" \| "blur"` (modal variants).                                                                                                  |
-| `closeMode`                                         | `"default"`                                      | `"default"` (in the header), `"over-the-drawer"`, `"floating"`, `"detached"`, `"none"`.                                                        |
-| `outlined`                                          | `true`                                           | Border around the panel.                                                                                                                       |
-| `spacing`                                           | theme                                            | `"compact" \| "standard" \| "spacious"`.                                                                                                       |
-| `resize`                                            | —                                                | `{ allowed, min, max, onResize }`: a keyboard-operable separator on the inner edge. Its colour follows the theme palette.                      |
-| `swipeable`                                         | `false`                                          | A bottom drawer peeks when closed and opens/closes with a swipe or a header click; a side overlay shows a pull tab.                            |
-| `loading`                                           | `false`                                          | The body shows the theme's loader; header and footer are dimmed.                                                                               |
-| `disabled`                                          | `false`                                          | Footer actions are disabled.                                                                                                                   |
-| `scrollBehavior`                                    | `"lock"` (`"follow"` in a `container` or inline) | Page scroll while open: `"lock"` stops it, `"follow"` lets it scroll behind, `"close"` closes the drawer.                                      |
-| `container`                                         | `document.body`                                  | Portal target (element, ref or function).                                                                                                      |
-| `closeOnEsc`                                        | `true`                                           | Escape closes the drawer (modal variants).                                                                                                     |
-| `closeOnInteractionOutside`                         | `true`                                           | A backdrop click closes the drawer (modal variants).                                                                                           |
-| `initialFocusRef`                                   | the panel                                        | Receives focus on open (modal variants).                                                                                                       |
-| `finalFocusRef`                                     | previously focused element                       | Receives focus on close (modal variants).                                                                                                      |
-| `open`                                              | —                                                | Controlled open state. Pair with `onOpenChange`.                                                                                               |
-| `defaultOpen`                                       | `false`                                          | Initial open state when uncontrolled.                                                                                                          |
-| `onOpen`                                            | —                                                | Called when the drawer opens.                                                                                                                  |
-| `onOpenChange`                                      | —                                                | `(open: boolean) => void`, called on every open/close.                                                                                         |
-| `role`                                              | `"dialog"`                                       | `"dialog" \| "alertdialog"`; `aria-modal` is set for both (modal variants only).                                                               |
-| `as`                                                | `div` / `aside`                                  | `DrawerAs`: `"div" \| "aside" \| "section"`. Element of the outer wrapper; any other tag falls back to the default with a development warning. |
-| `cTag`                                              | —                                                | Defaults from `componentConfig.Drawer[cTag]`; explicit props win.                                                                              |
-| `id`, `className`, `style`                          | —                                                | Applied to the panel. `DrawerHeader`, `DrawerBody` and `DrawerFooter` take `children`, `className` and `style`.                                |
-| `aria-label`, `aria-labelledby`, `aria-describedby` | —                                                | Name / describe the drawer (see Accessibility).                                                                                                |
+| Prop                                                | Default                                          | Notes                                                                                                                                                                                                                                                                     |
+| --------------------------------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `backdrop`                                          | `"blur"`                                         | `"none" \| "dim" \| "blur"` (modal variants).                                                                                                                                                                                                                             |
+| `closeMode`                                         | `"default"`                                      | `"default"`: the `<DrawerClose />` you write. `"over-the-drawer"`, `"floating"`, `"detached"`: drawn for you (and `DrawerClose` hides). `"none"`: no close button.                                                                                                        |
+| `outlined`                                          | `true`                                           | Border around the panel.                                                                                                                                                                                                                                                  |
+| `spacing`                                           | theme                                            | `"compact" \| "standard" \| "spacious"`.                                                                                                                                                                                                                                  |
+| `resizable`                                         | `false`                                          | `true`, or `{ min, max, onResize }` (limits default to 100–1000px): a keyboard-operable separator on the inner edge. Its colour follows the theme palette.                                                                                                                |
+| `swipeable`                                         | `false`                                          | A bottom drawer peeks when closed and opens/closes with a swipe or a click (the peeking strip while closed, the header while open); its peeking content is inert, and the strip is a button ("Open drawer") that `Enter` / `Space` open. A side overlay shows a pull tab. |
+| `loading`                                           | `false`                                          | The body shows the theme's loader; header and footer are dimmed.                                                                                                                                                                                                          |
+| `disabled`                                          | `false`                                          | The drawer's disabled state. The buttons you write in the footer take their own `disabled`.                                                                                                                                                                               |
+| `scrollBehavior`                                    | `"lock"` (`"follow"` in a `container` or inline) | Page scroll while open: `"lock"` stops it, `"follow"` lets it scroll behind, `"close"` closes the drawer.                                                                                                                                                                 |
+| `container`                                         | nearest `PortalProvider`'s, else `document.body` | Portal target (element, ref or function). Only this prop (not a provider) lays the drawer out inside its container and keeps the page scrollable.                                                                                                                         |
+| `disablePortal`                                     | `false`                                          | Render the drawer where it is written instead of portalling it (overlay and float variants).                                                                                                                                                                              |
+| `closeOnEsc`                                        | `true`                                           | Escape closes the drawer (modal variants).                                                                                                                                                                                                                                |
+| `closeOnInteractionOutside`                         | `true`                                           | A backdrop click closes the drawer (modal variants).                                                                                                                                                                                                                      |
+| `initialFocusRef`                                   | the panel                                        | Receives focus on open (modal variants).                                                                                                                                                                                                                                  |
+| `finalFocusRef`                                     | previously focused element                       | Receives focus on close (modal variants).                                                                                                                                                                                                                                 |
+| `open`                                              | —                                                | Controlled open state. Pair with `onOpenChange`.                                                                                                                                                                                                                          |
+| `defaultOpen`                                       | `false`                                          | Initial open state when uncontrolled.                                                                                                                                                                                                                                     |
+| `onOpenChange`                                      | —                                                | `(open: boolean) => void`, called on every open/close.                                                                                                                                                                                                                    |
+| `role`                                              | `"dialog"`                                       | `"dialog" \| "alertdialog"`; `aria-modal` is set for both (modal variants only).                                                                                                                                                                                          |
+| `as`                                                | `div` / `aside`                                  | `DrawerAs`: `"div" \| "aside" \| "section"`. Element of the outer wrapper; any other tag falls back to the default with a development warning.                                                                                                                            |
+| `cTag`                                              | —                                                | Defaults from the variant's own key: `componentConfig.DrawerOverlay[cTag]`, `DrawerInline` or `DrawerFloat`; explicit props win.                                                                                                                                          |
+| `id`, `className`, `style`                          | —                                                | Applied to the panel. `DrawerHeader`, `DrawerBody` and `DrawerFooter` take `children`, `className` and `style` (plus the header's `layout` / `align` / `variant` and the footer's `variant`).                                                                             |
+| `aria-label`, `aria-labelledby`, `aria-describedby` | —                                                | Name / describe the drawer (see Accessibility).                                                                                                                                                                                                                           |
+
+### Part props
+
+Every part but `DrawerTrigger` (a marker that takes only its child) takes `cTag`, `className` and `style`.
+
+| Prop        | Type            | Notes                                                                                                                                                                                      |
+| ----------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `cTag`      | `string`        | Defaults from `componentConfig.<Part>[cTag]` (`DrawerHeader`, `DrawerTitle`, `DrawerDescription`, `DrawerBody`, `DrawerFooter`, `DrawerClose`); explicit props win. Never reaches the DOM. |
+| `className` | `string`        | Classes after the part's own: on the section, the title's `h2`, the description's `p`, the close button.                                                                                   |
+| `style`     | `CSSProperties` | Inline styles on the same element as `className`, merged over the part's own.                                                                                                              |
 
 ## Accessibility
 
-- A modal drawer needs a name: a `header.title.text` rendered by `<DrawerHeader />`, `aria-label`, or `aria-labelledby`. In development a nameless open drawer logs a warning.
-- With custom `<DrawerHeader>` children, pass `aria-labelledby` pointing at your heading.
+- A modal drawer needs a name: a `<DrawerTitle>` in its `<DrawerHeader>`, `aria-label`, or `aria-labelledby`. In development a nameless open drawer logs a warning.
+- A `<DrawerDescription>` describes it (`aria-describedby`).
 - An inline drawer is a `complementary` landmark; give it an `aria-label` when the page has more than one.
+
+## Changes in this version
+
+- **The peeking strip opens from the keyboard.** While a swipeable bottom drawer peeks, its panel is a `role="button"` named "Open drawer" in the tab order (with the theme focus ring); `Enter` / `Space` open it, and it is the dialog again once open.
+- **Wrapper triggers.** A `DrawerTrigger` that is a wrapper (`<span>` around a button) puts `aria-expanded` / `aria-controls` / `aria-haspopup` on the control inside it.
+
+- **A peeking drawer's content is inert.** A closed swipeable bottom drawer stays mounted to peek; its content is now `inert`, so screen readers and Tab no longer reach it. A click on the peeking strip opens it.
+
+### `onOpen` and `onClose` removed
+
+`onOpenChange` already fired on every open and close, with the new state. Use `onOpenChange={(open) => …}`; for a controlled drawer, `onOpenChange={setOpen}`.
+
+### Text props on `DrawerTitle` and `DrawerDescription`
+
+Both render a [`Text`](Text.md) and take Text's props (`as`, `size`, `weight`, `color`, `overflow`, `italic`…); unset, they look and render as before (`h2` / `p`). No props were removed. The element now also carries Text's `m-0 p-0 text-inherit`, under the part's own colour.
+
+### Each variant reads its own config key
+
+`DrawerOverlay`, `DrawerInline` and `DrawerFloat` read `componentConfig.DrawerOverlay`,
+`DrawerInline` and `DrawerFloat`, no longer the shared `componentConfig.Drawer`. Move presets
+to the variant's key.
+
+### `cTag`, `className` and `style` on every part
+
+`DrawerHeader`, `DrawerTitle`, `DrawerDescription`, `DrawerBody`, `DrawerFooter` and `DrawerClose` take `cTag`: `componentConfig.<Part>[cTag]` merges under the part's own props, explicit props win, and `cTag` never reaches the DOM. A header or footer preset's `variant` and a header preset's title / description count, as if written. All six already took `className` and `style`.
+
+### Header and footer config props removed
+
+The `header` and `footer` config props are removed: write the header and footer as parts. These are hard removals with no warning; an untyped caller's leftover `header` / `footer` is ignored.
+
+| Before                                                                                                                           | After                                                                                              |
+| -------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `header={{ title: { text: "Filters" } }}` + `<DrawerHeader />`                                                                   | `<DrawerHeader><DrawerTitle>Filters</DrawerTitle><DrawerClose /></DrawerHeader>`                   |
+| `title.leading` / `title.trailing`                                                                                               | `<Asset>`s before / after the text inside `DrawerTitle`                                            |
+| `description`                                                                                                                    | `<DrawerDescription>`                                                                              |
+| `prefix.icon` / `prefix.addOn`, `suffix.icon` / `suffix.addOn`                                                                   | your buttons written before / after the title                                                      |
+| `closeIconPosition: "start" \| "end"`                                                                                            | write `<DrawerClose />` before or after the title                                                  |
+| the header close button drawn for you (`closeMode="default"`)                                                                    | write `<DrawerClose />`; without it there is no close button (Escape and the backdrop still close) |
+| `layout`, `title.align`, `variant`                                                                                               | `DrawerHeader` props `layout`, `align`, `variant`                                                  |
+| `footer={{ primaryAction, secondaryAction, link }}` + `<DrawerFooter />`                                                         | your `Button`s and link inside `<DrawerFooter>`                                                    |
+| `footer.align`                                                                                                                   | a `justify-*` class on `DrawerFooter` (default end)                                                |
+| `footer.variant`                                                                                                                 | `DrawerFooter` prop `variant`                                                                      |
+| `DrawerHeaderConfig`, `DrawerFooterConfig`, `DrawerHeaderAction`, `DrawerButtonConfig`, `DrawerActionConfig`, `DrawerLinkConfig` | removed                                                                                            |
+
+Inside the package: parts are matched by `Symbol.for` brands instead of `displayName`, and `hooks/` and `asGuard.ts` moved into `core/`.

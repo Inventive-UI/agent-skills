@@ -6,79 +6,54 @@
 **Contents**
 
 - [Import and Usage](#import-and-usage)
-  - [Importing the Component](#importing-the-component)
-  - [Basic Usage](#basic-usage)
-- [Composing with parts](#composing-with-parts)
+- [Composition](#composition)
+- [Parts](#parts)
 - [Props Reference](#props-reference)
   - [TooltipProps](#tooltipprops)
+  - [TooltipTitle / TooltipDescription props](#tooltiptitle--tooltipdescription-props)
+  - [Other exports](#other-exports)
 - [Type and Sub-Config Definitions](#type-and-sub-config-definitions)
   - [Placements](#placements)
-  - [TextContent Config](#textcontent-config)
+  - [Styling the text](#styling-the-text)
 - [Sample Usage Examples](#sample-usage-examples)
-  - [Interaction Triggers (Hover, Click, Focus)](#interaction-triggers-hover-click-focus)
+  - [Hover and focus](#hover-and-focus)
   - [Mouse Tracking / followCursor](#mouse-tracking--followcursor)
-  - [Custom Prefix Decoration (Icons, Emojis, Flags)](#custom-prefix-decoration-icons-emojis-flags)
-  - [Layout and Wrapping Styles](#layout-and-wrapping-styles)
+  - [Leading glyphs (Icons, Emojis, Flags, elements)](#leading-glyphs-icons-emojis-flags-elements)
   - [Controlled Visibility](#controlled-visibility)
+- [Tooltips on other components](#tooltips-on-other-components)
+  - [Icon-only Button](#icon-only-button)
+  - [Tabs](#tabs)
+  - [Sidebar icon rail](#sidebar-icon-rail)
+  - [Color swatch](#color-swatch)
+  - [AvatarGroup members](#avatargroup-members)
+  - [SegmentedControl segments](#segmentedcontrol-segments)
+  - [A whole SegmentedControl](#a-whole-segmentedcontrol)
+  - [The wrapper element](#the-wrapper-element)
 - [Changes in this version](#changes-in-this-version)
+  - [TooltipTitle / TooltipDescription take Text's props](#tooltiptitle--tooltipdescription-take-texts-props)
+  - [withArrow, no trigger, no scroll lock](#witharrow-no-trigger-no-scroll-lock)
+  - [The default tooltip follows the theme](#the-default-tooltip-follows-the-theme)
+  - [Parts](#parts-1)
+  - [Content props and radius](#content-props-and-radius)
   - [Page scroll](#page-scroll)
   - [Colour system](#colour-system)
 <!-- toc:end -->
 
-The `Tooltip` component is a flexible, accessible, and customizable popover element that displays contextual help, hints, or additional details when a user hovers over, focuses on, or clicks an interactive trigger element.
+A short hint shown on hover, focus or click of the element it describes: a label for an
+icon-only button, a keyboard shortcut, a one-line explanation. Only one tooltip is open at a
+time. For interactive content (forms, buttons) use `Popover` instead.
 
-It supports extensive placement configurations, custom delays, arrow overlays, mouse tracking, prefix slots (icons, flags, emojis, logos, file types), and custom theme/radius/spacing.
+`Tooltip` is one host whose children are its parts: `TooltipTrigger` (the element described)
+and `TooltipContent` (the floating box, holding `TooltipIcon`, `TooltipTitle` and
+`TooltipDescription`). Everything is drawn in the order it is written.
 
 ---
 
 ## Import and Usage
 
-### Importing the Component
-
-Import the `Tooltip` component and its utility types from the component module:
-
-```tsx
-import { Tooltip } from "@inventive-ui/components";
-// Or import the wrapper / types if needed:
-// import { TooltipWrapper, TooltipProps } from "@inventive-ui/components";
-```
-
-### Basic Usage
-
-Wrap the trigger element (e.g., a button, link, or icon) as a child of the `Tooltip` component.
-
-```tsx
-import React from "react";
-import { Tooltip } from "@inventive-ui/components";
-
-export const SimpleTooltipExample = () => {
-  return (
-    <Tooltip
-      cTag="tooltip-default"
-      title="Delete item"
-      description="This action cannot be undone and will permanently remove this item."
-      placement="top"
-    >
-      <button className="btn-danger">Delete</button>
-    </Tooltip>
-  );
-};
-```
-
----
-
-## Composing with parts
-
-`Tooltip` takes its content as props. When you need a different arrangement (your own title node,
-rich content in the description, a wrapper component around the content), build the same tooltip
-from parts instead. `TooltipRoot` takes every prop of `Tooltip` except the content ones (`title`,
-`description`, `prefix`, and `children` as the trigger): colour, `variant`, `appearance`,
-`placement`, `trigger`, delays, `open` / `defaultOpen`, `showArrow`, `showPrefix`, `noWrap`,
-`maxWidth`, dismissal options and ARIA props. Its children render where they are written.
-
 ```tsx
 import {
-  TooltipRoot,
+  Tooltip,
   TooltipTrigger,
   TooltipContent,
   TooltipIcon,
@@ -86,42 +61,94 @@ import {
   TooltipDescription,
 } from "@inventive-ui/components";
 
-<TooltipRoot color="info" placement="bottom">
+<Tooltip placement="top">
+  <TooltipTrigger>
+    <button>Delete</button>
+  </TooltipTrigger>
+  <TooltipContent>
+    <TooltipTitle>Delete item</TooltipTitle>
+    <TooltipDescription>
+      This action cannot be undone and will permanently remove this item.
+    </TooltipDescription>
+  </TooltipContent>
+</Tooltip>;
+```
+
+---
+
+## Composition
+
+```text
+Tooltip                         frame props: colour, placement, delays, open, ARIA
+├── TooltipTrigger              the element described
+└── TooltipContent              the floating role="tooltip" box
+    ├── TooltipIcon             optional: an <Asset> child, or empty for the colour's own icon
+    ├── TooltipTitle            optional
+    ├── TooltipDescription      optional
+    └── arrow                   drawn for you; withArrow=
+```
+
+| Piece        | What it is                                  | How you write it                                                                      |
+| ------------ | ------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Trigger      | The element the tooltip describes           | `<TooltipTrigger>`                                                                    |
+| Content box  | The floating `role="tooltip"` surface       | `<TooltipContent>`                                                                    |
+| Leading icon | The colour's own icon, or your glyph        | `<TooltipIcon />`, or `<TooltipIcon><Asset … /></TooltipIcon>`; leave it out for none |
+| Title        | First row, semibold                         | `<TooltipTitle>`                                                                      |
+| Description  | The message; second row when a title exists | `<TooltipDescription>`                                                                |
+| Arrow        | The tip pointing at the trigger             | Drawn for you; hide with `withArrow={false}`                                          |
+
+> [!IMPORTANT]
+> **Parts must be written directly.** `Tooltip` finds `TooltipContent` among its own children,
+> and the icon, title and description among `TooltipContent`'s, by their brand. Fragments are
+> opened. A component of your own that returns `<TooltipTitle>` is drawn, but the tooltip does
+> not know it is there: the description is not moved under it and nothing is announced. Build
+> the parts with a plain function call (`{parts()}`), not a component (`<Parts />`). A wrapper
+> around the whole `Tooltip` is fine.
+
+---
+
+## Parts
+
+| Part                 | Renders                                                                                                                                                                                                         |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `TooltipTrigger`     | The trigger wrapper around the element the tooltip describes: hover / focus / click open it, it carries `aria-describedby`, and it is a focus stop (`role="button"`) only when it holds no control.             |
+| `TooltipContent`     | The floating `role="tooltip"` box with its tip, positioned against the trigger and portalled. Its `bg-*` / radius classes reach the tip too.                                                                    |
+| `TooltipIcon`        | The leading glyph in the first column. Its child is an `<Asset>` (an icon, flag, emoji, logo or file-type descriptor object) or any element; empty draws the colour's own icon (error, success, warning, info). |
+| `TooltipTitle`       | The title in the first row, `sm` semibold. A string title is announced by the live region.                                                                                                                      |
+| `TooltipDescription` | The message: the first row without a `TooltipTitle`, the second row (aligned with the title) with one. A string description is announced after the title.                                                       |
+
+- **The root reads what is written.** Before anything renders, `Tooltip` reads which of icon,
+  title and description `TooltipContent` holds: a title moves the description to the second row,
+  an icon reserves its column, and string text feeds the live region. A part outside a `Tooltip`
+  throws an error naming the part.
+- **Text parts.** A string is set in `Text` with the tooltip's type; any `Text` prop (`size`,
+  `weight`…) on `TooltipTitle` / `TooltipDescription` overrides it, and `className` lands on that
+  `Text`. An element with no `Text` props or `className` is drawn as given. An empty part draws
+  nothing.
+- **Icons.** Write the glyph as an `<Asset>` child. Text such as `"@info"` is drawn as text, with
+  a development warning: wrap it in `<Asset value={{ type: "icon", name: "@info" }} />`.
+- The ref on `Tooltip` reaches the trigger wrapper.
+- Every part takes `className` (applied after its own classes), `style` (on the same element)
+  and a `cTag`
+  (`componentConfig.TooltipTitle`, `TooltipDescription`…). A `TooltipIcon` preset may give its
+  glyph as `children` (an `"@alias"` or a descriptor); a `TooltipTitle` preset may give its text.
+
+```tsx
+<Tooltip color="info" placement="bottom">
   <TooltipTrigger>
     <button>Search</button>
   </TooltipTrigger>
   <TooltipContent>
-    <TooltipIcon />
+    <TooltipIcon>
+      <Asset value={{ type: "icon", name: "search" }} />
+    </TooltipIcon>
     <TooltipTitle>Keyboard shortcut</TooltipTitle>
     <TooltipDescription>
       Press <Kbd size="xs" keys="K" /> to open search.
     </TooltipDescription>
   </TooltipContent>
-</TooltipRoot>;
+</Tooltip>
 ```
-
-| Part                 | Renders                                                                                                                                                                                             |
-| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `TooltipTrigger`     | The trigger wrapper around the element the tooltip describes: hover / focus / click open it, it carries `aria-describedby`, and it is a focus stop (`role="button"`) only when it holds no control. |
-| `TooltipContent`     | The floating `role="tooltip"` box with its tip, positioned against the trigger and portalled. Its `bg-*` / radius classes reach the tip too.                                                        |
-| `TooltipIcon`        | The leading icon in the first column: the colour's own icon by default, or `icon`. Hidden by the root's `showPrefix={false}`, which still keeps its column under a title.                           |
-| `TooltipTitle`       | The title in the first row, `sm` semibold. Its text is announced by the live region.                                                                                                                |
-| `TooltipDescription` | The message: the first row without a `TooltipTitle`, the second row (aligned with the title) with one. Its text is announced after the title.                                                       |
-
-- **`Tooltip` is these parts.** The props API renders exactly this arrangement, so a composed
-  tooltip looks and behaves the same: delays, the one-open-tooltip manager, Escape / scroll /
-  outside-click dismissal, positioning, the tip and the live region all come from the root.
-- **Nothing inspects the children.** Parts find the root through context and report themselves
-  to it (a title moves the description to the second row; title and description text feed the
-  live region), so they work inside your own components and wrappers. A part outside a
-  `TooltipRoot` throws an error naming the part.
-- **Text parts.** A string is set in `Text` with the tooltip's type; any `Text` prop (`size`,
-  `weight`…) on `TooltipTitle` / `TooltipDescription` overrides it, and `className` lands on that
-  `Text`. An element with no `Text` props or `className` is rendered as given.
-- The ref on `TooltipRoot` reaches the trigger wrapper, as on `Tooltip`.
-- Every part takes `className` (applied after its own classes) and a `cTag`
-  (`componentConfig.TooltipTitle`, `TooltipDescription`…). A shared `Tooltip` preset still
-  configures the root; its content props (`title`, `description`, `prefix`) are ignored there.
 
 ## Props Reference
 
@@ -131,31 +158,25 @@ import {
 - **`as`** (`TooltipAs` = `"div"`, Optional, default: `"div"`): The element of the `role="tooltip"` box. It holds block content, so only `div` is allowed; any other tag falls back to `div` with a development warning. It does not change the trigger wrapper.
 - **`variant`** (`"solid" \| "solid-outline"`, Optional, default: `"solid"`): Visual style variant of the tooltip.
 - **`appearance`** (`"strong" \| "soft"`, Optional, default: `"strong"`): Color tone and opacity emphasis.
-- **`color`** (`ComponentColor`, Optional, default: `"black"`): Background/accent color of the tooltip. Any palette configured in `theme.config.ts` works, your own accents included: the tooltip carries `palette-<color>`, and its colour classes (`bg-palette-…`) read that scope. `white` and `black` use fixed classes and set no scope.
-- **`radius`** (`"none" \| "sm" \| "md" \| "lg" \| "full"`, Optional, default: theme radius): Corner radius preset. `"full"` renders as `"lg"`.
+- **`color`** (`ComponentColor`, Optional, default: black on a light page, white on a dark one): Background/accent color of the tooltip. Any palette configured in `theme.config.ts` works, your own accents included: the tooltip carries `palette-<color>`, and its colour classes (`bg-palette-…`) read that scope. `white` and `black` use fixed classes and set no scope, and keep one colour in both themes, as Button does; only the default (no `color`) switches with the theme.
+- **`radius`** (`"none" \| "sm" \| "md" \| "lg" \| "full"`, Optional, default: theme radius): Corner radius preset. `"full"` renders as `"2xl"` (a pill suits no box of text).
 - **`spacing`** (`"compact" \| "standard" \| "spacious"`, Optional, default: theme spacing): Density preset.
 - **`placement`** (`Placements`, Optional, default: `"top"`): The direction/alignment of the tooltip relative to the trigger (see Placements list below). Supports RTL adjustment.
-- **`showArrow`** (`boolean`, Optional, default: `true`): When true, renders a small arrow indicator pointing from the tooltip to the trigger element.
-- **`trigger`** (`"hover" \| "click" \| "focus"`, Optional, default: `"hover"`): The user interaction event that shows the tooltip.
+- **`withArrow`** (`boolean`, Optional, default: `true`): When true, renders a small arrow indicator pointing from the tooltip to the trigger element.
 - **`open`** (`boolean`, Optional): Direct control over visibility state (for controlled usage).
 - **`defaultOpen`** (`boolean`, Optional, default: `false`): Sets the initial visibility state (for uncontrolled usage).
 - **`onOpenChange`** (`(open: boolean) => void`, Optional): Callback function triggered when the open state changes.
 - **`transition`** (`boolean`, Optional, default: `true`): Enables smooth fade/slide transition animations when appearing or disappearing.
-- **`noWrap`** (`boolean`, Optional, default: `false`): Prevents the tooltip text from wrapping onto new lines.
 - **`offset`** (`number`, Optional, default: `0`): Offset distance (in pixels) between the tooltip container and the trigger element.
 - **`enterDelay`** (`number`, Optional, default: `0`): Time delay in milliseconds before the tooltip appears on activation. Prevents accidental hover triggers.
-- **`leaveDelay`** (`number`, Optional, default: `0`): Time delay in milliseconds before the tooltip disappears on exit. Prevents flickering. With `interactive` and the `hover` trigger, a `0` here becomes a 100 ms grace period so the pointer can cross the gap into the tooltip.
-- **`showPrefix`** (`boolean`, Optional, default: `true`): Controls whether the decorative prefix/icon indicator is rendered.
-- **`prefix`** (`AssetOrNode`, Optional): Leading content — an `"@alias"`, an asset descriptor (icon, flag, logo, emoji, file type, …), or any element.
-- **`title`** (`TextContent \| ReactNode`, Optional): Header title content. Accepts a plain string or a detailed [TextContent Config](#textcontent-config) object.
-- **`description`** (`TextContent \| ReactNode`, Optional): Body description content. Accepts a plain string or a detailed [TextContent Config](#textcontent-config) object.
-- **`children`** (`React.ReactNode`, Optional): Trigger element wrapped by the tooltip. Triggers mouse, click, and keyboard focus events.
+- **`leaveDelay`** (`number`, Optional, default: `0`): Time delay in milliseconds before the tooltip disappears on exit. Prevents flickering. With `interactive`, a `0` here becomes a 100 ms grace period so the pointer can cross the gap into the tooltip.
+- **`children`** (`ReactNode`): The parts, drawn where they are written: `TooltipTrigger` and `TooltipContent`. See [Parts](#parts).
 - **`maxWidth`** (`number \| string`, Optional, default: `200`): Constrains the maximum width of the tooltip container (e.g. `240` or `"300px"`); a number is read as pixels.
 - **`disabled`** (`boolean`, Optional, default: `false`): When true, prevents the tooltip from appearing entirely.
 - **`interactive`** (`boolean`, Optional, default: `false`): When true, allows hovering/interacting with the content inside the tooltip without it closing immediately.
-- **`closeOnClick`** (`boolean`, Optional, default: `true`): If true, closes the tooltip when the trigger element is clicked. Applies to the `hover` trigger only.
-- **`closeOnPointerDown`** (`boolean`, Optional, default: `false`): If true, closes the tooltip on `pointerdown` on the trigger element. Applies to the `hover` trigger only. (A `click`-trigger tooltip always closes on a mouse-down outside both the trigger and the tooltip.)
-- **`scrollBehavior`** (`"close" | "follow" | "lock"`, Optional, default: `"close"`): What the open tooltip does when the page, or a container holding its trigger, scrolls: `"close"` closes it, `"follow"` keeps it on its trigger, `"lock"` stops the scroll while it is open.
+- **`closeOnClick`** (`boolean`, Optional, default: `true`): If true, closes the tooltip when the trigger element is clicked.
+- **`closeOnPointerDown`** (`boolean`, Optional, default: `false`): If true, closes the tooltip on `pointerdown` on the trigger element.
+- **`scrollBehavior`** (`TooltipScrollBehavior` = `"close" | "follow"`, Optional, default: `"close"`): What the open tooltip does when the page, or a container holding its trigger, scrolls: `"close"` closes it, `"follow"` keeps it on its trigger. There is no `"lock"`: a tooltip only describes its trigger, so it never holds the page still (Popover, Menu and Modal keep `"lock"`).
 - **`lazyMount`** (`boolean`, Optional, default: `false`): Delays rendering of the tooltip element in the DOM until the first time it is triggered open.
 - **`keepMounted`** (`boolean`, Optional, default: `false`): Keeps the tooltip element in the DOM tree even when it is hidden.
 - **`closeOnEscape`** (`boolean`, Optional, default: `true`): Closes the tooltip immediately when the user presses the `Escape` key.
@@ -167,6 +188,34 @@ import {
 - **`aria-live`** (`"off" \| "assertive" \| "polite"`, Optional, default: `"polite"`): ARIA live region behavior override.
 - **`aria-describedby`** (`string`, Optional): ARIA describedby id reference.
 - **`aria-hidden`** (`boolean`, Optional): ARIA hidden status.
+- **`ref`** (`Ref<HTMLElement>`, Optional): Reaches the trigger wrapper, not the tooltip box.
+
+### `TooltipTitle` / `TooltipDescription` props
+
+Both take [`Text`'s props](Text.md) (`as`, `size`, `weight`, `align`,
+`overflow`, `color`, `italic`, `lineHeight`, `textTransform`, …), the same as
+`AccordionTitle` / `AccordionDescription`, plus `cTag` (read from
+`componentConfig.TooltipTitle` / `componentConfig.TooltipDescription`, never `Text`'s),
+`className` and `style`. A prop left unset takes the part's default:
+
+| Prop       | `TooltipTitle` | `TooltipDescription` |
+| ---------- | -------------- | -------------------- |
+| `as`       | `"span"`       | `"span"`             |
+| `size`     | `"sm"`         | `"sm"`               |
+| `weight`   | `"semibold"`   | `"regular"`          |
+| `align`    | `"start"`      | `"start"`            |
+| `overflow` | `"wrap"`       | `"wrap"`             |
+| `color`    | `"inherit"`    | `"inherit"`          |
+
+The parts take no `variant`: set `size`, `weight` and the rest directly.
+An element child with no `Text` prop, `className` or `style` is drawn as given.
+
+### Other exports
+
+- **`registerTooltip(id, close)`, `unregisterTooltip(id)`, `notifyTooltipOpened(id)`,
+  `notifyTooltipClosed(id)`**: the one-open-tooltip manager every tooltip uses. Opening a
+  registered id closes the one open before it. Register a custom floating hint under an id to
+  take part in the same rule.
 
 ---
 
@@ -181,205 +230,364 @@ The `placement` prop accepts the following positions relative to the trigger:
 - **Left/Start**: `"start-top"`, `"start"`, `"start-bottom"` (Automatically mirrors to right in RTL environments)
 - **Right/End**: `"end-top"`, `"end"`, `"end-bottom"` (Automatically mirrors to left in RTL environments)
 
-### TextContent Config
+### Styling the text
 
-`title` and `description` accept a plain string, any React node, or a `TextContent` object rendered through `Text`:
+To restyle the text, set `Text` props on the part, or pass your own `Text` as its only child
+(drawn as given, so set what the tooltip would otherwise set: `color="inherit"` keeps the
+tooltip's text colour):
 
-- **`children`** (`ReactNode`): The text content. A `description` object may carry it as `description` instead.
-- **`size`** (`"xs" \| "sm" \| "base" \| "lg" \| "xl" \| "2xl"` … `"9xl"`): Text size.
-- **`weight`** (`"regular" \| "medium" \| "semibold" \| "bold"`): Font weight.
-- **`align`** (`"start" \| "center" \| "end" \| "justify"`): Text alignment.
-- **`color`** (`PaletteName`): Text palette.
-- **`wrap`**, **`truncate`**, **`block`**, **`italic`**, **`underline`**, **`strikethrough`** (`boolean`): Text treatments.
-- **`className`** (`string`): Extra classes. Other keys are passed through to `Text`.
+```tsx
+<Tooltip maxWidth="none">
+  <TooltipTrigger>
+    <button>Save</button>
+  </TooltipTrigger>
+  <TooltipContent>
+    <TooltipTitle size="xs">Saved</TooltipTitle>
+    <TooltipDescription>
+      <Text size="sm" color="inherit" overflow="nowrap">
+        One line, however long
+      </Text>
+    </TooltipDescription>
+  </TooltipContent>
+</Tooltip>
+```
+
+An `overflow="nowrap"` line still stops at `maxWidth` (default 200px); pass `maxWidth="none"` to let it run.
 
 ---
 
 ## Sample Usage Examples
 
-Below are comprehensive examples covering various use cases of the `Tooltip` component.
+### Hover and focus
 
-### Interaction Triggers (Hover, Click, Focus)
+A tooltip opens when the pointer rests on its trigger and when the trigger takes keyboard focus,
+and closes when either leaves. There is no click-to-open: content someone opens on purpose, or
+that holds controls, belongs in a `Popover`.
 
 ```tsx
-import React from "react";
-import { Tooltip } from "@inventive-ui/components";
+<div className="flex gap-4 p-8">
+  <Tooltip>
+    <TooltipTrigger>
+      <button className="btn">Hover or Tab to me</button>
+    </TooltipTrigger>
+    <TooltipContent>
+      <TooltipTitle>Save</TooltipTitle>
+      <TooltipDescription>Saves the draft.</TooltipDescription>
+    </TooltipContent>
+  </Tooltip>
 
-export const TriggerTypes = () => {
-  return (
-    <div className="flex gap-4 p-8">
-      {/* Hover Trigger (Default) */}
-      <Tooltip
-        cTag="tooltip-hover"
-        trigger="hover"
-        title="Hover trigger"
-        description="Standard hover behavior with enter delay."
-      >
-        <button className="btn">Hover Me</button>
-      </Tooltip>
-
-      {/* Click Trigger */}
-      <Tooltip
-        cTag="tooltip-click"
-        trigger="click"
-        title="Pop details"
-        description="Stays open until clicking again or clicking outside."
-      >
-        <button className="btn">Click Me</button>
-      </Tooltip>
-
-      {/* Focus Trigger (Useful for form accessibility) */}
-      <Tooltip
-        cTag="tooltip-focus"
-        trigger="focus"
-        title="Password Strength"
-        description="Must be at least 8 characters with numbers and symbols."
-        placement="end"
-      >
-        <input type="password" placeholder="Enter password" className="input" />
-      </Tooltip>
-    </div>
-  );
-};
+  {/* An input describes itself while it has focus */}
+  <Tooltip placement="end">
+    <TooltipTrigger>
+      <input type="password" aria-label="Password" className="input" />
+    </TooltipTrigger>
+    <TooltipContent>
+      <TooltipDescription>At least 8 characters.</TooltipDescription>
+    </TooltipContent>
+  </Tooltip>
+</div>
 ```
 
 ### Mouse Tracking / followCursor
 
 ```tsx
-import React from "react";
-import { Tooltip } from "@inventive-ui/components";
-
-export const FollowCursorTooltip = () => {
-  return (
-    <Tooltip
-      cTag="tooltip-interactive"
-      followCursor
-      offset={15}
-      title="Dynamic Tracking"
-      description="This tooltip closely tracks the movement of your mouse."
-    >
-      <div className="w-64 h-32 bg-neutral-200 flex items-center justify-center radius">
-        Move your mouse inside here
-      </div>
-    </Tooltip>
-  );
-};
+<Tooltip followCursor offset={15}>
+  <TooltipTrigger>
+    <div className="w-64 h-32 flex items-center justify-center">
+      Move your mouse inside here
+    </div>
+  </TooltipTrigger>
+  <TooltipContent>
+    <TooltipTitle>Dynamic Tracking</TooltipTitle>
+  </TooltipContent>
+</Tooltip>
 ```
 
-### Custom Prefix Decoration (Icons, Emojis, Flags)
-
-Using the slot resolver prefix config to add rich visual indicators.
+### Leading glyphs (Icons, Emojis, Flags, elements)
 
 ```tsx
-import React from "react";
-import { Tooltip } from "@inventive-ui/components";
+<TooltipContent>
+  <TooltipIcon>
+    <Asset value={{ type: "icon", name: "settings" }} />
+  </TooltipIcon>
+  <TooltipTitle>Configuration</TooltipTitle>
+</TooltipContent>
 
-export const PrefixTooltips = () => {
-  return (
-    <div className="flex gap-4 p-8">
-      {/* Icon Prefix */}
-      <Tooltip
-        cTag="tooltip-rich"
-        prefix={{ type: "icon", name: "settings" }}
-        title="Configuration"
-        description="Open workspace settings and configuration dashboard."
-      >
-        <button className="btn-icon">⚙️</button>
-      </Tooltip>
+<TooltipContent>
+  <TooltipIcon>
+    <Asset value={{ type: "flag", code: "US" }} />
+  </TooltipIcon>
+  <TooltipTitle>Region: United States</TooltipTitle>
+</TooltipContent>
 
-      {/* Emoji Prefix */}
-      <Tooltip
-        cTag="tooltip-rich"
-        prefix={{ type: "emoji", name: "neutral_face" }}
-        title="Pro Tip"
-        description="Press Ctrl+S to quickly save changes instantly."
-      >
-        <span className="info-icon">Help Tip</span>
-      </Tooltip>
-
-      {/* Flag Prefix */}
-      <Tooltip
-        cTag="tooltip-rich"
-        prefix={{ type: "flag", code: "US" }}
-        title="Region: United States"
-        description="Billing and data residency for this workspace."
-      >
-        <div className="region-trigger">US</div>
-      </Tooltip>
-    </div>
-  );
-};
-```
-
-### Layout and Wrapping Styles
-
-```tsx
-import React from "react";
-import { Tooltip } from "@inventive-ui/components";
-
-export const LayoutTooltips = () => {
-  return (
-    <div className="flex gap-4 p-8">
-      {/* Strict No-Wrap Tooltip */}
-      <Tooltip
-        cTag="tooltip-wrap"
-        noWrap
-        title="Compact Title"
-        description="All-in-one-line-content"
-      >
-        <button className="btn">No Wrap</button>
-      </Tooltip>
-
-      {/* Constrained Max-Width Tooltip */}
-      <Tooltip
-        cTag="tooltip-wrap"
-        maxWidth={220}
-        title="Very Long Description"
-        description="This tooltip has a restricted maximum width of 220px, forcing the text to wrap naturally instead of extending across the entire screen."
-      >
-        <button className="btn">Wrapped Tooltip</button>
-      </Tooltip>
-    </div>
-  );
-};
+<TooltipContent>
+  <TooltipIcon>
+    <Avatar size="xs" name="Alex Morgan" />
+  </TooltipIcon>
+  <TooltipTitle>Alex Morgan</TooltipTitle>
+</TooltipContent>
 ```
 
 ### Controlled Visibility
 
-Useful for displaying tooltips dynamically based on state in complex parent layouts.
-
 ```tsx
-import React, { useState } from "react";
-import { Tooltip } from "@inventive-ui/components";
+const [isOpen, setIsOpen] = useState(false);
 
-export const ControlledTooltip = () => {
-  const [isOpen, setIsOpen] = useState(false);
-
-  return (
-    <div className="p-8">
-      <Tooltip
-        cTag="tooltip-controlled"
-        open={isOpen}
-        onOpenChange={setIsOpen}
-        title="Manual Override"
-        description="This tooltip's state is completely managed by the parent component."
-      >
-        <button onClick={() => setIsOpen(!isOpen)} className="btn">
-          Toggle Tooltip (State: {isOpen ? "Open" : "Closed"})
-        </button>
-      </Tooltip>
-    </div>
-  );
-};
+<Tooltip open={isOpen} onOpenChange={setIsOpen}>
+  <TooltipTrigger>
+    <button onClick={() => setIsOpen(!isOpen)}>Toggle</button>
+  </TooltipTrigger>
+  <TooltipContent>
+    <TooltipTitle>Manual Override</TooltipTitle>
+  </TooltipContent>
+</Tooltip>;
 ```
 
+## Tooltips on other components
+
+A tooltip on another component is written at the page level: wrap the element in its own
+`Tooltip`. The component does not import Tooltip, so only pages that use one load it.
+
+**Accessibility rules**
+
+- An icon-only control keeps its own `aria-label`. The tooltip _describes_ it
+  (`aria-describedby`); it does not name it.
+- A tooltip that only repeats that name takes `aria-describedby=""` on the `Tooltip`, so a screen
+  reader does not read it twice.
+- A tooltip holds text, icons and key caps only — never a button or a link (keyboard users can't
+  reach them). Use a Popover for those.
+
+### Icon-only Button
+
+```tsx
+<Tooltip aria-describedby="">
+  <TooltipTrigger>
+    <Button aria-label="Delete">
+      <Asset value={{ type: "icon", name: "@delete" }} />
+    </Button>
+  </TooltipTrigger>
+  <TooltipContent>Delete</TooltipContent>
+</Tooltip>
+```
+
+### Tabs
+
+Wrap each `TabsTrigger` that needs one; arrow keys still move between tabs. An icon-only tab keeps
+its `aria-label`, and a tooltip that repeats it describes nothing:
+
+```tsx
+<Tabs defaultValue="list">
+  <TabsList aria-label="View">
+    <Tooltip aria-describedby="">
+      <TooltipTrigger>
+        <TabsTrigger
+          value="list"
+          aria-label="List view"
+          icon={{ type: "icon", name: "list" }}
+        />
+      </TooltipTrigger>
+      <TooltipContent>List view</TooltipContent>
+    </Tooltip>
+    <Tooltip>
+      <TooltipTrigger>
+        <TabsTrigger value="activity">Activity</TabsTrigger>
+      </TooltipTrigger>
+      <TooltipContent>
+        Commits and comments from the last 30 days
+      </TooltipContent>
+    </Tooltip>
+  </TabsList>
+</Tabs>
+```
+
+In the `dynamic` layout give the wrapper the tab's share: `<TooltipTrigger className="flex-1 min-w-0">`.
+
+### Sidebar icon rail
+
+Tooltips name the icons while the panel is collapsed; open, the labels are on screen, so the
+tooltip is switched off with `disabled={open}`. Sidebar rows span the panel, so the wrapper
+stretches with them:
+
+```tsx
+const [open, setOpen] = useState(false);
+
+<SidebarProvider open={open} onOpenChange={setOpen} collapseLayout="compact">
+  <Sidebar aria-label="App">
+    <SidebarBody>
+      <Tooltip disabled={open} aria-describedby="" placement="end">
+        <TooltipTrigger className="flex w-full flex-col">
+          <SidebarItem
+            id="inbox"
+            active={active === "inbox"}
+            onClick={setActive}
+          >
+            <Asset value={{ type: "icon", name: "inbox" }} />
+            Inbox
+          </SidebarItem>
+        </TooltipTrigger>
+        <TooltipContent>Inbox</TooltipContent>
+      </Tooltip>
+    </SidebarBody>
+  </Sidebar>
+  <SidebarCollapseButton position="edge" />
+  <SidebarMainContent>…</SidebarMainContent>
+</SidebarProvider>;
+```
+
+### Color swatch
+
+The swatch is named by its colour; the tooltip adds the value:
+
+```tsx
+<Tooltip>
+  <TooltipTrigger>
+    <ColorSwatch color="#16A34A" aria-label="Forest" />
+  </TooltipTrigger>
+  <TooltipContent>
+    <TooltipTitle>Forest</TooltipTitle>
+    <TooltipDescription>#16A34A</TooltipDescription>
+  </TooltipContent>
+</Tooltip>
+```
+
+### AvatarGroup members
+
+Each member may be wrapped; it keeps the group's shape, size and colour, and the group becomes a
+toolbar with one Tab stop:
+
+```tsx
+<AvatarGroup aria-label="Team" shape="square">
+  {team.map((person) => (
+    <Tooltip key={person.id} aria-describedby="">
+      <TooltipTrigger>
+        <Avatar name={person.name} />
+      </TooltipTrigger>
+      <TooltipContent>{person.name}</TooltipContent>
+    </Tooltip>
+  ))}
+</AvatarGroup>
+```
+
+### SegmentedControl segments
+
+Wrap each `SegmentedControlItem` that needs one; the arrow keys, corners and dividers are
+unchanged. An icon-only segment keeps its `aria-label`:
+
+```tsx
+<SegmentedControl aria-label="Align" defaultValue="start">
+  <Tooltip aria-describedby="">
+    <TooltipTrigger>
+      <SegmentedControlItem value="start" aria-label="Align start">
+        <Asset value={{ type: "icon", name: "format_align_left" }} />
+      </SegmentedControlItem>
+    </TooltipTrigger>
+    <TooltipContent>Align start</TooltipContent>
+  </Tooltip>
+  <SegmentedControlItem value="center" aria-label="Align centre">
+    <Asset value={{ type: "icon", name: "format_align_center" }} />
+  </SegmentedControlItem>
+</SegmentedControl>
+```
+
+In a `fullWidth` control give the trigger the segment's share: `className="flex-1"`.
+
+### A whole SegmentedControl
+
+One hint for the group. Left alone, the tooltip would describe only the first segment, which is
+rarely the one focused — so the Tooltip describes nothing, stays mounted, and the group points
+at it.
+
+```tsx
+<Tooltip id="range-tip" aria-describedby="" keepMounted>
+  <TooltipTrigger>
+    <SegmentedControl
+      aria-label="Range"
+      aria-describedby="range-tip"
+      defaultValue="week"
+    >
+      <SegmentedControlItem value="day">Day</SegmentedControlItem>
+      <SegmentedControlItem value="week">Week</SegmentedControlItem>
+    </SegmentedControl>
+  </TooltipTrigger>
+  <TooltipContent>Choose the date range for the chart</TooltipContent>
+</Tooltip>
+```
+
+### The wrapper element
+
+`TooltipTrigger` renders an `inline-flex` `<div>` around what it wraps. Where the wrapped element
+is sized by its parent — a stretched row, an equal share, `fullWidth` — give the wrapper that
+size through `className`, as in the Tabs and Sidebar examples above.
+
 ## Changes in this version
+
+### `TooltipTitle` / `TooltipDescription` take `Text`'s props
+
+They take the same props as `AccordionTitle` / `AccordionDescription` (`TooltipTextPartProps`
+is `TextPartProps`). Unset, they draw exactly as before.
+
+| Before                                                          | After                                               |
+| --------------------------------------------------------------- | --------------------------------------------------- |
+| `htmlFor` accepted (and ignored: the part is never a `<label>`) | removed                                             |
+| `variant` on the title / description                            | removed: set `size`, `weight` and the rest directly |
+
+### `withArrow`, no `trigger`, no scroll lock
+
+| Before                          | After                                                                                    |
+| ------------------------------- | ---------------------------------------------------------------------------------------- |
+| `showArrow`                     | `withArrow`                                                                              |
+| `trigger="hover"` (the default) | Remove it: a tooltip always opens on hover and on keyboard focus                         |
+| `trigger="focus"`               | Remove it: focus still opens it, and hover now does too                                  |
+| `trigger="click"`               | Use a `Popover`: content opened on purpose is not a tooltip                              |
+| `scrollBehavior="lock"`         | Removed from Tooltip (`"close"` or `"follow"`); use a `Popover` where the page must hold |
+
+- No aliases: TypeScript rejects `showArrow` and `trigger`. An untyped `trigger` is ignored and
+  an untyped `"lock"` closes the tooltip like `"close"`.
+- The trigger wrapper no longer gets `aria-expanded`: it only ever came from `trigger="click"`.
+
+### The default tooltip follows the theme
+
+With no `color`, a tooltip is black on a light page and white (black text) on a dark one; with `solid-outline` its ring follows (`neutral-800` → `neutral-200`).
+An explicit `color="black"` or `color="white"` keeps one colour in both themes, exactly as a black or white Button does, at every variant and appearance.
+
+### Parts
+
+`Tooltip` is now the one host, and its content is parts. `TooltipRoot` is gone: its frame props
+and children moved onto `Tooltip`.
+
+| Before                                                               | After                                                                                                                                                                |
+| -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `<Tooltip title="…" description="…">child</Tooltip>`                 | `<Tooltip><TooltipTrigger>child</TooltipTrigger><TooltipContent><TooltipTitle>…</TooltipTitle><TooltipDescription>…</TooltipDescription></TooltipContent></Tooltip>` |
+| `TooltipRoot`                                                        | `Tooltip`                                                                                                                                                            |
+| `prefix={…}`                                                         | `<TooltipIcon><Asset value={…} /></TooltipIcon>` (an element goes in as it is)                                                                                       |
+| `prefix={{ type: "icon" }}`                                          | `<TooltipIcon />`: the colour's own icon                                                                                                                             |
+| `showPrefix={false}`                                                 | Leave `TooltipIcon` out                                                                                                                                              |
+| `<TooltipIcon icon={…} />`                                           | `<TooltipIcon><Asset value={…} /></TooltipIcon>`                                                                                                                     |
+| `componentConfig.Tooltip[cTag].title` / `.description` / `.prefix`   | `componentConfig.TooltipTitle[cTag].children`, and likewise for `TooltipDescription` / `TooltipIcon`                                                                 |
+| `TooltipWrapper`, `tooltipProps`, `TooltipRootProps`                 | Removed: use `Tooltip` and `TooltipProps`                                                                                                                            |
+| The `{ children }` title object and `noWrap`, ignored with a warning | Removed with no warning: TypeScript rejects them, and an untyped caller's `noWrap` is ignored                                                                        |
+
+- **The parts are read, not registered.** The root reads the written content before it renders,
+  so the first render (and the server's) already lays out and announces the content. Parts inside
+  a component of your own are drawn but not seen: see the IMPORTANT note under
+  [Composition](#composition).
+- **Re-measuring.** The open tooltip re-measures its position whenever the component that writes
+  it re-renders, as before.
+
+### Content props and radius
+
+| Before                                                                                         | After                                                                      |
+| ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| `title` / `description`: `TextContent \| ReactNode` (a `{ children, size, weight, … }` object) | Now the `TooltipTitle` / `TooltipDescription` parts                        |
+| `noWrap`                                                                                       | Removed. For one line, write `<Text wrap={false}>` (and `maxWidth="none"`) |
+| `radius="full"` rendered as `lg`                                                               | Renders as `2xl`                                                           |
+| `ref: Ref<any>`                                                                                | `Ref<HTMLElement>` (the trigger wrapper)                                   |
 
 ### Page scroll
 
 `closeOnScroll` is replaced by `scrollBehavior`, the same prop Select, Menu, Popover, Modal and
 Drawer take: `closeOnScroll` (or `true`) → `scrollBehavior="close"` (the default), `false` →
-`scrollBehavior="follow"`. `"lock"` is new: the page stops scrolling while the tooltip is open.
+`scrollBehavior="follow"`.
 A close now needs a scroll of the page or of a container holding the trigger; an unrelated
 scroller elsewhere on the page no longer closes it.
 
@@ -392,7 +600,7 @@ Tooltip now takes its surface from the shared colour rules in `src/styles/color`
 | `adaptive` prop. `adaptive={false}` kept strong tooltips light-only         | Removed. Light and dark classes are always emitted                     |
 | Strong: `bg-palette-500 text-white`, dark `bg-palette-400 text-neutral-950` | `bg-palette-fill text-palette-on-fill` in both modes                   |
 | Strong `solid-outline` ring: dark `border-palette-200`                      | `border-palette-800` in both modes                                     |
-| `color="white"` strong painted black (`bg-black`)                           | White: `bg-white text-black`, inverting in dark, as Button             |
+| `color="white"` strong painted black (`bg-black`)                           | White: `bg-white text-black` in both themes, as Button                 |
 | White/black soft text: `neutral-900` / dark `neutral-200`                   | The shared white soft cell: `neutral-700` / dark `neutral-300`         |
 | Prefix icon on strong got a stray `white` class                             | No class: the icon is `currentColor` and takes the on-fill text colour |
 

@@ -7,6 +7,7 @@ A row of slides shown one view at a time, with arrows, dots and optional autopla
 ## Table of contents
 
 - [Import](#import)
+- [Composition](#composition)
 - [Quick usage](#quick-usage)
 - [Props](#props)
 - [Slides](#slides)
@@ -19,59 +20,123 @@ A row of slides shown one view at a time, with arrows, dots and optional autopla
 ## Import
 
 ```tsx
-import { Carousel, CarouselSlide } from "@inventive-ui/components";
-import type { CarouselOption, CarouselProps } from "@inventive-ui/components";
+import {
+  Carousel,
+  CarouselSlide,
+  CarouselImage,
+  CarouselViewport,
+  CarouselPrevious,
+  CarouselNext,
+  CarouselDots,
+} from "@inventive-ui/components";
+import type { CarouselProps } from "@inventive-ui/components";
 ```
+
+## Composition
+
+A carousel's slides are `CarouselSlide` children; a `CarouselImage` inside one makes it an image slide. Its controls are parts, drawn where they are written; a control left out is not drawn.
+
+```text
+Carousel
+├── CarouselPrevious            written before the viewport: beside the slides' start edge
+├── CarouselViewport            the slides' frame (optional: the first CarouselSlide stands for it)
+│   ├── CarouselSlide …         a slide, in written order
+│   │   └── CarouselImage       optional: an image slide, the rest laid over the image
+│   ├── CarouselPrevious        inside: over the slides' start edge
+│   ├── CarouselNext            inside: over the slides' end edge
+│   └── CarouselDots align=     inside: over the slides (bottom | start | end)
+├── CarouselNext                after the viewport: beside it (when an arrow is before it), else in the bar
+├── CarouselDots                after the viewport: in the bar under the slides
+└── play / pause                drawn for you, with autoplay
+```
+
+| Piece           | What it is                                              | How you write it                                                   |
+| --------------- | ------------------------------------------------------- | ------------------------------------------------------------------ |
+| Image slide     | An image at 16:9, with optional caption content over it | `<CarouselSlide><CarouselImage src alt />caption</CarouselSlide>`  |
+| `CarouselSlide` | A slide of any content                                  | `<CarouselSlide>` children, directly or in `CarouselViewport`      |
+| Arrows          | Previous / next chevrons                                | `<CarouselPrevious />` / `<CarouselNext />`, written where they go |
+| Dots            | One dot per position                                    | `<CarouselDots />`, written where they go                          |
+| Play / pause    | Control that starts and stops rotation                  | Drawn for you when `autoplay` is on; word it with `locale`         |
+
+```tsx
+// Arrows over the slides, dots in the bar under them
+<Carousel aria-label="Featured" slidesPerPage={2}>
+  <CarouselViewport>
+    <CarouselSlide>First</CarouselSlide>
+    <CarouselSlide>Second</CarouselSlide>
+    <CarouselPrevious />
+    <CarouselNext />
+  </CarouselViewport>
+  <CarouselDots />
+</Carousel>
+```
+
+The arrows and the play / pause control render the library's `Button`, icon-only; their colour and size come from the carousel's `color` and `size`. An `<Asset>` written inside `CarouselPrevious` / `CarouselNext` replaces its chevron, and their `aria-label` replaces the `locale` string. Any other child (not a slide, viewport or control) is not drawn, with a development warning; fragments are opened, so `<>…</>` of slides gives one slide each.
 
 ## Quick usage
 
 ```tsx
-const photos: CarouselOption[] = [
-  { src: "/beach.jpg", alt: "A beach at sunset" },
-  { src: "/forest.jpg", alt: "A misty forest" },
-];
+<Carousel aria-label="Trip photos">
+  <CarouselViewport>
+    {photos.map((photo) => (
+      <CarouselSlide key={photo.src}>
+        <CarouselImage src={photo.src} alt={photo.alt} />
+      </CarouselSlide>
+    ))}
+    <CarouselPrevious />
+    <CarouselNext />
+  </CarouselViewport>
+  <CarouselDots />
+</Carousel>
 
-<Carousel options={photos} />
-
-// Any content
-<Carousel slidesPerView={2}>
-  <CarouselSlide>…</CarouselSlide>
-  <CarouselSlide>…</CarouselSlide>
+// Any content, arrows beside the slides
+<Carousel slidesPerPage={2}>
+  <CarouselPrevious />
+  <CarouselViewport>
+    <CarouselSlide>…</CarouselSlide>
+    <CarouselSlide>…</CarouselSlide>
+  </CarouselViewport>
+  <CarouselNext />
 </Carousel>
 ```
 
 ## Props
 
-| Prop            | Type                                                         | Default       | Description                                                                           |
-| --------------- | ------------------------------------------------------------ | ------------- | ------------------------------------------------------------------------------------- |
-| `options`       | `CarouselOption[] \| object[]`                               | `[]`          | Image slides, before any `children`. Any key names when `fieldNames` maps them.       |
-| `fieldNames`    | `{ src?, alt?, content? }`                                   | —             | Which keys of each option hold the slide's fields.                                    |
-| `children`      | `ReactNode`                                                  | —             | `CarouselSlide`s, after the `options` slides. Every child is one slide.               |
-| `value`         | `number`                                                     | —             | The first visible slide's index (controlled). Pair with `onChange`.                   |
-| `defaultValue`  | `number`                                                     | `0`           |                                                                                       |
-| `onChange`      | `(index: number) => void`                                    | —             | Called with the index the carousel moved to.                                          |
-| `slidesPerView` | `number`                                                     | `1`           | Slides visible at once.                                                               |
-| `peek`          | `"none" \| "next" \| "both"`                                 | `"none"`      | Neighbouring slides showing at the edges. `both` centres the current slide.           |
-| `centerScale`   | `boolean`                                                    | `false`       | The slides that are not current shrink and fade.                                      |
-| `loop`          | `boolean`                                                    | `true`        | Wraps from the last slide to the first and back. Off, the arrows disable at the ends. |
-| `autoplay`      | `boolean`                                                    | `false`       | Advances on its own, with a play / pause control.                                     |
-| `interval`      | `number`                                                     | `5000`        | Milliseconds per slide while playing.                                                 |
-| `arrows`        | `"inside" \| "outside" \| "bottom" \| "none"`                | `"inside"`    | Where the previous / next arrows sit (see [Controls](#controls)).                     |
-| `dots`          | `"bottom" \| "bottom-overlay" \| "start" \| "end" \| "none"` | `"bottom"`    | Where the dots sit; one dot per position.                                             |
-| `size`          | `"xs" \| "sm" \| "base" \| "lg" \| "xl"`                     | `"base"`      | Size of the arrows, dots and play control.                                            |
-| `spacing`       | `"compact" \| "standard" \| "spacious"`                      | theme spacing | The gap between slides when more than one shows.                                      |
-| `radius`        | `"none" \| "sm" \| "md" \| "lg" \| "full"`                   | theme radius  | Slide corners.                                                                        |
-| `color`         | `PaletteName`                                                | theme colour  | Colour of the controls.                                                               |
-| `labels`        | `Partial<CarouselLabels>`                                    | English       | Replaces the built-in strings (see [Accessibility](#accessibility)).                  |
-| `aria-label`    | `string`                                                     | `"Carousel"`  | Names the carousel region.                                                            |
-| `cTag`          | `string`                                                     | —             | Merges `componentConfig.Carousel[cTag]` under the props.                              |
+| Prop            | Type                                       | Default       | Description                                                                               |
+| --------------- | ------------------------------------------ | ------------- | ----------------------------------------------------------------------------------------- |
+| `page`          | `number`                                   | —             | The first visible slide's index (controlled). Pair with `onChange`.                       |
+| `defaultPage`   | `number`                                   | `0`           | The first visible slide's index (uncontrolled).                                           |
+| `onChange`      | `(index: number) => void`                  | —             | Called with the index the carousel moved to.                                              |
+| `slidesPerPage` | `number`                                   | `1`           | Slides visible at once.                                                                   |
+| `peek`          | `"none" \| "next" \| "both"`               | `"none"`      | Neighbouring slides showing at the edges. `both` centres the current slide.               |
+| `centerScale`   | `boolean`                                  | `false`       | The slides that are not current shrink and fade.                                          |
+| `loop`          | `boolean`                                  | `true`        | Wraps from the last slide to the first and back. Off, the arrows disable at the ends.     |
+| `autoplay`      | `boolean`                                  | `false`       | Advances on its own, with a play / pause control.                                         |
+| `autoplaySpeed` | `number`                                   | `5000`        | Milliseconds per slide while playing.                                                     |
+| `size`          | `"xs" \| "sm" \| "base" \| "lg" \| "xl"`   | `"base"`      | Size of the arrows, dots and play control.                                                |
+| `children`      | `ReactNode`                                | —             | `CarouselSlide`s and the control parts, placed where written (see [Controls](#controls)). |
+| `spacing`       | `"compact" \| "standard" \| "spacious"`    | theme spacing | The gap between slides when more than one shows.                                          |
+| `radius`        | `"none" \| "sm" \| "md" \| "lg" \| "full"` | theme radius  | Slide corners.                                                                            |
+| `color`         | `PaletteName`                              | theme colour  | Colour of the controls.                                                                   |
+| `locale`        | `Partial<CarouselLocale>`                  | English       | Replaces the built-in strings (see [Accessibility](#accessibility)).                      |
+| `aria-label`    | `string`                                   | `"Carousel"`  | Names the carousel region. Several carousels left on the default warn in development.     |
+| `cTag`          | `string`                                   | —             | Merges `componentConfig.Carousel[cTag]` under the props.                                  |
 
-`ref` reaches the `<section>`; `className` and other HTML attributes land on it too. `CarouselSlide` takes any `<div>` props.
+`ref` reaches the `<section>`; `className` and other HTML attributes land on it too.
+
+### Part props
+
+| Part                                               | Props                                                                                                                           |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `CarouselSlide`                                    | Any `<div>` props (`className`, `style` included), and `cTag`: merges `componentConfig.CarouselSlide[cTag]`; explicit props win |
+| `CarouselImage`                                    | `src`, `alt` (default `""`), `loading`; `cTag` (`componentConfig.CarouselImage[cTag]`); `className` / `style` on the `<img>`    |
+| `CarouselViewport`                                 | `children`; `cTag` (`componentConfig.CarouselViewport[cTag]`); `className` / `style` on the slides' frame                       |
+| `CarouselPrevious`, `CarouselNext`, `CarouselDots` | `cTag`, `className`, `style` (see [Controls](#controls))                                                                        |
 
 ## Slides
 
-- **`options`** are image slides: `{ src, alt, content? }`. The image fills the slide at 16:9 (`object-cover`). `alt` is the text alternative; `""` marks a decorative image. `content` (a caption, a button) sits over the bottom of the image.
 - **`children`** are slides of any content. Wrap each in `CarouselSlide`; every child becomes one slide.
+- **Image slides.** A `CarouselImage` inside a `CarouselSlide` fills the slide at 16:9 (`object-cover`), clipped to the carousel's radius. `alt` is the text alternative; `""` (the default) marks a decorative image. The slide's other content (a caption, a button) sits over the bottom of the image.
 
 ## Layout
 
@@ -83,50 +148,85 @@ The old layout names are now four props that combine:
 | The next slide peeking (PeekNext) | `peek="next"`                                     |
 | Both neighbours peeking           | `peek="both"`                                     |
 | Centre slide bigger (CenterBig)   | `peek="both" centerScale`                         |
-| Three at once (ThreeVisible)      | `slidesPerView={3}`                               |
+| Three at once (ThreeVisible)      | `slidesPerPage={3}`                               |
 | Inset card (`*-Inset`)            | `className` with a border, padding and background |
 
 With `peek="both"` the current slide is centred, so the first slide has empty space before it unless `loop` wraps.
 
 ## Controls
 
-- **Arrows:** `inside` over the slides' edges, `outside` beside them (the carousel reserves the gutter), `bottom` in the row under the slides around the dots, `none`. They are chevrons, mirrored in RTL. Without `loop` they disable at the ends.
-- **Dots:** one per position (with `slidesPerView={3}` and six slides, four dots). `bottom` under the slides, `bottom-overlay` over their bottom edge, `start` / `end` down the side, `none`.
-- The controls are `IconButton`s and buttons in `color`; their focus ring is the theme's.
+Controls go where they are written. A control left out is not drawn: a carousel with no arrows or dots written still moves with the keyboard (the region itself becomes the tab stop, with the focus ring) and swipe.
+
+| Written                                                                     | Drawn                                                          |
+| --------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| `<CarouselViewport><CarouselPrevious /><CarouselNext /></CarouselViewport>` | Over the slides' start / end edges                             |
+| `<CarouselPrevious /><CarouselViewport /><CarouselNext />`                  | Beside the slides; the carousel reserves the gutter            |
+| `<CarouselViewport /><CarouselPrevious /><CarouselDots /><CarouselNext />`  | In the bar under the slides, in the order written              |
+| `<CarouselViewport><CarouselDots align="start" /></CarouselViewport>`       | Over the slides, along the bottom (default), start or end side |
+| `<CarouselViewport /><CarouselDots />`                                      | In the bar under the slides                                    |
+
+- **Arrows** are chevrons, mirrored in RTL; an `<Asset>` child replaces one (not mirrored). Without `loop` they disable at the ends. An arrow after the viewport sits beside it only when an arrow is written before it; otherwise it joins the bar.
+- **Dots:** one per position (with `slidesPerPage={3}` and six slides, four dots). Outside the viewport they always sit in the bar.
+- Without a `CarouselViewport`, the first `CarouselSlide` written stands for it; with neither, controls written are after it, in the bar.
+- The controls are icon-only `Button`s and buttons in `color`; their focus ring is the theme's.
 
 ## Autoplay
 
-`autoplay` rotates every `interval` ms. A play / pause control appears with it, first in the tab order, as the pattern asks. Hover or keyboard focus inside the carousel pauses it without changing the user's choice. Under `prefers-reduced-motion` it starts paused, and slides jump instead of sliding. Without `loop`, it stops at the last slide.
+`autoplay` rotates every `autoplaySpeed` ms. A play / pause control appears with it, first in the tab order, as the pattern asks. Hover or keyboard focus inside the carousel pauses it without changing the user's choice. Under `prefers-reduced-motion` it starts paused, from the first client render (no frame shows it playing; a server render cannot know the preference, so a hydrated carousel pauses on its first client update), and slides jump instead of sliding. Without `loop`, it stops at the last slide.
 
 ## Accessibility
 
-| Requirement                            | How `Carousel` meets it                                                                                     |
-| -------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| A named carousel region                | `<section aria-roledescription="carousel" aria-label="Carousel">` (`aria-label`, `labels.carousel`)         |
-| Each slide is identified               | `role="group"`, `aria-roledescription="slide"`, `aria-label="2 of 6"` (`labels.slide`, `labels.slideName`)  |
-| Hidden slides stay hidden              | Slides out of view are `aria-hidden` and `inert`: not read, not focusable                                   |
-| Changes are announced when user-driven | The slide container is `aria-live="polite"`, and `off` while rotating                                       |
-| Moving content can be stopped (2.2.2)  | Autoplay is off by default; when on, the play / pause control is always present and pauses on hover / focus |
-| Controls are named                     | "Previous slide", "Next slide", "Go to slide 3", "Start / Stop automatic slide show" (`labels`)             |
-| Keyboard                               | Arrow keys (mirrored in RTL), `Home` and `End` move the carousel while focus is inside it                   |
-| Touch                                  | A horizontal swipe turns the slide; vertical scrolling is untouched                                         |
-| Target size (2.5.8)                    | Each dot's hit area is at least 24 × 24 px                                                                  |
+| Requirement                            | How `Carousel` meets it                                                                                                                                                                            |
+| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A named carousel region                | `<section aria-roledescription="carousel" aria-label="Carousel">` (`aria-label`, `locale.carousel`)                                                                                                |
+| Each slide is identified               | `role="group"`, `aria-roledescription="slide"`, `aria-label="2 of 6"` (`locale.slide`, `locale.slideName`)                                                                                         |
+| Hidden slides stay hidden              | Slides out of view are `aria-hidden` and `inert`: not read, not focusable                                                                                                                          |
+| Changes are announced when user-driven | The slide container is `aria-live="polite"`, and `off` while rotating                                                                                                                              |
+| Moving content can be stopped (2.2.2)  | Autoplay is off by default; when on, the play / pause control is always present and pauses on hover / focus                                                                                        |
+| Controls are named                     | "Previous slide", "Next slide", "Go to slide 3", "Start / Stop automatic slide show" (`locale`)                                                                                                    |
+| The dots are one named set             | `role="group"` named "Choose slide" (`locale.dots`)                                                                                                                                                |
+| Keyboard                               | Arrow keys (mirrored in RTL), `Home` and `End` move the carousel from the region or its controls; keys from slide content stay with it. With no arrows or dots written, the region is the tab stop |
+| Touch                                  | A horizontal swipe turns the slide; vertical scrolling is untouched                                                                                                                                |
+| Target size (2.5.8)                    | Each dot's hit area is at least 24 × 24 px                                                                                                                                                         |
 
-`{index}` and `{total}` in `labels.slideName` and `labels.goTo` are replaced with numbers.
+`{index}` and `{total}` in `locale.slideName` and `locale.goTo` are replaced with numbers.
 
 ## Changes in this version
+
+### Named dots, distinct names
+
+With no arrows or dots written, the carousel region is a tab stop (`tabIndex=0`, with the theme focus ring), so the arrow keys reach it. Keys pressed in slide content are no longer taken: a slider, tab list or field inside a slide keeps its arrows.
+
+Under `prefers-reduced-motion`, a client-rendered carousel is paused from its first frame: the preference is read with `useSyncExternalStore` instead of after mount, so the control and the live region no longer start out as playing.
+
+The dots row is a `role="group"` named by the new `locale.dots` ("Choose slide"). Several carousels that all keep the default name "Carousel" warn in development: give each its own `aria-label`.
+
+### Image slides are parts
+
+`options` and `fieldNames` are removed, with the `CarouselOption` and `CarouselFieldNames` types: write each image as `<CarouselSlide><CarouselImage src alt />{content}</CarouselSlide>`, which draws the same clipped 16:9 image with the content over it. The control parts (`CarouselViewport`, `CarouselPrevious`, `CarouselNext`, `CarouselDots`, `CarouselImage`) now throw outside a `Carousel`, instead of logging a warning and drawing nothing. The entry files use named exports.
+
+### `labels` is `locale`
+
+The prop that replaces the built-in strings is `locale`, as on Carousel, Listbox, Pagination,
+Steps and Tabs; its type is `CarouselLocale` (was `CarouselLabels`). No alias: `labels` is a type error.
+
+### `cTag`, `className` and `style` on every part
+
+`CarouselSlide` takes `cTag` (`componentConfig.CarouselSlide[cTag]`); `CarouselViewport` takes `cTag` (`componentConfig.CarouselViewport[cTag]`), `className` and `style`, which land on the slides' frame (the clipping box around the track). The arrows and dots already took all three.
 
 Restored from the last `components-op` copy (2026-10-20) and migrated in one pass: no runtime slots, shared controls, and one prop per setting, named as in the rest of the library.
 
 | Before                                                                                     | Now                                                                                              |
 | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
-| `images: string[]` (no alt text)                                                           | `options={[{ src, alt, content? }]}` (+ `fieldNames`), and `CarouselSlide` children              |
-| `layout` (10 names: `FullView-Inset`, `PeekBothSides-FullWidth`, `ThreeVisible`, …)        | `slidesPerView`, `peek`, `centerScale`; the inset frame is a `className` (see [Layout](#layout)) |
-| `slidesToShow`                                                                             | `slidesPerView`                                                                                  |
+| `images: string[]` (no alt text)                                                           | `CarouselSlide`s with a `CarouselImage` (`src`, `alt`)                                           |
+| `layout` (10 names: `FullView-Inset`, `PeekBothSides-FullWidth`, `ThreeVisible`, …)        | `slidesPerPage`, `peek`, `centerScale`; the inset frame is a `className` (see [Layout](#layout)) |
+| `slidesToShow`                                                                             | `slidesPerPage`                                                                                  |
 | `autoSlide` (default on)                                                                   | `autoplay` (default off, with a play / pause control)                                            |
-| `arrow={{ show, position (11), backgroundColor, color, icon }}`                            | `arrows`: `inside`, `outside`, `bottom`, `none`; colour from `color`; always chevrons            |
-| `dot={{ show, position (9), color, variant, shape }}`                                      | `dots`: `bottom`, `bottom-overlay`, `start`, `end`, `none`; one look                             |
-| `playButton={{ show, position, backgroundColor, color, customPlayIcon, customPauseIcon }}` | shown with `autoplay`; strings in `labels`                                                       |
+| `arrow={{ show, position (11), backgroundColor, color, icon }}`                            | `CarouselPrevious` / `CarouselNext` written where they go; colour from `color`; `<Asset>` glyph  |
+| `dot={{ show, position (9), color, variant, shape }}`                                      | `CarouselDots` written where it goes (`align` inside the viewport); one look                     |
+| `arrows` / `dots` placement props (the previous version)                                   | removed: the control parts above, written where they go, or left out                             |
+| default arrows and dots with no props                                                      | nothing is drawn unless written                                                                  |
+| `playButton={{ show, position, backgroundColor, color, customPlayIcon, customPauseIcon }}` | shown with `autoplay`; strings in `locale`                                                       |
 | `mobileBreakpoint`, `mobileLayout`                                                         | removed: swipe always works; the app chooses props per viewport                                  |
 | `enableKeyboardNavigation`                                                                 | removed: the keyboard always works                                                               |
 | `boxWidth`                                                                                 | removed: size the carousel with `className` / `style`                                            |
@@ -134,4 +234,4 @@ Restored from the last `components-op` copy (2026-10-20) and migrated in one pas
 | `CarouselTrack`, `useCarousel`, `utils` exports                                            | removed (internals); `CarouselSlide` stays                                                       |
 | demo images and `DemoSlides` in the package                                                | moved to `stories/assets/`, so they no longer ship in `dist`                                     |
 
-An old prop from an untyped caller or a `cTag` is ignored and kept off the DOM.
+Removed props are no longer filtered: an old prop from an untyped caller (`images`, `layout`, `arrows`…) now reaches the `<section>` as an attribute.

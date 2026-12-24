@@ -6,21 +6,36 @@
 **Contents**
 
 - [Parts](#parts)
+- [Composition](#composition)
 - [Toast props](#toast-props)
+- [Queued toast content (ToastContent)](#queued-toast-content-toastcontent)
 - [ToastContainer props](#toastcontainer-props)
+- [Part props](#part-props)
+  - [ToastTitle / ToastDescription props](#toasttitle--toastdescription-props)
 - [Accessibility](#accessibility)
+- [Changes in this version](#changes-in-this-version)
+  - [Renames](#renames)
+  - [ToastTitle / ToastDescription take Text's props](#toasttitle--toastdescription-take-texts-props)
+  - [ToastTitle, ToastDescription and ToastAction read their own config keys](#toasttitle-toastdescription-and-toastaction-read-their-own-config-keys)
+  - [cTag, className and style on every part](#ctag-classname-and-style-on-every-part)
 <!-- toc:end -->
 
 A short notification. Use `Toast` inline, or queue toasts with `useToast` into a `ToastContainer` that sits under a `ToastProvider`.
 
 ## Parts
 
-| Export           | What it is                                                                |
-| ---------------- | ------------------------------------------------------------------------- |
-| `Toast`          | One notification.                                                         |
-| `ToastProvider`  | Holds the queue for `useToast` and every `ToastContainer` below it.       |
-| `ToastContainer` | A portalled viewport region that shows the toasts queued for a placement. |
-| `useToast`       | Returns the `toast()` API.                                                |
+| Export             | What it is                                                                  |
+| ------------------ | --------------------------------------------------------------------------- |
+| `Toast`            | One notification; its content is the parts below, written as children.      |
+| `ToastIndicator`   | The leading icon: severity icon of `color`, or the `<Asset>` written in it. |
+| `ToastTitle`       | The title; `Text`'s props over its defaults (`semibold`).                   |
+| `ToastDescription` | The line under the title; `Text`'s props over its defaults.                 |
+| `ToastAction`      | A Button matched to the toast; `variant="outline"` is the secondary look.   |
+| `ToastActions`     | The action row, holding `ToastAction`s and any other element.               |
+| `ToastClose`       | The close button; written, Escape closes the toast while focus is inside.   |
+| `ToastProvider`    | Holds the queue for `useToast` and every `ToastContainer` below it.         |
+| `ToastContainer`   | A portalled viewport region that shows the toasts queued for a placement.   |
+| `useToast`         | Returns the `toast()` API.                                                  |
 
 ```tsx
 import {
@@ -48,7 +63,7 @@ const SaveButton = () => {
 
 export const App = () => (
   <ToastProvider>
-    <ToastContainer placement="top-end" toastProps={{ autoDismiss: 5000 }} />
+    <ToastContainer placement="top-end" toastProps={{ duration: 5000 }} />
     <SaveButton />
   </ToastProvider>
 );
@@ -61,60 +76,195 @@ Inline:
 ```tsx
 <Toast
   color="danger"
-  title="Payment failed"
-  description="Your card was declined."
-  prefix
-  autoDismiss={0}
-  primaryAction={{ label: "Retry", onClick: retry }}
+  duration={0}
   onOpenChange={(open) => !open && clearError()}
-/>
+>
+  <ToastIndicator />
+  <ToastTitle>Payment failed</ToastTitle>
+  <ToastDescription>Your card was declined.</ToastDescription>
+  <ToastAction onClick={retry}>Retry</ToastAction>
+  <ToastClose />
+</Toast>
 ```
+
+## Composition
+
+A toast written inline takes its content as **parts**, in any order: `ToastIndicator` (or an `<Asset>` written directly) leads, `ToastTitle` and `ToastDescription` are the text (other text written directly replaces them), `ToastAction`s — or a `ToastActions` row — are the buttons, and `ToastClose` adds the close button. Parts are found only when written directly in `Toast` (fragments are opened); rendered anywhere else they throw. A toast queued with `useToast` keeps its content as **data** (`ToastContent`: `prefix`, `title`, `description`, `primaryAction`, `secondaryAction`, `actions`, `dismissible`), and `ToastContainer` writes it as the same parts.
+
+```text
+ToastProvider                   optional: holds the queue for useToast
+├── ToastContainer              optional: portalled region per placement; writes each queued toast as parts
+│   └── toastProps=             defaults for every toast in it
+└── Toast
+    ├── ToastIndicator | <Asset>     leading icon; ToastIndicator empty = severity icon
+    ├── ToastTitle | text       text written directly replaces title and description
+    │   └── ToastDescription
+    ├── ToastAction             solid Button; variant="outline" = secondary
+    ├── ToastActions            the action row: ToastActions and any element
+    ├── ToastClose              opt-in inline; queued toasts get one unless dismissible: false
+    └── progress bar            showProgress
+```
+
+| Piece              | What it is                                                             | How you write it                                                                |
+| ------------------ | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| Title, description | The text area                                                          | `ToastTitle`, `ToastDescription`; or text written directly                      |
+| Leading icon       | A severity icon, or your own asset or node, optionally on a background | `<ToastIndicator />` (severity), `<Asset>` (yours); `showIconBackground`        |
+| Primary, secondary | Solid and outline `Button`s beside or below the text                   | `<ToastAction>`, `<ToastAction variant="outline">`; `<Asset>`s around the label |
+| Extra actions      | Any nodes in the action row                                            | `<ToastActions>`                                                                |
+| Split actions      | The first two actions as a split column, in place of the close button  | `splitButtons`                                                                  |
+| Close button       | Dismisses the toast; Escape does the same while focus is inside        | `<ToastClose />` (`aria-label` names it)                                        |
+| Accent             | A coloured edge at the start or top                                    | `accent` (not drawn on `strong`)                                                |
+| Progress bar       | Decorative bar for the time left                                       | `showProgress`, with `duration` above `0`                                       |
+
+```tsx
+<ToastProvider>
+  <ToastContainer placement="top-end" toastProps={{ duration: 5000 }} />
+  <Button
+    onClick={() =>
+      toast.error("Payment failed", {
+        description: "Your card was declined.",
+        prefix: true,
+        primaryAction: { label: "Retry", onClick: retry },
+      })
+    }
+  >
+    Pay
+  </Button>
+</ToastProvider>
+```
+
+Around the toast:
+
+- **`ToastProvider`** holds the queue; `useToast()` returns `toast()` and its `success` / `error` / `warning` / `info` / `neutral`, `dismiss` and `update`.
+- **`ToastContainer`** is a portalled region for one `placement`; its `toastProps` are defaults for every toast in it.
+
+Internally each action is a `Button` (`size="sm"`); other `Button` props set on a `ToastAction` (or an action config) pass through and win.
 
 ## `Toast` props
 
-| Prop                                    | Type                                            | Default      | Notes                                                                                                                                   |
-| --------------------------------------- | ----------------------------------------------- | ------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `color`                                 | `PaletteName`                                   | theme colour | `danger`/`warning` → `role="alert"`, otherwise `role="status"`.                                                                         |
-| `variant`                               | `"solid" \| "solid-outline"`                    | `"solid"`    |                                                                                                                                         |
-| `appearance`                            | `"strong" \| "onColor" \| "soft" \| "dualTone"` | `"strong"`   |                                                                                                                                         |
-| `accent`                                | `"start" \| "top" \| "none"`                    | `"none"`     | Not drawn on `strong`.                                                                                                                  |
-| `radius` / `spacing`                    | presets                                         | theme        |                                                                                                                                         |
-| `layout`                                | `"stack" \| "inline"`                           | `"stack"`    | Actions below or beside the text.                                                                                                       |
-| `inlined`                               | `boolean`                                       | `false`      | Title and description on one line.                                                                                                      |
-| `textOverflow`                          | `"line-clamp-1" \| "line-clamp-2" \| "wrap"`    | —            |                                                                                                                                         |
-| `title` / `description`                 | node, or `Text` props with `children`           | —            |                                                                                                                                         |
-| `children`                              | `ReactNode`                                     | —            | Replaces title and description.                                                                                                         |
-| `prefix`                                | `AssetOrNode \| boolean`                        | —            | `true` = severity icon of `color`.                                                                                                      |
-| `prefixBackground`                      | `boolean`                                       | `false`      |                                                                                                                                         |
-| `primaryAction` / `secondaryAction`     | `ToastActionConfig`                             | —            | `{ label, icon?, onClick?, …Button props }`.                                                                                            |
-| `actions`                               | `ReactNode`                                     | —            | Rendered after the configs.                                                                                                             |
-| `splitButtons`                          | `boolean`                                       | `false`      | Actions as a split column, replacing the close button.                                                                                  |
-| `dismissible`                           | `boolean`                                       | `true`       | Close button, and Escape while focus is inside.                                                                                         |
-| `autoDismiss`                           | `number` (ms)                                   | `5000`       | `0` keeps it open.                                                                                                                      |
-| `pauseOnHover`                          | `boolean`                                       | `true`       | Pauses on hover and while focus is inside.                                                                                              |
-| `showProgress`                          | `boolean`                                       | `false`      | Decorative bar for the remaining time.                                                                                                  |
-| `open` / `defaultOpen` / `onOpenChange` |                                                 |              | Same model as Alert.                                                                                                                    |
-| `role`, `aria-live`, `aria-atomic`      |                                                 |              | Override the severity role; unset, the role's implicit values apply.                                                                    |
-| `cTag`                                  | `string`                                        | —            | `componentConfig.Toast[cTag]` defaults; explicit props win.                                                                             |
-| `as`                                    | `ToastAs` (`"div" \| "section"`)                | `"div"`      | Root element. Any other tag falls back to `div` with a development warning (a `label` root once dismissed the toast on any text click). |
+| Prop                                    | Type                                            | Default                    | Notes                                                                                                                                                       |
+| --------------------------------------- | ----------------------------------------------- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `color`                                 | `PaletteName`                                   | theme colour               | `danger` is announced assertively, every other colour politely.                                                                                             |
+| `variant`                               | `"solid" \| "solid-outline"`                    | `"solid"`                  |                                                                                                                                                             |
+| `appearance`                            | `"strong" \| "onColor" \| "soft" \| "dualTone"` | `"strong"`                 |                                                                                                                                                             |
+| `accent`                                | `"start" \| "top" \| "none"`                    | `"none"`                   | Not drawn on `strong`.                                                                                                                                      |
+| `radius` / `spacing`                    | presets                                         | theme                      |                                                                                                                                                             |
+| `layout`                                | `"stack" \| "inline"`                           | `"stack"`                  | Actions below or beside the text.                                                                                                                           |
+| `inlined`                               | `boolean`                                       | `false`                    | Title and description on one line.                                                                                                                          |
+| `textOverflow`                          | `"line-clamp-1" \| "line-clamp-2" \| "wrap"`    | —                          |                                                                                                                                                             |
+| `showIconBackground`                    | `boolean`                                       | `false`                    |                                                                                                                                                             |
+| `children`                              | parts                                           | —                          | `ToastIndicator` / `<Asset>`, `ToastTitle`, `ToastDescription`, `ToastAction`, `ToastActions`, `ToastClose`; other text replaces the title and description. |
+| `splitButtons`                          | `boolean`                                       | `false`                    | The first two actions as a split column, replacing the close button.                                                                                        |
+| `duration`                              | `number` (ms)                                   | `5000`; `0` with an action | `0` keeps it open. A toast with a `ToastAction` stays open unless this is set.                                                                              |
+| `pauseOnHover`                          | `boolean`                                       | `true`                     | Pauses on hover and while focus is inside.                                                                                                                  |
+| `showProgress`                          | `boolean`                                       | `false`                    | Decorative bar for the remaining time.                                                                                                                      |
+| `open` / `defaultOpen` / `onOpenChange` |                                                 |                            | Same model as Alert.                                                                                                                                        |
+| `role`, `aria-live`, `aria-atomic`      |                                                 |                            | Override the severity role; unset, the role's implicit values apply.                                                                                        |
+| `cTag`                                  | `string`                                        | —                          | `componentConfig.Toast[cTag]` defaults; explicit props win.                                                                                                 |
+| `as`                                    | `ToastAs` (`"div" \| "section"`)                | `"div"`                    | Root element. Any other tag falls back to `div` with a development warning (a `label` root once dismissed the toast on any text click).                     |
+
+## Queued toast content (`ToastContent`)
+
+`useToast` options (and `ToastContainer`'s `toastProps`) hold the content as data:
+`prefix` (`AssetOrNode | boolean`, `true` = severity icon), `title` / `description` (a node,
+or `ToastTitle` / `ToastDescription` props with `children`), `children` (replaces both), `primaryAction` /
+`secondaryAction` (`ToastActionConfig`: `{ label, prefix?, icon?, onClick?, …Button props }`;
+no `label`, no button), `actions` (nodes in the action row) and `dismissible` (default `true`).
+`ToastContainer` writes them as the parts above.
 
 ## `ToastContainer` props
 
-| Prop          | Type                    | Default           | Notes                                                |
-| ------------- | ----------------------- | ----------------- | ---------------------------------------------------- |
-| `placement`   | `ToastPlacement`        | `"top-end"`       | `start`/`end` follow the direction.                  |
-| `stacked`     | `boolean`               | `true`            | Overlap; fans out on hover or focus.                 |
-| `newestOnTop` | `boolean`               | `true`            | A stack always shows the newest in front.            |
-| `toastProps`  | `Partial<ToastOptions>` | —                 | Defaults for every toast; a toast's own options win. |
-| `aria-label`  | `string`                | `"Notifications"` | Landmark name.                                       |
-| `className`   | `string`                | —                 | Class on the positioned region.                      |
-| `style`       | `React.CSSProperties`   | —                 | Style on the positioned region.                      |
+| Prop            | Type                    | Default           | Notes                                                                                                                                                                         |
+| --------------- | ----------------------- | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `placement`     | `ToastPlacement`        | `"top-end"`       | `start`/`end` follow the direction.                                                                                                                                           |
+| `overlap`       | `boolean`               | `true`            | Overlap; fans out on hover or focus.                                                                                                                                          |
+| `newestOnTop`   | `boolean`               | `true`            | A stack always shows the newest in front.                                                                                                                                     |
+| `toastProps`    | `Partial<ToastOptions>` | —                 | Defaults for every toast; a toast's own options win.                                                                                                                          |
+| `disablePortal` | `boolean`               | `false`           | Render the region where the container is written instead of portalling it to the nearest `PortalProvider`'s container (else `document.body`). It stays fixed to the viewport. |
+| `aria-label`    | `string`                | `"Notifications"` | Landmark name.                                                                                                                                                                |
+| `className`     | `string`                | —                 | Class on the positioned region.                                                                                                                                               |
+| `style`         | `React.CSSProperties`   | —                 | Style on the positioned region.                                                                                                                                               |
+| `cTag`          | `string`                | —                 | Merges `componentConfig.ToastContainer[cTag]` under the props; explicit props win.                                                                                            |
+
+## Part props
+
+`ToastIndicator`, `ToastActions` and `ToastClose` render nothing themselves: the toast reads them and draws their element. Each takes `cTag` (merges `componentConfig.<Part>[cTag]` under its props; explicit props win), and `className` (after the element's own classes) and `style` (merged over its own) on the element below.
+
+| Part             | Own props    | `className` / `style` land on                         |
+| ---------------- | ------------ | ----------------------------------------------------- |
+| `ToastIndicator` | `children`   | The leading icon box                                  |
+| `ToastActions`   | `children`   | The action row (the split column with `splitButtons`) |
+| `ToastClose`     | `aria-label` | The close button                                      |
+
+`ToastAction` takes `Button` props, `cTag`, `className` and `style` included.
+
+### `ToastTitle` / `ToastDescription` props
+
+Both take [`Text`'s props](Text.md) (`as`, `size`, `weight`, `align`,
+`overflow`, `color`, `italic`, `lineHeight`, `textTransform`, …), the same as
+`AccordionTitle` / `AccordionDescription`, plus `cTag` (read from `componentConfig.ToastTitle` /
+`componentConfig.ToastDescription`, never `Text`'s), `className` (after the toast's own text
+classes) and `style`. The title's `id` is set by the toast (its actions' description). A prop
+left unset takes the part's default:
+
+| Prop         | `ToastTitle` | `ToastDescription` |
+| ------------ | ------------ | ------------------ |
+| `as`         | `"span"`     | `"span"`           |
+| `size`       | `"base"`     | `"base"`           |
+| `weight`     | `"semibold"` | `"regular"`        |
+| `align`      | `"start"`    | `"start"`          |
+| `overflow`   | `"wrap"`     | `"wrap"`           |
+| `lineHeight` | —            | `"snug"`           |
+| `color`      | `"inherit"`  | `"inherit"`        |
+
+The parts take no `variant`: set `size`, `weight` and the rest directly. A queued toast's
+`title` / `description` object takes the same props.
 
 ## Accessibility
 
-- Each toast is its own live region, announced once when it appears. No `aria-live` is added on top of the role, and the container region is a landmark, not a live region, so nothing is read twice.
+- Toasts are announced through one persistent, visually hidden live region per politeness (`[data-iui-live-announcer]`), mounted empty before the first message: a live region inserted with its content is read unreliably. Each toast's text (severity, title, description — no buttons) goes in once, just after it opens, and is withdrawn when it closes. `danger` is assertive; everything else, `warning` included, is polite.
+- The toast itself is a `role="group"` named by its title, so its buttons are not inside a live region. A `role` or `aria-live` you pass keeps the old behaviour: the toast is its own live region and the announcer stays out of it.
+- The container region is a landmark, not a live region, so nothing is read twice.
 - The severity is spoken before the text (`Error: …`), so it never depends on colour.
 - Action buttons keep their visible label as their name and take the title as their description.
-- The timer pauses on hover and while focus is inside. All controls stay in the tab order.
+- A toast with a `ToastAction` stays until dismissed unless you set `duration`: an action that vanishes is a time limit the user cannot extend (WCAG 2.2.1). Text-only toasts default to 5000 ms.
+- The timer pauses on hover, while focus is inside, and while the page is hidden (a background tab); the progress bar pauses with it. All controls stay in the tab order.
 - Escape closes the focused toast only, and does not reach a dialog underneath. Closing a toast that holds focus returns focus to where it came from.
 - In a collapsed stack the toasts behind the front are `inert`; focusing the front toast fans the stack out.
+
+## Changes in this version
+
+- **Timing.** A toast with an action no longer auto-dismisses by default (`duration` still sets a limit), and the countdown also waits while the page is hidden.
+
+- **A shared announcer.** Toasts are announced through a persistent live region instead of each toast being one, and the toast is a named `role="group"` (tests that found it with `getByRole("status")` / `("alert")` now use `getByRole("group", { name })`). `warning` is polite; only `danger` interrupts.
+
+### Renames
+
+| Before                                                          | Now                                                                        |
+| --------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| `Toast` `autoDismiss`                                           | `duration` (ms; `0` keeps the toast open)                                  |
+| `Toast` `prefixBackground`                                      | `showIconBackground`                                                       |
+| `ToastContainer` `stacked`                                      | `overlap`                                                                  |
+| `ToastIcon` (and `ToastIconProps`, `componentConfig.ToastIcon`) | `ToastIndicator` (`ToastIndicatorProps`, `componentConfig.ToastIndicator`) |
+
+### `ToastTitle` / `ToastDescription` take `Text`'s props
+
+The same props as `AccordionTitle` / `AccordionDescription` (`ToastTextPartProps` is
+`TextPartProps`; `ToastTextContent`'s object form likewise). Unset, they draw exactly as before.
+
+| Before                                                          | After                                               |
+| --------------------------------------------------------------- | --------------------------------------------------- |
+| `htmlFor` accepted (and ignored: the part is never a `<label>`) | removed                                             |
+| `variant` on the title / description                            | removed: set `size`, `weight` and the rest directly |
+
+### `ToastTitle`, `ToastDescription` and `ToastAction` read their own config keys
+
+Their `cTag` used to be handed on unresolved, so it looked up `componentConfig.Text` (title,
+description) or `componentConfig.Button` (action) instead. Each now reads
+`componentConfig.ToastTitle`, `ToastDescription` or `ToastAction`; the Text and Button they
+draw receive no `cTag`.
+
+### `cTag`, `className` and `style` on every part
+
+- `ToastContainer` takes `cTag` (`componentConfig.ToastContainer[cTag]`).
+- `ToastIndicator`, `ToastActions` and `ToastClose` take `cTag`, `className` and `style` (see [Part props](#part-props)).

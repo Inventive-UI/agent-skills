@@ -10,11 +10,13 @@
 - [Basic Configuration](#basic-configuration)
   - [Example](#example)
 - [Props](#props)
+- [Children](#children)
 - [Base Field Props](#base-field-props)
 - [Native HTML Input Props](#native-html-input-props)
 - [Card Formatting](#card-formatting)
 - [Card Brand Detection](#card-brand-detection)
   - [Example](#example-1)
+- [Brand Icon](#brand-icon)
 - [Supported Card Brands](#supported-card-brands)
 - [Custom Card Brands](#custom-card-brands)
   - [Example](#example-2)
@@ -28,8 +30,8 @@
   - [Custom Validation](#custom-validation)
   - [Multiple Rules](#multiple-rules)
 - [Prefix and Suffix](#prefix-and-suffix)
-- [Prefix and Suffix Add-ons](#prefix-and-suffix-add-ons)
-- [Control Status](#control-status)
+- [Add-ons](#add-ons)
+- [Infotip](#infotip)
 - [Floating Label](#floating-label)
 - [Controlled Card Input](#controlled-card-input)
 - [Uncontrolled Card Input](#uncontrolled-card-input)
@@ -46,13 +48,13 @@
   - [Variant](#variant)
   - [Class Name](#class-name)
   - [Inline Style](#inline-style)
+  - [The native input](#the-native-input)
 - [JSON Configuration](#json-configuration)
 - [Accessibility](#accessibility)
   - [Supported ARIA Properties](#supported-aria-properties)
   - [Accessibility Example](#accessibility-example)
 - [Dependencies](#dependencies)
   - [Card-Specific Types](#card-specific-types)
-  - [Slot-Based Props](#slot-based-props)
 - [Implementation Notes](#implementation-notes)
 <!-- toc:end -->
 
@@ -68,21 +70,21 @@ The Card Input supports:
 
 - General card number input
 - Automatic card number formatting
-- Card brand detection
+- Card brand detection, with a brand icon (`<CardBrandIcon />`)
 - Supported card brand validation
 - Custom card brand configuration
 - Luhn validation
 - Card number masking
 - Controlled and uncontrolled values
 - Input validation
-- Clearable input
+- Clear button (`<InputClear />`)
 - Loading state
 - Disabled state
-- Prefix and suffix content
-- Prefix and suffix add-ons
+- Prefix and suffix content (children around `<InputControl />`)
+- Add-ons (in an `<InputGroup>`)
 - Inline validation messages
-- Control status
-- Floating labels
+- Infotip (`<Infotip>` child)
+- Floating labels (`<InputLabel>`)
 - Focus and hover styling
 - Semantic colors
 - Different sizes
@@ -97,7 +99,15 @@ The Card Input supports:
 ## Import
 
 ```tsx
-import { InputCard } from "@inventive-ui/components";
+import {
+  InputCard,
+  CardBrandIcon,
+  InputLabel,
+  InputControl,
+  InputAffix,
+  InputClear,
+  InputGroup,
+} from "@inventive-ui/components";
 ```
 
 ---
@@ -113,20 +123,28 @@ You do not need to pass `type="text"` or configure card number formatting manual
 ### Example
 
 ```tsx
-import { InputCard } from "@inventive-ui/components";
+import { InputCard, InputControl, CardBrandIcon } from "@inventive-ui/components";
 
 function BasicCardInput() {
-  return <InputCard placeholder="0000 0000 0000 0000" />;
+  return (
+    <InputCard
+      aria-label="Card number"
+      supportedBrands={["visa", "mastercard"]}
+    >
+      <InputControl />
+      <CardBrandIcon />
+    </InputCard>
+  );
 }
 ```
 
-Use `InputCard` when the input is intended for payment card numbers.
+Use `InputCard` when the input is intended for payment card numbers. When neither `placeholder` nor an `<InputLabel>` is set, the field shows `"0000 0000 0000 0000"`.
 
 ---
 
 ## Props
 
-The Card Input uses `InputProps`.
+The Card Input uses `InputCardProps`: `InputProps` without the props that belong to other input types (password, tag, number, telephone and number-format props are compile errors here).
 
 `InputProps` is composed from:
 
@@ -137,11 +155,31 @@ The Card Input uses `InputProps`.
 
 The Card Input adds the following card-specific properties:
 
-| Prop              | Type                              | Required | Default    | Description                                                                                             |
-| ----------------- | --------------------------------- | -------- | ---------- | ------------------------------------------------------------------------------------------------------- |
-| `maskMode`        | `"onBlur" \| "never" \| "always"` | No       | `"onBlur"` | Controls when the card number is masked.                                                                |
-| `supportedBrands` | `CardBrand \| CardBrand[]`        | No       | -          | Restricts the input to the specified supported card brands. Card validation runs only when this is set. |
-| `customBrands`    | `CardBrandConfig[]`               | No       | `[]`       | Defines custom card brand detection and formatting rules.                                               |
+| Prop              | Type                                   | Required | Default    | Description                                                                                                                                             |
+| ----------------- | -------------------------------------- | -------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `maskMode`        | `"onBlur" \| "never" \| "always"`      | No       | `"onBlur"` | Controls when the card number is masked (all but the last four digits shown as `*`).                                                                    |
+| `supportedBrands` | `CardBrand \| CardBrand[]`             | No       | -          | Restricts the input to the specified supported card brands. **All** validation (including `required` and `validationRules`) runs only when this is set. |
+| `customBrands`    | `CardBrandConfig[]`                    | No       | `[]`       | Adds card brands to detect, or changes some fields of a built-in one with the same `name`.                                                              |
+| `onBrandChange`   | `(brand: string \| undefined) => void` | No       | -          | Called when the detected brand changes; `undefined` when no brand matches.                                                                              |
+
+---
+
+## Children
+
+Content is written as children. Props are data and behaviour.
+
+| Child               | Description                                                                                  |
+| ------------------- | -------------------------------------------------------------------------------------------- |
+| `<InputControl />`  | Marks where the text box sits. Parts before it are prefixes, parts after it are suffixes.    |
+| `<CardBrandIcon />` | Shows the detected brand. A single element is its own affix, so it can be written directly.  |
+| `<InputAffix>`      | Groups several items inside the border (`<Text>`, an `Asset`, a `Button`, `<InputClear />`). |
+| `<InputClear />`    | A clear button; shows only when there is a value. Write it inside an `<InputAffix>`.         |
+| `<InputLabel>`      | The floating label.                                                                          |
+| `<Infotip>`         | The info icon beside the field, with its own `TooltipContent`.                               |
+
+Add-ons are not children of the field: they go in an `<InputGroup>` around it.
+
+The Card Input has no character counter.
 
 ---
 
@@ -149,36 +187,30 @@ The Card Input adds the following card-specific properties:
 
 The following properties are available through `BaseFieldProps`.
 
-| Prop                    | Type                    | Required | Default     | Description                                               |
-| ----------------------- | ----------------------- | -------- | ----------- | --------------------------------------------------------- |
-| `allowClear`            | `boolean`               | No       | -           | Allows the user to clear the current input value.         |
-| `clearIcon`             | `AssetOrNode`           | No       | `"@close"`  | Icon for the clear button. Defaults to `"@close"`.        |
-| `loading`               | `boolean`               | No       | -           | Displays the loading state.                               |
-| `invalid`               | `boolean`               | No       | -           | Indicates that the input is invalid.                      |
-| `variant`               | `ExtendedVariant`       | No       | `"outline"` | Controls the visual variant of the input.                 |
-| `disabled`              | `boolean`               | No       | -           | Disables interaction with the input.                      |
-| `focusStyle`            | `FocusStyleConfig`      | No       | -           | Configures custom focus styling.                          |
-| `color`                 | `InputColor`            | No       | -           | Controls the input color theme.                           |
-| `size`                  | `Size`                  | No       | -           | Controls the input size.                                  |
-| `radius`                | `ComponentRadius`       | No       | -           | Controls the input border radius.                         |
-| `spacing`               | `ComponentSpacing`      | No       | -           | Controls the input spacing.                               |
-| `font`                  | `ComponentFont`         | No       | -           | Controls the input font family.                           |
-| `state`                 | `InputState`            | No       | -           | Sets the semantic input state.                            |
-| `focused`               | `boolean`               | No       | -           | Applies focused styling.                                  |
-| `hovered`               | `boolean`               | No       | -           | Applies hovered styling.                                  |
-| `selected`              | `boolean`               | No       | -           | Applies selected styling.                                 |
-| `cTag`                  | `string`                | No       | -           | Analytics or configuration tag.                           |
-| `validationRules`       | `ValidationRule[]`      | No       | -           | Defines additional validation rules applied to the input. |
-| `prefix`                | `InputAffix`            | No       | -           | Content displayed before the input value.                 |
-| `suffix`                | `InputAffix`            | No       | -           | Content displayed after the input value.                  |
-| `prefixAddon`           | `InputAffix`            | No       | -           | Content displayed before the input container.             |
-| `suffixAddon`           | `InputAffix`            | No       | -           | Content displayed after the input container.              |
-| `inlineMessage`         | `Record<string, any>`   | No       | -           | Inline message to show, as `{ description, state }`.      |
-| `showValidationMessage` | `boolean`               | No       | -           | Controls whether the validation message is displayed.     |
-| `infotipProps`          | `Partial<InfotipProps>` | No       | -           | Shows an Infotip next to the field.                       |
-| `appearance`            | `"soft" \| "dualTone"`  | No       | -           | Controls the visual appearance of the input.              |
-| `fullWidth`             | `boolean`               | No       | -           | Expands the input to the full available width.            |
-| `floatingLabel`         | `any`                   | No       | -           | Configures floating label behavior.                       |
+| Prop                    | Type                   | Required | Default      | Description                                                             |
+| ----------------------- | ---------------------- | -------- | ------------ | ----------------------------------------------------------------------- |
+| `loading`               | `boolean`              | No       | `false`      | Displays the loading state.                                             |
+| `invalid`               | `boolean`              | No       | `false`      | Error state and `aria-invalid="true"`.                                  |
+| `variant`               | `ExtendedVariant`      | No       | `"outline"`  | Controls the visual variant of the input.                               |
+| `disabled`              | `boolean`              | No       | `false`      | Disables interaction with the input.                                    |
+| `focusStyle`            | `FocusStyleConfig`     | No       | -            | Configures custom focus styling.                                        |
+| `color`                 | `InputColor`           | No       | -            | Controls the input color theme. Falls back to the theme's global color. |
+| `size`                  | `Size`                 | No       | `"base"`     | Controls the input size.                                                |
+| `radius`                | `ComponentRadius`      | No       | -            | Controls the input border radius.                                       |
+| `spacing`               | `ComponentSpacing`     | No       | -            | Controls the input spacing.                                             |
+| `state`                 | `InputState`           | No       | -            | Sets the semantic input state.                                          |
+| `focused`               | `boolean`              | No       | -            | Applies focused styling.                                                |
+| `hovered`               | `boolean`              | No       | -            | Applies hovered styling.                                                |
+| `selected`              | `boolean`              | No       | -            | Applies selected styling.                                               |
+| `cTag`                  | `string`               | No       | -            | Analytics or configuration tag.                                         |
+| `validationRules`       | `ValidationRule[]`     | No       | -            | Defines additional validation rules applied to the input.               |
+| `inlineMessage`         | `Record<string, any>`  | No       | -            | Inline message to show, as `{ description, state }`.                    |
+| `showValidationMessage` | `boolean`              | No       | `true`       | Controls whether the validation message is displayed.                   |
+| `appearance`            | `"soft" \| "dualTone"` | No       | `"dualTone"` | Controls the visual appearance of the input.                            |
+| `fullWidth`             | `boolean`              | No       | -            | Expands the input to the full available width.                          |
+
+> [!NOTE]
+> Removed props: `label`, `floatingLabel`, `prefix`, `suffix`, `prefixAddon`, `suffixAddon`, `clearable`, `clearIcon`, `onClear`, `infotip` and `font`. They are ignored, kept off the DOM, and logged once in development. Use the children above instead.
 
 ---
 
@@ -213,7 +245,9 @@ The Card Input internally configures:
 
 - `inputMode="numeric"`
 - `autoComplete="cc-number"` by default
-- Card-specific maximum length based on the detected card brand
+- Card-specific `maxLength` based on the detected card brand (a `maxLength` you pass replaces it)
+
+To style the native `<input>` itself, use `<InputControl className style />`.
 
 ---
 
@@ -239,7 +273,9 @@ is displayed as:
 4111 1111 1111 1111
 ```
 
-Formatting is handled internally based on the detected card brand.
+Formatting is handled internally based on the detected card brand: groups of four, except `amex` (4-6-5). Digits past the brand's `maxDigits` (16 when no brand is detected) are dropped, non-digits are removed, and the caret is kept in place.
+
+The value holds the formatted text (`"4111 1111 1111 1111"`), and `onChange` receives an event whose `target.value` is that formatted text.
 
 ---
 
@@ -247,23 +283,24 @@ Formatting is handled internally based on the detected card brand.
 
 The Card Input automatically detects supported card brands from the entered card number.
 
-Supported built-in brands include:
+The built-in brands detected are:
 
 ```text
-visa
-mastercard
-amex
-discover
-rupay
-jcb
-diners
-unionpay
+visa        starts with 4                     16 digits
+mastercard  51–55, 2221–2720                  16 digits
+amex        34, 37                            15 digits (4-6-5)
+discover    6011, 65, 644–649                 16 digits
 ```
+
+`CardBrand` also names `rupay`, `jcb`, `diners` and `unionpay`, but these are not detected unless you add them with `customBrands`.
 
 ### Example
 
 ```tsx
-<InputCard placeholder="0000 0000 0000 0000" />
+<InputCard aria-label="Card number" onBrandChange={(brand) => setBrand(brand)}>
+  <InputControl />
+  <CardBrandIcon />
+</InputCard>
 ```
 
 Try the following test values:
@@ -275,7 +312,36 @@ AMEX:       378282246310005
 Discover:   6011111111111117
 ```
 
-The detected brand can be used by the component to determine the appropriate formatting and maximum length.
+The detected brand sets the formatting and the maximum length, and is shown by `<CardBrandIcon />`.
+
+---
+
+## Brand Icon
+
+`<CardBrandIcon />` shows the detected brand. Written after `<InputControl />` it is a suffix; before it, a prefix.
+
+| Prop        | Type              | Default | Description                                                            |
+| ----------- | ----------------- | ------- | ---------------------------------------------------------------------- |
+| `fallback`  | `React.ReactNode` | -       | Shown while no brand is detected. Without it, nothing is drawn.        |
+| `showAll`   | `boolean`         | `false` | Shows every accepted brand, dimming those that don't match the number. |
+| `className` | `string`          | -       | Classes on the icon.                                                   |
+| `style`     | `CSSProperties`   | -       | Inline styles on the icon.                                             |
+
+```tsx
+// A generic card icon until a brand is detected
+<InputCard aria-label="Card number">
+  <InputControl />
+  <CardBrandIcon fallback={<Asset value="@creditCard" />} />
+</InputCard>
+
+// All accepted brands, the matching one highlighted
+<InputCard aria-label="Card number" supportedBrands={["visa", "mastercard", "amex"]}>
+  <InputControl />
+  <CardBrandIcon showAll />
+</InputCard>
+```
+
+A brand with no `icon` (see Custom Card Brands) is drawn as a text badge.
 
 ---
 
@@ -290,13 +356,13 @@ Use `supportedBrands` to restrict which card brands are accepted.
 />
 ```
 
-If a detected card brand is not included in `supportedBrands`, the input produces a validation error.
+If a detected card brand is not included in `supportedBrands`, the input produces a "Card type is not supported" error on blur. A number whose brand is not detected at all is not rejected by this check (it still has to pass the length and Luhn checks).
 
 ---
 
 ## Custom Card Brands
 
-Use `customBrands` when a custom card brand needs to be detected without modifying the component implementation.
+Use `customBrands` when a custom card brand needs to be detected without modifying the component implementation. Give a new `name` with a `pattern` to add a brand, or a built-in name (visa, mastercard, amex, discover) to change just some of its fields.
 
 ```tsx
 <InputCard
@@ -305,7 +371,6 @@ Use `customBrands` when a custom card brand needs to be detected without modifyi
       name: "custom-card",
       pattern: /^7777/,
       maxDigits: 16,
-      formattedLength: 19,
     },
   ]}
   placeholder="0000 0000 0000 0000"
@@ -314,28 +379,38 @@ Use `customBrands` when a custom card brand needs to be detected without modifyi
 
 A custom brand configuration includes:
 
-| Property          | Type     | Description                                  |
-| ----------------- | -------- | -------------------------------------------- |
-| `name`            | `string` | Unique name of the card brand.               |
-| `pattern`         | `RegExp` | Pattern used to detect the card brand.       |
-| `maxDigits`       | `number` | Maximum number of digits accepted.           |
-| `formattedLength` | `number` | Maximum formatted length of the card number. |
+| Property    | Type              | Default | Description                                                               |
+| ----------- | ----------------- | ------- | ------------------------------------------------------------------------- |
+| `name`      | `string`          | -       | Unique name of the card brand; list it in `supportedBrands` to accept it. |
+| `pattern`   | `RegExp`          | -       | Tested against the digits typed so far. Required for a new brand.         |
+| `maxDigits` | `number`          | `16`    | Maximum number of digits accepted; also sets the `maxLength`.             |
+| `groups`    | `number[]`        | `[4]`   | Digit grouping, e.g. `[4, 6, 5]`. The last size repeats.                  |
+| `label`     | `string`          | `name`  | Name shown in the default badge and in messages.                          |
+| `icon`      | `React.ReactNode` | -       | Drawn by `<CardBrandIcon />`. Without it, a text badge is shown.          |
 
 ### Example
 
 ```tsx
 <InputCard
+  aria-label="Card number"
+  supportedBrands={["visa", "mastercard", "rupay"]}
   customBrands={[
     {
-      name: "rupay-custom",
-      pattern: /^7777/,
-      maxDigits: 16,
-      formattedLength: 19,
+      name: "rupay",
+      pattern: /^(60|65|81|82|508)/,
+      label: "RuPay",
+      icon: <Asset value={{ type: "logo", name: "rupay" }} />,
     },
+    // Change only the Visa icon
+    { name: "visa", icon: <Asset value={{ type: "logo", name: "visa" }} /> },
   ]}
-  placeholder="0000 0000 0000 0000"
-/>
+>
+  <InputControl />
+  <CardBrandIcon />
+</InputCard>
 ```
+
+Patterns are tested in order, so an overlap with a built-in brand (here numbers starting `6011` or `65`, which `discover` also claims) is detected as the built-in.
 
 ---
 
@@ -373,7 +448,9 @@ The card number is visible while typing and is masked after the input loses focu
 <InputCard maskMode="always" placeholder="0000 0000 0000 0000" />
 ```
 
-The card number remains masked.
+The card number remains masked, even while typing: every digit but the last four shows as `*`. The field still holds the real digits.
+
+Masking only changes what is displayed; the value and `onChange` always carry the real (formatted) number.
 
 ---
 
@@ -389,14 +466,16 @@ Card validation includes:
 - Supported brand validation
 - Luhn checksum validation
 
-Validation rules supplied through `validationRules` are evaluated together with the built-in card validation.
+Validation runs when the input loses focus, on the digits only (spaces removed), so `pattern` and `custom` rules see `"4111111111111111"`. Order: `required` (for an empty value), then your `validationRules`, then the built-in 13–19 digit check ("Please enter a valid card number"), then the supported-brand check, then the Luhn checksum.
 
-Card validation, including `required` and `validationRules`, runs only when `supportedBrands` is set. Without it, no validation message is produced.
+> [!IMPORTANT]
+> Card validation, including `required` and `validationRules`, runs only when `supportedBrands` is set. Without it, no validation message is produced. Every example below sets it.
 
 ### Required Validation
 
 ```tsx
 <InputCard
+  supportedBrands={["visa", "mastercard"]}
   required
   validationRules={[
     {
@@ -405,7 +484,6 @@ Card validation, including `required` and `validationRules`, runs only when `sup
       state: "error",
     },
   ]}
-  placeholder="0000 0000 0000 0000"
 />
 ```
 
@@ -413,15 +491,15 @@ Card validation, including `required` and `validationRules`, runs only when `sup
 
 ```tsx
 <InputCard
+  supportedBrands={["visa", "mastercard"]}
   validationRules={[
     {
       rule: "pattern",
-      value: "^[0-9 ]+$",
-      description: "Only numbers are allowed",
+      value: "^4",
+      description: "Only Visa cards are accepted here",
       state: "error",
     },
   ]}
-  placeholder="0000 0000 0000 0000"
 />
 ```
 
@@ -429,19 +507,15 @@ Card validation, including `required` and `validationRules`, runs only when `sup
 
 ```tsx
 <InputCard
+  supportedBrands={["visa", "mastercard"]}
   validationRules={[
     {
       rule: "custom",
-      validator: (value) => {
-        const digits = String(value ?? "").replace(/\D/g, "");
-
-        return digits.length >= 16;
-      },
+      validator: (value) => String(value ?? "").length >= 16,
       description: "Card number must contain at least 16 digits",
       state: "error",
     },
   ]}
-  placeholder="0000 0000 0000 0000"
 />
 ```
 
@@ -449,6 +523,7 @@ Card validation, including `required` and `validationRules`, runs only when `sup
 
 ```tsx
 <InputCard
+  supportedBrands={["visa", "mastercard", "amex"]}
   validationRules={[
     {
       rule: "required",
@@ -456,22 +531,22 @@ Card validation, including `required` and `validationRules`, runs only when `sup
       state: "error",
     },
     {
-      rule: "pattern",
-      value: "^[0-9 ]+$",
-      description: "Only numbers are allowed",
+      rule: "min",
+      value: 15,
+      description: "Enter the full card number",
       state: "error",
     },
   ]}
-  placeholder="0000 0000 0000 0000"
 />
 ```
 
 ---
 
-Use `showValidationMessage` to control whether the validation message is displayed.
+Use `showValidationMessage` to control whether the validation message is displayed (default `true`; `false` keeps the error colour but hides the message).
 
 ```tsx
 <InputCard
+  supportedBrands={["visa", "mastercard"]}
   required
   validationRules={[
     {
@@ -490,111 +565,78 @@ Use `showValidationMessage` to control whether the validation message is display
 
 ## Prefix and Suffix
 
-Use `prefix` and `suffix` to display content around the card input value.
+Write content around `<InputControl />`: before it is a prefix, after it a suffix. A single element is its own affix; group several in one `<InputAffix>`. Text is always a `<Text>`.
 
 ```tsx
-<InputCard
-  prefix={{
-    type: "icon",
-    name: "credit_card",
-  }}
-  suffix={{
-    type: "icon",
-    name: "Check",
-  }}
-/>
+<InputCard aria-label="Card number">
+  <Asset value="@creditCard" />
+  <InputControl />
+  <InputAffix>
+    <CardBrandIcon />
+    <Asset value="@lock" />
+  </InputAffix>
+</InputCard>
 ```
 
-Both properties use:
-
-```tsx
-InputAffix;
-```
-
-`InputAffix` supports:
-
-```tsx
-InputAffixItem | InputAffixItem[]
-// InputAffixItem = AssetOrNode | InputAffixButton
-```
+Without `<InputControl />`, every part is a prefix.
 
 ---
 
-## Prefix and Suffix Add-ons
+## Add-ons
 
-Use `prefixAddon` and `suffixAddon` for content outside the main input area.
+Add-ons sit outside the border, in an `<InputGroup>` around the field. A single item is passed directly.
 
 ```tsx
-<InputCard
-  prefixAddon={{
-    size: "xs",
-    prefix: {
-      type: "icon",
-      name: "CreditCard",
-    },
-  }}
-  suffixAddon={{
-    size: "xs",
-    prefix: {
-      type: "icon",
-      name: "Check",
-    },
-  }}
-/>
+<InputGroup>
+  <Asset value="@creditCard" />
+  <InputCard aria-label="Card number" />
+  <Button onClick={() => openScanner()}>
+    <Asset value="@creditCard" />
+    <Text>Scan card</Text>
+  </Button>
+</InputGroup>
 ```
+
+An add-on Button follows the field's `variant`, `appearance`, `radius` and `size`. An icon-only add-on button needs an `aria-label`.
 
 ---
 
-## Control Status
+## Infotip
 
-Use `infotipProps` to display additional information, guidance, or contextual help.
+Write an `<Infotip>` child to display additional information, guidance, or contextual help. It has its own slot, so where you write it doesn't matter.
 
 ```tsx
-<InputCard
-  placeholder="0000 0000 0000 0000"
-  infotipProps={{
-    icon: {
-      type: "icon",
-      name: "@info",
-    },
-    color: "neutral",
-    tooltip: {
-      title: {
-        children: "Card Number",
-      },
-      description: {
-        children: "Enter your payment card number.",
-      },
+<InputCard placeholder="0000 0000 0000 0000">
+  <Infotip
+    color="neutral"
+    tooltip={{
       placement: "bottom",
-      trigger: "hover",
       variant: "solid",
       appearance: "strong",
-      showArrow: true,
-    },
-  }}
-/>
+      withArrow: true,
+    }}
+  >
+    <TooltipContent>
+      <TooltipTitle>Card Number</TooltipTitle>
+      <TooltipDescription>Enter your payment card number.</TooltipDescription>
+    </TooltipContent>
+  </Infotip>
+</InputCard>
 ```
-
-**Note:** `infotipProps` accepts `Partial<InfotipProps>`.
-
-The Card Input does not define all properties available inside a `Slot`.
 
 ---
 
 ## Floating Label
 
-The `floatingLabel` property can be used when a floating-label configuration is required.
+Write an `<InputLabel>` child for a floating label.
 
 ```tsx
-<InputCard
-  floatingLabel={{
-    label: "Card Number",
-    float: "in",
-  }}
-/>
+<InputCard>
+  <InputLabel float="in">Card Number</InputLabel>
+</InputCard>
 ```
 
-The exact configuration depends on the supported floating-label Slot/configuration.
+`float` is `"in"` (default), `"on"`, `"over"` or `"out"`; a value the variant does not support falls back to its first supported one. An `<Asset>` before the text is the label's icon. The label names the input through `aria-labelledby`.
 
 ---
 
@@ -619,7 +661,7 @@ function ControlledCardInput() {
 }
 ```
 
-The `onChange` event receives the formatted card number.
+The `onChange` event's `target.value` is the formatted card number (`"4111 1111 1111 1111"`). Strip spaces before sending it anywhere.
 
 ---
 
@@ -675,8 +717,15 @@ Use `readOnly` when the card number should be displayed without allowing the use
 ## Clearable Card Input
 
 ```tsx
-<InputCard placeholder="0000 0000 0000 0000" allowClear />
+<InputCard placeholder="0000 0000 0000 0000">
+  <InputControl />
+  <InputAffix>
+    <InputClear />
+  </InputAffix>
+</InputCard>
 ```
+
+`<InputClear />` shows only when there is a value. It takes `onClear`, `label` (default `"Clear input"`) and an `<Asset>` child to replace the `@close` icon.
 
 ---
 
@@ -769,7 +818,7 @@ Example:
 
 ### Class Name
 
-Use `className` to provide custom CSS classes.
+Use `className` to provide custom CSS classes on the field container.
 
 ```tsx
 <InputCard className="min-w-[18rem]" placeholder="0000 0000 0000 0000" />
@@ -783,21 +832,32 @@ Use `style` to provide inline CSS styles.
 <InputCard style={{ width: "320px" }} placeholder="0000 0000 0000 0000" />
 ```
 
+### The native input
+
+Use `<InputControl className style />` to style the `<input>` itself.
+
+```tsx
+<InputCard placeholder="0000 0000 0000 0000">
+  <InputControl className="tracking-widest" />
+</InputCard>
+```
+
 ---
 
 ## JSON Configuration
 
-The Card Input can also be configured using a JSON-compatible configuration object.
+The Card Input's props can be held in a JSON-compatible object. Content (label, icons, clear) is children, so it is written in JSX.
 
 ```tsx
-const cardInputConfig = {
+import type { InputCardProps } from "@inventive-ui/components";
+
+const cardInputConfig: InputCardProps = {
   name: "cardNumber",
   placeholder: "0000 0000 0000 0000",
   appearance: "dualTone",
   size: "base",
   radius: "md",
   fullWidth: true,
-  allowClear: true,
   maskMode: "onBlur",
   supportedBrands: ["visa", "mastercard"],
 };
@@ -806,7 +866,14 @@ const cardInputConfig = {
 Usage:
 
 ```tsx
-<InputCard {...cardInputConfig} />
+<InputCard {...cardInputConfig}>
+  <InputLabel>Card Number</InputLabel>
+  <InputControl />
+  <InputAffix>
+    <InputClear />
+    <CardBrandIcon />
+  </InputAffix>
+</InputCard>
 ```
 
 ---
@@ -837,11 +904,14 @@ The component automatically provides card-specific input behavior while preservi
   id="card-number"
   name="cardNumber"
   aria-label="Card number"
-  aria-required="true"
   aria-describedby="card-number-help"
   required
 />
 ```
+
+Wired automatically: `inputMode="numeric"`, `autoComplete="cc-number"`, `aria-required` from `required`, `aria-labelledby` for an `<InputLabel>`, and `aria-describedby` for the validation message while one shows. Your own `aria-*` props replace these. `aria-invalid="true"` is set while `invalid` is set or (with `supportedBrands`) while the current value fails card validation — including while a number is still being typed.
+
+`ref` gives the field's outer box (`HTMLDivElement`), not the `<input>`.
 
 ---
 
@@ -851,17 +921,19 @@ The Card Input uses the following shared types and functionality:
 
 - `BaseFieldProps` — Provides common field behavior, styling, states, validation, and configuration.
 - `React.InputHTMLAttributes<HTMLInputElement>` — Provides native HTML input properties and event handlers.
-- `Slot` — Provides configurable UI content such as prefixes, suffixes, inline messages, and control status.
+- `InputControl`, `InputAffix`, `InputLabel`, `InputClear` — The shared Input parts.
+- `InputGroup` — Joins add-ons to the field.
+- `CardBrandIcon` — Shows the detected brand.
+- `Button` / `Asset` / `Text` — Content inside affixes and add-ons, and the clear button.
+- `Infotip` — An `<Infotip>` child.
 - `ValidationRule` — Provides configurable validation behavior.
-- `InputAffix` — Provides prefix, suffix, and add-on content.
 - `InputColor` — Provides input color configuration.
 - `Size` — Provides supported input sizes.
 - `InputState` — Provides semantic input states.
 - `ComponentRadius` — Provides border-radius configuration.
 - `ComponentSpacing` — Provides spacing configuration.
-- `ComponentFont` — Provides font configuration.
-- `CardBrand` — Provides built-in supported card brand identifiers.
-- `CardBrandConfig` — Provides custom card brand detection and formatting configuration.
+- `CardBrand` — Card brand names for `supportedBrands` (only visa, mastercard, amex and discover are detected without `customBrands`).
+- `CardBrandConfig` — Provides custom card brand detection, grouping and icon configuration.
 
 ### Card-Specific Types
 
@@ -883,28 +955,31 @@ type CardBrand =
 #### `CardBrandConfig`
 
 ```tsx
-type CardBrandConfig = {
+interface CardBrandConfig {
   name: string;
-  pattern: RegExp;
-  maxDigits: number;
-  formattedLength: number;
-};
+  /** Required for a new brand. */
+  pattern?: RegExp;
+  /** @default 16 */
+  maxDigits?: number;
+  /** The last size repeats. @default [4] */
+  groups?: number[];
+  /** @default name */
+  label?: string;
+  /** Drawn by <CardBrandIcon />. Without it, a text badge is shown. */
+  icon?: React.ReactNode;
+}
 ```
 
-### Slot-Based Props
+#### `CardBrandIconProps`
 
-The following Card Input props use slot-based configurations:
-
-| Prop            | Type                    | Dependency                                                     |
-| --------------- | ----------------------- | -------------------------------------------------------------- |
-| `infotipProps`  | `Partial<InfotipProps>` | Props for the Infotip shown next to the field.                 |
-| `inlineMessage` | `Record<string, any>`   | `{ description, state }` of the message shown under the field. |
-| `prefix`        | `InputAffix`            | Can contain a string, Slot, or array of strings/Slots.         |
-| `suffix`        | `InputAffix`            | Can contain a string, Slot, or array of strings/Slots.         |
-| `prefixAddon`   | `InputAffix`            | Can contain a string, Slot, or array of strings/Slots.         |
-| `suffixAddon`   | `InputAffix`            | Can contain a string, Slot, or array of strings/Slots.         |
-
-**Note:** Slot-based props should be documented according to the specific Slot type being passed. The Card Input itself does not define all properties available inside a `Slot`.
+```tsx
+interface CardBrandIconProps {
+  fallback?: React.ReactNode;
+  showAll?: boolean;
+  className?: string;
+  style?: React.CSSProperties;
+}
+```
 
 ---
 
@@ -913,21 +988,22 @@ The following Card Input props use slot-based configurations:
 - Use `InputCard` for payment card number input.
 - The input type is handled internally by the component.
 - Card numbers are automatically formatted while typing.
-- Card brands are detected automatically from the entered number.
+- Card brands are detected automatically from the entered number; `onBrandChange` reports them.
 - Card-specific maximum length is determined from the detected card brand.
-- Built-in card validation includes card number format validation and Luhn checksum validation.
+- Built-in card validation includes card number format validation and Luhn checksum validation; it runs on blur, and only when `supportedBrands` is set.
 - Use `supportedBrands` when only specific card brands should be accepted.
-- Use `customBrands` when custom card brand detection or formatting is required.
+- Use `customBrands` to add a brand or change a built-in one's grouping, label or icon.
+- Use `<CardBrandIcon />` to show the detected brand.
 - Use `maskMode` when the card number should be hidden for privacy.
 - Use `validationRules` when additional component-level validation is required.
 - Validation rules are evaluated in order and stop at the first failing rule.
-- Use `allowClear` when the input should provide a clear action.
-- Use `prefix` and `suffix` for content associated with the card input value.
-- Use `prefixAddon` and `suffixAddon` for content outside the main input area.
-- Use `infotipProps` for contextual information or status guidance.
+- Use `<InputAffix><InputClear /></InputAffix>` for a clear button.
+- Write content before `<InputControl />` for a prefix, after it for a suffix.
+- Use an `<InputGroup>` for add-ons outside the border.
+- Use an `<Infotip>` child for contextual information.
+- Use `<InputLabel>` for a floating label.
 - Use `inlineMessage` for validation or informational message content.
 - Use `showValidationMessage` to control validation message visibility.
 - Use `focusStyle` to customize focus styling.
 - Use `fullWidth` when the input should occupy the available width.
-- Use `floatingLabel` when floating-label behavior is required.
 - Native HTML properties such as `id`, `name`, `placeholder`, `required`, `className`, `style`, `maxLength`, and event handlers can be passed directly.

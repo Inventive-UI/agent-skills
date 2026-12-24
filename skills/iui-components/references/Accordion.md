@@ -6,14 +6,16 @@
 **Contents**
 
 - [Installation & Import](#installation--import)
+- [Composition](#composition)
 - [Basic Usage](#basic-usage)
 - [Props Reference](#props-reference)
   - [Accordion Props](#accordion-props)
   - [AccordionItem Props](#accordionitem-props)
   - [AccordionHeader Props](#accordionheader-props)
+  - [AccordionTitle and AccordionDescription Props](#accordiontitle-and-accordiondescription-props)
   - [AccordionPanel Props](#accordionpanel-props)
-  - [Header content (prefix, infix, suffix)](#header-content-prefix-infix-suffix)
-  - [AccordionSwitcher](#accordionswitcher)
+  - [Header content](#header-content)
+  - [AccordionSwitcher Props](#accordionswitcher-props)
   - [Colour](#colour)
 - [Advanced Usage Examples](#advanced-usage-examples)
   - [1. Controlled Accordion (Single Open Item)](#1-controlled-accordion-single-open-item)
@@ -24,6 +26,13 @@
 - [Styling](#styling)
 - [Related Components](#related-components)
 - [Changes in this version](#changes-in-this-version)
+  - [No dangling aria-controls; fewer landmarks](#no-dangling-aria-controls-fewer-landmarks)
+  - [A closing panel keeps focus safe](#a-closing-panel-keeps-focus-safe)
+  - [Keyboard: one control per header; Tab follows the page](#keyboard-one-control-per-header-tab-follows-the-page)
+  - [switcher is a part (breaking)](#switcher-is-a-part-breaking)
+  - [transition, onChange, and Text props on the title and description](#transition-onchange-and-text-props-on-the-title-and-description)
+  - [cTag, className and style on every part](#ctag-classname-and-style-on-every-part)
+  - [Props](#props)
   - [Colour system](#colour-system)
 - [Tests](#tests)
 - [License](#license)
@@ -41,16 +50,67 @@ import {
   Accordion,
   AccordionItem,
   AccordionHeader,
+  AccordionTitle,
+  AccordionDescription,
   AccordionPanel,
+  Asset,
 } from "@inventive-ui/components";
 ```
 
 - `Accordion` – the root container that manages state, spacing, and keyboard navigation.
 - `AccordionItem` – a single collapsible section wrapper.
 - `AccordionHeader` – the interactive header trigger that toggles the panel.
+- `AccordionTitle` – optional: the header's title, drawn as a `Text` with Text's props; also marks where it goes among the header's children.
+- `AccordionDescription` – optional: the line under the title, drawn as a `Text` with the same props.
 - `AccordionPanel` – the content container that expands/collapses.
 
 Each part is its own named export (there is no `Accordion.Item` dot syntax), so importing one part never loads the others.
+
+---
+
+## Composition
+
+An accordion is composed from four named parts, written as nested children: `Accordion` holds `AccordionItem`s, and each item holds one `AccordionHeader` followed by one `AccordionPanel`. The header and panel find their item through context, so their `id` can be left off.
+
+```text
+Accordion                       root: shares variant, size, color
+├── AccordionSwitcher           optional: every header's switcher
+└── AccordionItem
+    ├── AccordionHeader         children in the order written:
+    │   ├── <Asset> …           before the title: drawn at the start
+    │   ├── AccordionTitle      the title, a Text (or plain text)
+    │   ├── AccordionDescription under the title, a Text (above it if written first)
+    │   ├── <Asset> …           after the title: drawn at the end
+    │   └── AccordionSwitcher   optional: this header's switcher (else the root's, else a chevron)
+    └── AccordionPanel          expands and collapses
+```
+
+| Piece              | What it is                                                                   | How you write it                                             |
+| ------------------ | ---------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| `AccordionItem`    | One collapsible section; owns its expanded state                             | A child of `Accordion`; `id`, `expanded` / `defaultExpanded` |
+| `AccordionHeader`  | The trigger row (`role="button"`) with the title and description             | Title as text or `AccordionTitle`; `AccordionDescription`    |
+| `AccordionPanel`   | The content that expands and collapses                                       | Any children; `keepMounted`, `transitionDuration`            |
+| Leading / trailing | An asset or any element before and after the title                           | Children of the header, written before / after the title     |
+| Switcher           | The expand/collapse control: an icon (`@expand` / `@collapse`) or a `Button` | `<AccordionSwitcher>` in the Accordion or a header           |
+| Loading            | The loading state of a header or item                                        | `loading`                                                    |
+| Divider            | A rule under an open header when `headerVariant="outline"`                   | Drawn for you; change it with `headerVariant`                |
+
+```tsx
+<Accordion multiple defaultValue={["billing"]}>
+  <AccordionItem id="billing">
+    <AccordionHeader>
+      <Asset value={{ type: "icon", name: "@star" }} />
+      Billing
+      <BadgeCounter count={2} />
+    </AccordionHeader>
+    <AccordionPanel>Invoices and payment methods.</AccordionPanel>
+  </AccordionItem>
+</Accordion>
+```
+
+Around the accordion: `Accordion` shares `variant`, `size`, `color`, `radius`, `spacing`, `disabled` and `loading` with every item (and its `<AccordionSwitcher>` with every header); `attached` removes the gap between items. A header or item can override them.
+
+A `type="button"` switcher renders the library's `Button`.
 
 ---
 
@@ -68,13 +128,17 @@ import {
 export const SimpleAccordion = () => (
   <Accordion>
     <AccordionItem id="section-1">
-      <AccordionHeader id="section-1" title="First Section" />
+      <AccordionHeader id="section-1">
+        <AccordionTitle>First Section</AccordionTitle>
+      </AccordionHeader>
       <AccordionPanel id="section-1">
         <p>This is the content of the first accordion panel.</p>
       </AccordionPanel>
     </AccordionItem>
     <AccordionItem id="section-2">
-      <AccordionHeader id="section-2" title="Second Section" />
+      <AccordionHeader id="section-2">
+        <AccordionTitle>Second Section</AccordionTitle>
+      </AccordionHeader>
       <AccordionPanel id="section-2">
         <p>More details inside the second panel.</p>
       </AccordionPanel>
@@ -89,40 +153,37 @@ export const SimpleAccordion = () => (
 
 ### `Accordion` Props
 
-| Prop                | Type                                                                                     | Required | Default              | Description                                                                           |
-| ------------------- | ---------------------------------------------------------------------------------------- | -------- | -------------------- | ------------------------------------------------------------------------------------- |
-| `multiple`          | `boolean`                                                                                | No       | `false`              | When `true`, multiple panels can be expanded simultaneously.                          |
-| `value`             | `string \| null` (single) / `string[]` (multiple)                                        | No       | —                    | Controlled expanded item ID (or array of IDs in multiple mode).                       |
-| `defaultValue`      | `string \| null` (single) / `string[]` (multiple)                                        | No       | `null` / `[]`        | Initially expanded item ID (or array of IDs in multiple mode) for uncontrolled state. |
-| `onChange`          | `((id: string \| null) => void)` / `((ids: string[]) => void)`                           | No       | —                    | Callback fired when expanded items change.                                            |
-| `expandAll`         | `boolean`                                                                                | No       | —                    | Expand all items by default on initial render.                                        |
-| `variant`           | `"solid" \| "outline" \| "solid-outline" \| "solid-underline" \| "underline" \| "ghost"` | No       | `"solid"`            | Visual variant of accordion items.                                                    |
-| `size`              | `"xs" \| "sm" \| "base" \| "lg" \| "xl"`                                                 | No       | `"base"`             | Overall size tier of accordion elements.                                              |
-| `color`             | `PaletteName`                                                                            | No       | `"neutral"`          | Palette name (semantic, accent or a custom palette from the config).                  |
-| `disabled`          | `boolean`                                                                                | No       | `false`              | Disables interaction across all items.                                                |
-| `loading`           | `boolean`                                                                                | No       | `false`              | Shows loading indicator on accordion headers.                                         |
-| `attached`          | `boolean`                                                                                | No       | `false`              | When `true`, removes vertical spacing between accordion items.                        |
-| `headerVariant`     | `"solid" \| "outline"`                                                                   | No       | `"solid"`            | Visual style preset for headers.                                                      |
-| `radius`            | `"none" \| "sm" \| "md" \| "lg" \| "full"`                                               | No       | theme `globalRadius` | Corner radius preset.                                                                 |
-| `spacing`           | `"compact" \| "standard" \| "spacious"`                                                  | No       | `"standard"`         | Spacing and padding density preset.                                                   |
-| `keepMounted`       | `boolean`                                                                                | No       | `false`              | Keeps panel DOM node mounted when collapsed.                                          |
-| `animationDuration` | `number \| "none"`                                                                       | No       | `300`                | Expand/collapse animation duration in ms, or `"none"` to disable animations.          |
-| `switcher`          | `AccordionSwitcher \| boolean`                                                           | No       | `{}`                 | Switcher icon/button trigger configuration, or `false` to hide. See below.            |
-| `prefix`            | `AccordionContent`                                                                       | No       | —                    | Leading content for every header. See below.                                          |
-| `infix`             | `AccordionContent`                                                                       | No       | —                    | Content after the title for every header. See below.                                  |
-| `suffix`            | `AccordionContent`                                                                       | No       | —                    | Trailing content for every header. See below.                                         |
-| `expandStyle`       | `ExpandStyle`                                                                            | No       | —                    | Custom variant or color override applied when expanded.                               |
-| `font`              | `string`                                                                                 | No       | `"inter"`            | Typography font family.                                                               |
-| `id`                | `string`                                                                                 | No       | `useId`              | Accordion ID, used to scope the header and panel DOM IDs.                             |
-| `role`              | `string`                                                                                 | No       | —                    | ARIA role for the root; also the default `role` of every item.                        |
-| `aria-label`        | `string`                                                                                 | No       | —                    | Accessible label for the root; also the default label of every item.                  |
-| `aria-labelledby`   | `string`                                                                                 | No       | —                    | ID of the element labelling the accordion; also each item's default.                  |
-| `aria-describedby`  | `string`                                                                                 | No       | —                    | ID of the element describing the accordion; also each item's default.                 |
-| `aria-live`         | `"off" \| "assertive" \| "polite"`                                                       | No       | —                    | Live region policy for the root; `"polite"` while `loading` when unset.               |
-| `aria-atomic`       | `boolean \| "true" \| "false"`                                                           | No       | —                    | ARIA atomic flag for the root.                                                        |
-| `aria-hidden`       | `boolean \| "true" \| "false"`                                                           | No       | —                    | Default `aria-hidden` of every item.                                                  |
-| `cTag`              | `string`                                                                                 | No       | —                    | Component configuration tag for design-system overrides.                              |
-| `className`         | `string`                                                                                 | No       | —                    | Additional CSS classes for the root container.                                        |
+| Prop                 | Type                                                                                     | Required | Default              | Description                                                                           |
+| -------------------- | ---------------------------------------------------------------------------------------- | -------- | -------------------- | ------------------------------------------------------------------------------------- |
+| `multiple`           | `boolean`                                                                                | No       | `false`              | When `true`, multiple panels can be expanded simultaneously.                          |
+| `value`              | `string \| null` (single) / `string[]` (multiple)                                        | No       | —                    | Controlled expanded item ID (or array of IDs in multiple mode).                       |
+| `defaultValue`       | `string \| null` (single) / `string[]` (multiple)                                        | No       | `null` / `[]`        | Initially expanded item ID (or array of IDs in multiple mode) for uncontrolled state. |
+| `onChange`           | `((id: string \| null) => void)` / `((ids: string[]) => void)`                           | No       | —                    | Callback fired when expanded items change.                                            |
+| `expandAll`          | `boolean`                                                                                | No       | —                    | Expand all items by default on initial render.                                        |
+| `variant`            | `"solid" \| "outline" \| "solid-outline" \| "solid-underline" \| "underline" \| "ghost"` | No       | `"solid"`            | Visual variant of accordion items.                                                    |
+| `size`               | `"xs" \| "sm" \| "base" \| "lg" \| "xl"`                                                 | No       | `"base"`             | Overall size tier of accordion elements.                                              |
+| `color`              | `PaletteName`                                                                            | No       | `"neutral"`          | Palette name (semantic, accent or a custom palette from the config).                  |
+| `disabled`           | `boolean`                                                                                | No       | `false`              | Disables interaction across all items.                                                |
+| `loading`            | `boolean`                                                                                | No       | `false`              | Shows loading indicator on accordion headers.                                         |
+| `attached`           | `boolean`                                                                                | No       | `false`              | When `true`, removes vertical spacing between accordion items.                        |
+| `headerVariant`      | `"solid" \| "outline"`                                                                   | No       | `"solid"`            | Visual style preset for headers.                                                      |
+| `radius`             | `"none" \| "sm" \| "md" \| "lg" \| "full"`                                               | No       | theme `globalRadius` | Corner radius preset. `full` is a panel's roundest corner (`2xl`, 16px), not a pill.  |
+| `spacing`            | `"compact" \| "standard" \| "spacious"`                                                  | No       | theme spacing        | Spacing and padding density preset.                                                   |
+| `keepMounted`        | `boolean`                                                                                | No       | `false`              | Keeps panel DOM node mounted when collapsed.                                          |
+| `transition`         | `boolean`                                                                                | No       | `true`               | Animates expanding and collapsing; `false` opens and closes at once.                  |
+| `transitionDuration` | `number`                                                                                 | No       | `300`                | Expand/collapse duration in ms. Was `animationDuration`.                              |
+| `expandStyle`        | `ExpandStyle`                                                                            | No       | —                    | Custom variant or color override applied when expanded.                               |
+| `id`                 | `string`                                                                                 | No       | `useId`              | Accordion ID, used to scope the header and panel DOM IDs.                             |
+| `role`               | `React.AriaRole`                                                                         | No       | —                    | ARIA role for the root; also the default `role` of every item.                        |
+| `aria-label`         | `string`                                                                                 | No       | —                    | Accessible label for the root; also the default label of every item.                  |
+| `aria-labelledby`    | `string`                                                                                 | No       | —                    | ID of the element labelling the accordion; also each item's default.                  |
+| `aria-describedby`   | `string`                                                                                 | No       | —                    | ID of the element describing the accordion; also each item's default.                 |
+| `aria-live`          | `"off" \| "assertive" \| "polite"`                                                       | No       | —                    | Live region policy for the root; `"polite"` while `loading` when unset.               |
+| `aria-atomic`        | `boolean \| "true" \| "false"`                                                           | No       | —                    | ARIA atomic flag for the root.                                                        |
+| `aria-hidden`        | `boolean \| "true" \| "false"`                                                           | No       | —                    | Default `aria-hidden` of every item.                                                  |
+| `cTag`               | `string`                                                                                 | No       | —                    | Component configuration tag for design-system overrides.                              |
+| `className`          | `string`                                                                                 | No       | —                    | Additional CSS classes for the root container.                                        |
+| `style`              | `CSSProperties`                                                                          | No       | —                    | Inline styles for the root container.                                                 |
 
 ### `AccordionItem` Props
 
@@ -133,90 +194,158 @@ export const SimpleAccordion = () => (
 | `disabled`         | `boolean`                      | No       | —       | Disables interaction for this specific item; the accordion's by default. |
 | `expanded`         | `boolean`                      | No       | —       | Controlled expansion state for this specific item.                       |
 | `defaultExpanded`  | `boolean`                      | No       | —       | Initial expansion state for this item in uncontrolled mode.              |
-| `onExpandedChange` | `(expanded: boolean) => void`  | No       | —       | Callback fired when this item's expansion state changes.                 |
+| `onChange`         | `(expanded: boolean) => void`  | No       | —       | Callback fired when this item's expansion state changes.                 |
 | `color`            | `PaletteName`                  | No       | —       | Colour of this item; the accordion's `color` by default.                 |
 | `loading`          | `boolean`                      | No       | —       | Loading state for this item; the accordion's by default.                 |
-| `role`             | `string`                       | No       | —       | ARIA role override.                                                      |
+| `role`             | `React.AriaRole`               | No       | —       | ARIA role override.                                                      |
 | `aria-label`       | `string`                       | No       | —       | Accessible label; the accordion's `aria-label` by default.               |
 | `aria-labelledby`  | `string`                       | No       | —       | ID of the element labelling the item.                                    |
 | `aria-describedby` | `string`                       | No       | —       | ID of the element describing the item.                                   |
 | `aria-hidden`      | `boolean \| "true" \| "false"` | No       | —       | ARIA hidden state.                                                       |
 | `cTag`             | `string`                       | No       | —       | Merges `componentConfig.AccordionItem[cTag]` under these props.          |
+| `className`        | `string`                       | No       | —       | Classes after the item root's own.                                       |
+| `style`            | `CSSProperties`                | No       | —       | Inline styles on the item root, merged over its own.                     |
 
 ### `AccordionHeader` Props
 
-| Prop               | Type                                                                                     | Required | Default   | Description                                                                         |
-| ------------------ | ---------------------------------------------------------------------------------------- | -------- | --------- | ----------------------------------------------------------------------------------- |
-| `id`               | `string`                                                                                 | No       | item `id` | Item identifier; defaults to the enclosing `AccordionItem`'s `id`.                  |
-| `title`            | `React.ReactNode \| { text: string; overflow?: ... }`                                    | No       | `""`      | Header title content or configuration.                                              |
-| `description`      | `string \| { text: string; placement?: ...; overflow?: ... }`                            | No       | `""`      | Header description content or configuration.                                        |
-| `switcher`         | `AccordionSwitcher \| boolean`                                                           | No       | `{}`      | Switcher icon or button configuration, or `false` to hide.                          |
-| `headerVariant`    | `"solid" \| "outline"`                                                                   | No       | —         | Visual style preset for the header.                                                 |
-| `variant`          | `"solid" \| "solid-outline" \| "outline" \| "underline" \| "solid-underline" \| "ghost"` | No       | —         | Visual variant override for this header.                                            |
-| `prefix`           | `AccordionContent`                                                                       | No       | —         | Leading content; overrides the accordion's.                                         |
-| `infix`            | `AccordionContent`                                                                       | No       | —         | Content after the title; overrides the accordion's.                                 |
-| `suffix`           | `AccordionContent`                                                                       | No       | —         | Trailing content; overrides the accordion's.                                        |
-| `disabled`         | `boolean`                                                                                | No       | —         | Disables interaction for this header; the item's, then the accordion's, by default. |
-| `loading`          | `boolean`                                                                                | No       | —         | Shows loading indicator on the header; the accordion's by default.                  |
-| `className`        | `string`                                                                                 | No       | `""`      | Additional CSS classes for the header button.                                       |
-| `aria-label`       | `string`                                                                                 | No       | —         | Accessible label for the header button.                                             |
-| `aria-labelledby`  | `string`                                                                                 | No       | —         | ID of the element labelling the header button.                                      |
-| `aria-describedby` | `string`                                                                                 | No       | —         | ID of the element describing the header button.                                     |
-| `cTag`             | `string`                                                                                 | No       | —         | Merges `componentConfig.AccordionHeader[cTag]` under these props.                   |
+| Prop               | Type                                                                                     | Required | Default   | Description                                                                                                                                  |
+| ------------------ | ---------------------------------------------------------------------------------------- | -------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`               | `string`                                                                                 | No       | item `id` | Item identifier; defaults to the enclosing `AccordionItem`'s `id`.                                                                           |
+| `children`         | `React.ReactNode`                                                                        | No       | —         | The header's content in the order written: what goes before the title, the title, what goes after it. See [Header content](#header-content). |
+| `headerVariant`    | `"solid" \| "outline"`                                                                   | No       | —         | Visual style preset for the header.                                                                                                          |
+| `variant`          | `"solid" \| "solid-outline" \| "outline" \| "underline" \| "solid-underline" \| "ghost"` | No       | —         | Visual variant override for this header.                                                                                                     |
+| `disabled`         | `boolean`                                                                                | No       | —         | Disables interaction for this header; the item's, then the accordion's, by default.                                                          |
+| `loading`          | `boolean`                                                                                | No       | —         | Shows loading indicator on the header; the accordion's by default.                                                                           |
+| `className`        | `string`                                                                                 | No       | `""`      | Additional CSS classes for the header button.                                                                                                |
+| `style`            | `CSSProperties`                                                                          | No       | —         | Inline styles for the header button.                                                                                                         |
+| `aria-label`       | `string`                                                                                 | No       | —         | Accessible label for the header button.                                                                                                      |
+| `aria-labelledby`  | `string`                                                                                 | No       | —         | ID of the element labelling the header button.                                                                                               |
+| `aria-describedby` | `string`                                                                                 | No       | —         | ID of the element describing the header button.                                                                                              |
+| `cTag`             | `string`                                                                                 | No       | —         | Merges `componentConfig.AccordionHeader[cTag]` under these props.                                                                            |
+
+### `AccordionTitle` and `AccordionDescription` Props
+
+Both are written among an `AccordionHeader`'s children and drawn by the header as a [`Text`](Text.md), so they take the same props, Text's own. They render nothing anywhere else. A description written before the `AccordionTitle` sits above the title; otherwise it sits below. The header has no `title` or `description` prop: these parts are the only way to write them.
+
+| Prop                                   | Type                                                                                                                       | Default      | Description                                                                                                                          |
+| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `children`                             | `React.ReactNode`                                                                                                          | —            | The text.                                                                                                                            |
+| `weight`                               | `"thin" \| "extralight" \| "light" \| "normal" \| "regular" \| "medium" \| "semibold" \| "bold" \| "extrabold" \| "black"` | `"semibold"` | Font weight.                                                                                                                         |
+| `fontFamily`                           | `"inter" \| "arial" \| "mono" \| "sans" \| "serif"`                                                                        | theme font   | Font family.                                                                                                                         |
+| `lineHeight`                           | `"none" \| "tight" \| "snug" \| "normal" \| "relaxed" \| "loose"`                                                          | —            | Line height.                                                                                                                         |
+| `letterSpacing`                        | `"tighter" \| "tight" \| "normal" \| "wide" \| "wider" \| "widest"`                                                        | —            | Letter spacing.                                                                                                                      |
+| `textTransform`                        | `"uppercase" \| "lowercase" \| "capitalize" \| "none"`                                                                     | —            | Casing.                                                                                                                              |
+| `italic`, `underline`, `strikethrough` | `boolean`                                                                                                                  | `false`      | Italic, underlined, struck through.                                                                                                  |
+| `align`                                | `"start" \| "center" \| "end" \| "justify"`                                                                                | `"start"`    | Horizontal alignment.                                                                                                                |
+| `block`                                | `boolean`                                                                                                                  | `false`      | Renders the text as a block.                                                                                                         |
+| `overflow`                             | `"wrap" \| "nowrap" \| "preserve" \| "truncate" \| "line-clamp-1"` … `"line-clamp-6"`                                      | `"wrap"`     | How long text wraps, truncates or clamps. On a title with side elements it applies to each run of text, so a badge is never clipped. |
+| `variant`                              | Text's variants (`"h1"` … `"caption"`, `"label"`, `"code"`)                                                                | —            | Text's preset; it brings its own size, weight and element.                                                                           |
+| `color`                                | `PaletteName \| "inherit" \| "current" \| "transparent"` or a CSS colour                                                   | `"inherit"`  | Colour; unset, the header's.                                                                                                         |
+| `size`                                 | `"2xs"` … `"9xl"`                                                                                                          | `"sm"`       | Text size.                                                                                                                           |
+| `as`                                   | `"span" \| "p" \| "div" \| "h1"` … `"h6"` and Text's other elements                                                        | `"span"`     | Element rendered.                                                                                                                    |
+| `cTag`                                 | `string`                                                                                                                   | —            | Merges `componentConfig.AccordionTitle[cTag]` / `componentConfig.AccordionDescription[cTag]`.                                        |
+| `id`, `className`, `style`             | —                                                                                                                          | —            | On the rendered element; `className` after the header's own classes.                                                                 |
+
+```tsx
+<AccordionHeader>
+  <AccordionTitle weight="bold" textTransform="uppercase">
+    Billing
+  </AccordionTitle>
+  <AccordionDescription overflow="line-clamp-1" italic>
+    Due in 3 days
+  </AccordionDescription>
+</AccordionHeader>
+```
 
 ### `AccordionPanel` Props
 
-| Prop                | Type                           | Required | Default     | Description                                                                                  |
-| ------------------- | ------------------------------ | -------- | ----------- | -------------------------------------------------------------------------------------------- |
-| `id`                | `string`                       | No       | item `id`   | Item identifier; defaults to the enclosing `AccordionItem`'s `id`.                           |
-| `children`          | `React.ReactNode`              | **Yes**  | —           | Content elements inside the panel.                                                           |
-| `keepMounted`       | `boolean`                      | No       | —           | Keeps DOM node mounted when collapsed; the accordion's by default.                           |
-| `disabled`          | `boolean`                      | No       | —           | Disables panel content interaction or styling; the item's, then the accordion's, by default. |
-| `animationDuration` | `number \| "none"`             | No       | —           | Duration in ms for panel expand/collapse animation; the accordion's by default.              |
-| `role`              | `string`                       | No       | `"region"`  | ARIA role of the panel.                                                                      |
-| `aria-label`        | `string`                       | No       | —           | Accessible label for the panel.                                                              |
-| `aria-labelledby`   | `string`                       | No       | header ID   | ID of the element labelling the panel.                                                       |
-| `aria-describedby`  | `string`                       | No       | —           | ID of the element describing the panel.                                                      |
-| `aria-hidden`       | `boolean \| "true" \| "false"` | No       | `!expanded` | ARIA hidden state.                                                                           |
-| `cTag`              | `string`                       | No       | —           | Merges `componentConfig.AccordionPanel[cTag]` under these props.                             |
+| Prop                 | Type                           | Required | Default     | Description                                                                                               |
+| -------------------- | ------------------------------ | -------- | ----------- | --------------------------------------------------------------------------------------------------------- |
+| `id`                 | `string`                       | No       | item `id`   | Item identifier; defaults to the enclosing `AccordionItem`'s `id`.                                        |
+| `children`           | `React.ReactNode`              | **Yes**  | —           | Content elements inside the panel.                                                                        |
+| `keepMounted`        | `boolean`                      | No       | —           | Keeps DOM node mounted when collapsed; the accordion's by default.                                        |
+| `disabled`           | `boolean`                      | No       | —           | Disables panel content interaction or styling; the item's, then the accordion's, by default.              |
+| `transition`         | `boolean`                      | No       | —           | Animates this panel; the accordion's `transition` by default.                                             |
+| `transitionDuration` | `number`                       | No       | —           | Duration in ms for panel expand/collapse transition; the accordion's by default. Was `animationDuration`. |
+| `role`               | `React.AriaRole`               | No       | `"region"`  | ARIA role of the panel.                                                                                   |
+| `aria-label`         | `string`                       | No       | —           | Accessible label for the panel.                                                                           |
+| `aria-labelledby`    | `string`                       | No       | header ID   | ID of the element labelling the panel.                                                                    |
+| `aria-describedby`   | `string`                       | No       | —           | ID of the element describing the panel.                                                                   |
+| `aria-hidden`        | `boolean \| "true" \| "false"` | No       | `!expanded` | ARIA hidden state.                                                                                        |
+| `cTag`               | `string`                       | No       | —           | Merges `componentConfig.AccordionPanel[cTag]` under these props.                                          |
+| `className`          | `string`                       | No       | —           | Classes after the panel region's own.                                                                     |
+| `style`              | `CSSProperties`                | No       | —           | Inline styles on the panel region, merged over its own.                                                   |
 
-### Header content (`prefix`, `infix`, `suffix`)
+### Header content
 
-`AccordionContent` is an asset or any React element. Set it on the `Accordion` for every header, or on one `AccordionHeader`.
+A header's children are its content row, in the order written. What sits before the title is drawn at the start of the header, what sits after it at the end, and any number of items fit either side.
+
+**With text as the title**, side elements place themselves around it: `<Asset>`, `<Addon>` and the library's media components (`Avatar`, `Kbd`, `BadgeCounter`, `BadgeDot`, `BadgeLabel`, `BadgeStatusIndicator`).
 
 ```tsx
-<AccordionHeader prefix="@star" />                                  // icon by alias
-<AccordionHeader prefix={{ type: "flag", code: "PK" }} />           // asset by kind
-<AccordionHeader prefix={true} />                                    // the colour's icon (@error, @success, …)
-<AccordionHeader prefix={{ type: "icon" }} />                        // the same
-<AccordionHeader suffix={<BadgeCounter count={5} max={99} />} />  // any component, as an element
-<AccordionHeader suffix={<Button size="sm">Edit</Button>} />        // clicking it does not toggle the item
-<AccordionHeader prefix={{ type: "none" }} />                        // nothing, overriding the accordion's
+<AccordionHeader>
+  <Asset value={{ type: "icon", name: "@star" }} /> {/* start */}
+  Billing {/* title */}
+  <BadgeCounter count={5} max={99} /> {/* end */}
+</AccordionHeader>
 ```
 
-Icons take Accordion's size and the item's colour; an asset without a name takes Accordion's default for its kind. Components are passed as elements with their own props.
+**With `<AccordionTitle>`**, everything written before it is the start and everything after it the end, whatever it is: a `<Button>`, your own component, text. Its children are the title: side elements inside it (`<Asset>`, `<Addon>`, Badge parts, …) sit beside the text in the header's spacing, and `overflow` clamps the text alone, never the badge. An `<AccordionDescription>` written after it is the line below the title; written before it, the line above.
 
-### `AccordionSwitcher`
-
-```ts
-type AccordionSwitcher = { placement?: "start" | "end" } & (
-  | { type: "none" }
-  | {
-      type?: "icon";
-      expandIcon?: AssetOrNode;
-      collapseIcon?: AssetOrNode;
-      style?: string;
-      filled?: boolean;
-    }
-  | ({
-      type: "button";
-      expandLabel?: string;
-      collapseLabel?: string;
-    } & Omit<ButtonProps, "type" | "label" | "children">) // other keys go to the Button
-);
+```tsx
+<AccordionHeader>
+  <Asset value={{ type: "icon", name: "@star" }} />
+  <AccordionTitle>
+    Billing
+    <BadgeLabel size="xs">New</BadgeLabel>
+  </AccordionTitle>
+  <AccordionDescription>Due in 3 days</AccordionDescription>
+  <Button size="sm">Edit</Button> {/* clicking it does not toggle the item */}
+</AccordionHeader>
 ```
 
-`expandIcon` / `collapseIcon` default to `"@expand"` / `"@collapse"`; a name (`"add"`), an icon descriptor or an element is accepted. The button switcher renders a ghost `Button` labelled `Show` / `Hide` by default and toggles the item.
+Icons take Accordion's size and the item's colour, unless the `Asset` sets its own `size`. `<Asset value={{ type: "icon", name: "@placeholder" }} />` draws the item colour's icon (`@error`, `@success`, `@warning`, `@info`); a flag, logo or emoji named `@placeholder` takes Accordion's default for its kind. Anything else (your own logo, a third-party widget) goes in an `<Addon>` when there is no `<AccordionTitle>`.
+
+### `AccordionSwitcher` Props
+
+The expand/collapse control, written as a part. Among an `Accordion`'s children it sets every header's switcher; among an `AccordionHeader`'s children it overrides those props for that header, key by key. Left out, each header draws the default chevron. It renders nothing itself: the header draws it.
+
+| Prop                 | Type                                                 | Default       | Description                                                         |
+| -------------------- | ---------------------------------------------------- | ------------- | ------------------------------------------------------------------- |
+| `type`               | `"icon" \| "button" \| "none"`                       | `"icon"`      | An icon, a `Button`, or nothing.                                    |
+| `placement`          | `"start" \| "end"`                                   | `"end"`       | Start or end of the header.                                         |
+| `expandIcon`         | `AssetOrNode`                                        | `"@expand"`   | Icon while collapsed (`type="icon"`).                               |
+| `collapseIcon`       | `AssetOrNode`                                        | `"@collapse"` | Icon while expanded (`type="icon"`).                                |
+| `expandLabel`        | `string`                                             | `"Show"`      | Button text while collapsed (`type="button"`).                      |
+| `collapseLabel`      | `string`                                             | `"Hide"`      | Button text while expanded (`type="button"`).                       |
+| `variant`            | `"solid" \| "solid-outline" \| "outline" \| "ghost"` | `"ghost"`     | The button's visual style.                                          |
+| `appearance`         | `"strong" \| "soft" \| "dualTone" \| "onColor"`      | `"strong"`    | The button's colour intensity.                                      |
+| `color`              | `PaletteName`                                        | item colour   | Colour of the button or icon.                                       |
+| `size`               | `"xs" \| "sm" \| "base" \| "lg" \| "xl"`             | accordion's   | Size of the button or icon.                                         |
+| `spacing`            | `"compact" \| "standard" \| "spacious"`              | theme spacing | The button's density.                                               |
+| `radius`             | `"none" \| "sm" \| "md" \| "lg" \| "full"`           | theme radius  | The button's corner radius.                                         |
+| `disabled`           | `boolean`                                            | header's      | Disables the switcher.                                              |
+| `cTag`               | `string`                                             | —             | Merges `componentConfig.AccordionSwitcher[cTag]` under these props. |
+| `className`, `style` | `string`, `CSSProperties`                            | —             | On the button, or the icon.                                         |
+
+```tsx
+<Accordion>
+  <AccordionSwitcher placement="start" /> {/* every header */}
+  <AccordionItem id="a">
+    <AccordionHeader>
+      <AccordionTitle>Billing</AccordionTitle>
+      <AccordionSwitcher
+        type="button"
+        expandLabel="More"
+        collapseLabel="Less"
+      />
+    </AccordionHeader>
+    <AccordionPanel>…</AccordionPanel>
+  </AccordionItem>
+</Accordion>
+```
+
+A start switcher indents its panel's content to the title.
 
 ### Colour
 
@@ -243,13 +372,17 @@ export const ControlledAccordion = () => {
   return (
     <Accordion value={openId} onChange={setOpenId}>
       <AccordionItem id="panel-1">
-        <AccordionHeader id="panel-1" title="Controlled First" />
+        <AccordionHeader id="panel-1">
+          <AccordionTitle>Controlled First</AccordionTitle>
+        </AccordionHeader>
         <AccordionPanel id="panel-1">
           <p>Content of the first controlled panel.</p>
         </AccordionPanel>
       </AccordionItem>
       <AccordionItem id="panel-2">
-        <AccordionHeader id="panel-2" title="Controlled Second" />
+        <AccordionHeader id="panel-2">
+          <AccordionTitle>Controlled Second</AccordionTitle>
+        </AccordionHeader>
         <AccordionPanel id="panel-2">
           <p>Content of the second controlled panel.</p>
         </AccordionPanel>
@@ -273,19 +406,25 @@ import {
 export const MultiOpenAccordion = () => (
   <Accordion multiple defaultValue={["item-1", "item-3"]}>
     <AccordionItem id="item-1">
-      <AccordionHeader id="item-1" title="First (open by default)" />
+      <AccordionHeader id="item-1">
+        <AccordionTitle>First (open by default)</AccordionTitle>
+      </AccordionHeader>
       <AccordionPanel id="item-1">
         <p>First panel content.</p>
       </AccordionPanel>
     </AccordionItem>
     <AccordionItem id="item-2">
-      <AccordionHeader id="item-2" title="Second" />
+      <AccordionHeader id="item-2">
+        <AccordionTitle>Second</AccordionTitle>
+      </AccordionHeader>
       <AccordionPanel id="item-2">
         <p>Second panel content.</p>
       </AccordionPanel>
     </AccordionItem>
     <AccordionItem id="item-3">
-      <AccordionHeader id="item-3" title="Third (open by default)" />
+      <AccordionHeader id="item-3">
+        <AccordionTitle>Third (open by default)</AccordionTitle>
+      </AccordionHeader>
       <AccordionPanel id="item-3">
         <p>Third panel content.</p>
       </AccordionPanel>
@@ -311,13 +450,17 @@ export const ControlledMultiAccordion = () => {
   return (
     <Accordion multiple value={openIds} onChange={setOpenIds}>
       <AccordionItem id="item-1">
-        <AccordionHeader id="item-1" title="Section 1" />
+        <AccordionHeader id="item-1">
+          <AccordionTitle>Section 1</AccordionTitle>
+        </AccordionHeader>
         <AccordionPanel id="item-1">
           <p>First panel content.</p>
         </AccordionPanel>
       </AccordionItem>
       <AccordionItem id="item-2">
-        <AccordionHeader id="item-2" title="Section 2" />
+        <AccordionHeader id="item-2">
+          <AccordionTitle>Section 2</AccordionTitle>
+        </AccordionHeader>
         <AccordionPanel id="item-2">
           <p>Second panel content.</p>
         </AccordionPanel>
@@ -341,15 +484,13 @@ import {
 export const StyledAccordion = () => (
   <Accordion className="space-y-2">
     <AccordionItem id="styled-1">
-      <AccordionHeader
-        id="styled-1"
-        title="Custom Switcher Header"
-        description="Optional subtitle or description"
-        switcher={{
-          placement: "start",
-          type: "icon",
-        }}
-      />
+      <AccordionHeader id="styled-1">
+        <AccordionSwitcher placement="start" type="icon" />
+        <AccordionTitle>Custom Switcher Header</AccordionTitle>
+        <AccordionDescription>
+          Optional subtitle or description
+        </AccordionDescription>
+      </AccordionHeader>
       <AccordionPanel id="styled-1">
         <p>Content with start‑positioned switcher.</p>
       </AccordionPanel>
@@ -364,7 +505,10 @@ export const StyledAccordion = () => (
 
 - Each `AccordionHeader` receives `role="button"`, `aria-controls`, and `aria-expanded` attributes automatically.
 - Panels are marked with `role="region"` and `aria-labelledby` pointing to the associated header, and are `aria-hidden` while collapsed.
-- Keyboard navigation follows WAI‑ARIA Authoring Practices: **Enter/Space** toggles, **Arrow Up/Down** moves focus between headers (wrapping at the ends), **Home/End** jumps to first/last header, and **Tab** on an expanded header moves focus to the first focusable element in its panel.
+- Keyboard navigation follows WAI‑ARIA Authoring Practices: **Enter/Space** toggles, **Arrow Up/Down** moves focus between headers (wrapping at the ends), **Home/End** jumps to first/last header. **Tab** is the browser's: the page order goes header → its open panel's content → next header (a closed panel is hidden). The arrow keys act only on a header itself; a control inside one keeps its own keys.
+- `aria-controls` is set only while its panel is in the page. Panels are `region`s named by their header in an Accordion of up to 6 items; past that they are plain containers (an explicit `role` wins).
+- A panel that closes with focus inside it hands focus to its header; a closing panel is `inert` at once, so nothing in it can be focused during the collapse.
+- The header is the one control: the switcher, a "Show"/"Hide" button included, is drawn `inert` (not focusable, not read, a click on it toggles the header). A link, button or field put in a header nests a control in a button and warns in development; put it in the panel, or beside the Accordion.
 - All ARIA attributes can be customized via the corresponding props when needed.
 
 ---
@@ -384,6 +528,80 @@ The component respects design‑system tokens (`color`, `spacing`, `radius`, etc
 ---
 
 ## Changes in this version
+
+### No dangling `aria-controls`; fewer landmarks
+
+- A header points `aria-controls` at its panel only while the panel is in the page (open, or `keepMounted`): a closed panel unmounts, and the id pointed at nothing.
+- A panel is a `region` named by its header only in an Accordion of up to 6 items. Past that, panels are plain containers, so a long accordion does not flood the landmark list (WAI-ARIA accordion pattern). A `role` given to `AccordionPanel` still wins.
+
+### A closing panel keeps focus safe
+
+- A panel that closes with focus inside it (its header toggled, single-open closing it for another, or a controlled `value`) hands focus to its header, instead of leaving it in hidden content to fall to the page.
+- A closing panel is `inert` at once, matching its `aria-hidden`: during the collapse it still shows, but nothing in it can be focused.
+
+### Keyboard: one control per header; Tab follows the page
+
+- The `type: "button"` switcher was a real button inside the header's `role="button"`. It is now drawn `inert`: it looks the same, a click on it still toggles, but it is no second control.
+- ↑/↓/Home/End moved focus between headers even from a field or link inside a header. They now act only on the header itself.
+- Tab on an open header jumped to the panel's first control, and Shift+Tab there jumped back. Both now follow the page order, which already runs header → panel content → next header.
+- A control put in a header warns once in development.
+
+### `switcher` is a part (breaking)
+
+| Before                                                                                    | After                                                                                                            |
+| ----------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `<Accordion switcher={{ placement: "start" }}>`                                           | `<Accordion><AccordionSwitcher placement="start" />…</Accordion>`                                                |
+| `<AccordionHeader switcher={{ type: "button", expandLabel: "More" }}>`                    | `<AccordionHeader>…<AccordionSwitcher type="button" expandLabel="More" /></AccordionHeader>`                     |
+| `switcher={false}`                                                                        | `<AccordionSwitcher type="none" />`                                                                              |
+| A header's `switcher` object replaced the root's                                          | A header's `<AccordionSwitcher>` overrides the root's key by key                                                 |
+| Any `Button` prop, plus `prefix` / `suffix`, `style` (icon style), `filled` in the object | The PDF's props: `variant`, `appearance`, `color`, `size`, `spacing`, `radius`, `disabled`, `className`, `style` |
+
+The `AccordionSwitcher` type is now `AccordionSwitcherProps`, the part's props.
+
+### `transition`, `onChange`, and Text props on the title and description
+
+| Before                                                         | After                                                                                                                         |
+| -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `transitionDuration="none"`                                    | `transition={false}`; `transitionDuration` is a `number` only (Accordion and AccordionPanel)                                  |
+| `<AccordionItem onExpandedChange={…}>`                         | `<AccordionItem onChange={…}>`                                                                                                |
+| `role?: string`                                                | `role?: React.AriaRole` (Accordion, AccordionItem, AccordionPanel)                                                            |
+| `AccordionTitle` took `overflow`, `cTag`, `className`, `style` | It renders a `Text` and takes all of Text's props (`weight`, `size`, `as`, `overflow`…)                                       |
+| `<AccordionHeader title="Billing" description="Due">`          | `<AccordionHeader><AccordionTitle>Billing</AccordionTitle><AccordionDescription>Due</AccordionDescription></AccordionHeader>` |
+
+The old names, the header's `title` / `description` props and the `"none"` value are rejected by TypeScript. Unset, both parts are a `<span>` at size `sm`, weight `semibold`, in the header's colour.
+
+### `cTag`, `className` and `style` on every part
+
+`AccordionItem`, `AccordionPanel` and `AccordionTitle` now take `className` and `style` (they already took `cTag`), and a `componentConfig` preset can set them too. They land on the item root, the panel region, and the title box the header draws for `<AccordionTitle>`.
+
+### Props
+
+| Was                                             | Now                                                 |
+| ----------------------------------------------- | --------------------------------------------------- |
+| `animationDuration` (Accordion, AccordionPanel) | `transitionDuration`                                |
+| `infix` (Accordion, AccordionHeader)            | removed — put the content in `<AccordionTitle>`     |
+| `prefix` / `suffix` (AccordionHeader)           | removed — children written before / after the title |
+| `prefix` / `suffix` (Accordion)                 | removed — each header writes its own children       |
+| `spacing` defaulted to `"standard"`             | follows the theme's spacing when unset              |
+| `font` (defaulted to `"inter"`)                 | removed — the accordion uses the theme's font       |
+
+`AccordionHeader`'s children are its content row: side elements before the text or `<AccordionTitle>` are drawn at the start, those after it at the end. `prefix` / `suffix` and `infix` are gone, with no warning; an untyped caller's leftover `prefix` / `suffix` is ignored. `animationDuration` and `font` are still read for now, with one development warning each.
+
+| Before | After |
+| ------ | ----- |
+
+| `<AccordionHeader prefix="@star">
+  <AccordionTitle>Billing</AccordionTitle>
+</AccordionHeader>` | `<AccordionHeader><Asset value={{ type: "icon", name: "@star" }} /><AccordionTitle>Billing</AccordionTitle></AccordionHeader>` |
+| `<AccordionHeader suffix={<BadgeDot />}>
+  <AccordionTitle>Billing</AccordionTitle>
+</AccordionHeader>` | `<AccordionHeader>
+  <AccordionTitle>Billing</AccordionTitle><BadgeDot /></AccordionHeader>` |
+| `<AccordionHeader suffix={<Button>Edit</Button>}>
+  <AccordionTitle>Billing</AccordionTitle>
+</AccordionHeader>` | `<AccordionHeader><AccordionTitle>Billing</AccordionTitle><Button>Edit</Button></AccordionHeader>` |
+| `prefix={true}` / `prefix={{ type: "icon" }}` | `<Asset value={{ type: "icon", name: "@placeholder" }} />` before the title |
+| `<Accordion prefix="@star">` | `<Asset value={{ type: "icon", name: "@star" }} />` in each header |
 
 ### Colour system
 

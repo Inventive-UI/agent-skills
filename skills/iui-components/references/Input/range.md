@@ -11,11 +11,14 @@
   - [Example](#example)
 - [Props](#props)
   - [Range Input Props](#range-input-props)
+- [Children](#children)
 - [Base Field Props](#base-field-props)
-- [Native HTML Input Props](#native-html-input-props)
-- [Range Value](#range-value)
-- [Input Type](#input-type)
+- [Field Types](#field-types)
+- [Separator](#separator)
+- [Attached and Separate](#attached-and-separate)
+- [Add-ons](#add-ons)
 - [Step](#step)
+  - [Native Bounds](#native-bounds)
 - [Validation](#validation)
   - [Supported Rules](#supported-rules)
 - [Minimum and Maximum Validation](#minimum-and-maximum-validation)
@@ -24,24 +27,21 @@
 - [Validation Message Visibility](#validation-message-visibility)
 - [Controlled Range Input](#controlled-range-input)
 - [Uncontrolled Range Input](#uncontrolled-range-input)
-- [Disabled Range Input](#disabled-range-input)
-- [Loading Range Input](#loading-range-input)
-- [Full Width Range Input](#full-width-range-input)
+- [Clearable Range Input](#clearable-range-input)
+- [Floating Label](#floating-label)
+- [Disabled, Loading, Full Width](#disabled-loading-full-width)
 - [Different Sizes](#different-sizes)
 - [Border Radius](#border-radius)
 - [Spacing](#spacing)
 - [Appearance](#appearance)
 - [Semantic State](#semantic-state)
 - [Focus Style Configuration](#focus-style-configuration)
-  - [Focus Style Props](#focus-style-props)
   - [Supported Variants](#supported-variants)
-- [Control Status](#control-status)
 - [JSON Configuration](#json-configuration)
 - [Accessibility](#accessibility)
   - [Supported ARIA Properties](#supported-aria-properties)
   - [Accessibility Example](#accessibility-example)
 - [Dependencies](#dependencies)
-- [Other Slot-Based Props](#other-slot-based-props)
 - [Implementation Notes](#implementation-notes)
 <!-- toc:end -->
 
@@ -49,20 +49,24 @@
 
 ## Overview
 
-The `Range Input` component is used to collect a minimum and maximum value as a single range.
+The `Range Input` component is used to collect a start and end value as a single range.
 
-It renders two related input fields:
+You write the two fields as children:
 
-- Minimum value
-- Maximum value
+- Start value (the first field)
+- End value (the second field)
 
-The Range Input extends the shared Text Input functionality and supports common field features, including validation, inline messages, styling variants, appearances, focus styling, semantic colors, sizes, border-radius, spacing, accessibility attributes, and native HTML input attributes.
+The Range Input supports common field features, including validation, inline messages, styling variants, appearances, focus styling, semantic colors, sizes, border-radius, spacing, accessibility attributes, and native HTML input attributes.
 
 The Range Input supports:
 
-- Minimum and maximum values
+- Start and end values as one `[start, end]` value
 - Controlled and uncontrolled values
-- Text, number, date, time, and datetime-local input types
+- Text, number, date, time, and datetime-local fields
+- Attached (one border) or separate boxes (`attached`)
+- A custom separator (`<InputRangeSeparator>`)
+- A clear button (`<InputClear />`)
+- Add-ons (in an `<InputGroup>`)
 - Step configuration
 - Input validation
 - Minimum and maximum validation rules
@@ -72,7 +76,6 @@ The Range Input supports:
 - Semantic colors
 - Different sizes, spacing options, border-radius options, appearance options, visual variants
 - Full-width layout
-- Native HTML input attributes
 - Accessibility attributes
 
 ---
@@ -80,33 +83,40 @@ The Range Input supports:
 ## Import
 
 ```tsx
-import { InputRange } from "@inventive-ui/components";
+import {
+  InputRange,
+  InputRangeSeparator,
+  InputText,
+  InputAffix,
+  InputClear,
+  InputGroup,
+} from "@inventive-ui/components";
 ```
 
 ---
 
 ## Basic Configuration
 
-The Range Input accepts a two-value tuple containing the minimum and maximum values.
+Write two `InputText` fields as children. The first is the start, the second the end.
 
 ### Example
 
 ```tsx
 function BasicRangeInput() {
-  return <InputRange value={["10", "100"]} type="number" step="1" />;
+  return (
+    <InputRange aria-label="Price" defaultValue={["10", "100"]}>
+      <InputText type="number" placeholder="Min" />
+      <InputRangeSeparator />
+      <InputText type="number" placeholder="Max" />
+    </InputRange>
+  );
 }
 ```
 
-The first value represents the minimum value and the second value represents the maximum value.
+The value is a tuple:
 
 ```tsx
-value={[minValue, maxValue]}
-```
-
-Example:
-
-```tsx
-value={["10", "100"]}
+value={[start, end]}
 ```
 
 ---
@@ -115,107 +125,74 @@ value={["10", "100"]}
 
 ### Range Input Props
 
-The Range Input uses `InputRangeProps` and adds range-specific configuration.
+`InputRangeProps` is the shared Input API without the props that belong to other input types, and with its own value props.
 
-| Prop    | Type                                                         | Required | Default    | Description                                                   |
-| ------- | ------------------------------------------------------------ | -------- | ---------- | ------------------------------------------------------------- |
-| `value` | `[string, string]`                                           | No       | `["", ""]` | Controlled range value containing minimum and maximum values. |
-| `type`  | `"text" \| "number" \| "date" \| "time" \| "datetime-local"` | No       | `"text"`   | Defines the native input type used for both range fields.     |
-| `step`  | `string`                                                     | No       | `""`       | Defines the step interval for both range inputs.              |
+| Prop            | Type                                | Required | Default | Description                                                            |
+| --------------- | ----------------------------------- | -------- | ------- | ---------------------------------------------------------------------- |
+| `value`         | `[string, string]`                  | No       | -       | Controlled `[start, end]` value.                                       |
+| `defaultValue`  | `[string, string]`                  | No       | -       | Initial `[start, end]` value for an uncontrolled range.                |
+| `onValueChange` | `(value: [string, string]) => void` | No       | -       | Called with `[start, end]` whenever either side changes.               |
+| `attached`      | `boolean`                           | No       | `true`  | One border around both fields (`true`), or two separate boxes.         |
+| `step`          | `string`                            | No       | -       | Step interval for both fields.                                         |
+| `min`           | `string`                            | No       | -       | Native `min` of the start field (see [Native Bounds](#native-bounds)). |
+| `max`           | `string`                            | No       | -       | Native `max` of the end field.                                         |
 
-The Range Input also supports the shared Input properties included in `InputRangeProps`.
+`type`, `placeholder` and `onChange` are not props of `InputRange`: set `type` and `placeholder` on each child field, and use `onValueChange` for changes.
+
+> [!NOTE]
+> Removed props: `type`, `placeholder`, `maxPlaceholder`, `onChange`, `label`, `floatingLabel`, `prefix`, `suffix`, `prefixAddon`, `suffixAddon`, `clearable` and `clearIcon`. Use the children below instead.
+
+---
+
+## Children
+
+| Child                                     | Description                                                                           |
+| ----------------------------------------- | ------------------------------------------------------------------------------------- |
+| Two fields (`<InputText>`)                | The start and end fields, in that order. Each takes its own `type` and `placeholder`. |
+| `<InputRangeSeparator>`                   | The separator between the fields: text or an `<Asset>`. Default `–`.                  |
+| `<InputAffix><InputClear /></InputAffix>` | A clear button that empties both ends. Attached ranges only.                          |
+| `<InputLabel>`                            | The floating label; names the range as a whole.                                       |
+| `<Infotip>`                               | The info icon beside the range. Attached ranges only.                                 |
+
+With `attached={false}`, each field is its own box, so its prefix, suffix and clear are written inside that field.
+
+Add-ons are not children: they go in an `<InputGroup>` around the range.
 
 ---
 
 ## Base Field Props
 
-The following properties are available through the shared `BaseFieldProps` configuration.
+| Prop                    | Type                             | Required | Default      | Description                                                             |
+| ----------------------- | -------------------------------- | -------- | ------------ | ----------------------------------------------------------------------- |
+| `loading`               | `boolean`                        | No       | `false`      | Displays the loading state.                                             |
+| `invalid`               | `boolean`                        | No       | `false`      | Indicates that the range input is invalid.                              |
+| `disabled`              | `boolean`                        | No       | `false`      | Disables interaction with both fields.                                  |
+| `readOnly`              | `boolean`                        | No       | `false`      | Prevents modification of both fields.                                   |
+| `required`              | `boolean`                        | No       | `false`      | Requires both ends to be filled.                                        |
+| `focusStyle`            | `{ variant, appearance, color }` | No       | -            | Configures custom focus styling.                                        |
+| `variant`               | `ExtendedVariant`                | No       | `"outline"`  | Controls the visual variant of the input.                               |
+| `color`                 | `InputColor`                     | No       | -            | Controls the input color theme. Falls back to the theme's global color. |
+| `size`                  | `Size`                           | No       | `"base"`     | Controls the input size.                                                |
+| `radius`                | `ComponentRadius`                | No       | theme        | Controls the input border radius.                                       |
+| `spacing`               | `ComponentSpacing`               | No       | theme        | Controls the input spacing.                                             |
+| `state`                 | `InputState`                     | No       | -            | Sets the semantic input state.                                          |
+| `focused`               | `boolean`                        | No       | -            | Applies focused styling.                                                |
+| `hovered`               | `boolean`                        | No       | -            | Applies hovered styling.                                                |
+| `selected`              | `boolean`                        | No       | -            | Applies selected styling.                                               |
+| `cTag`                  | `string`                         | No       | -            | Analytics or configuration tag.                                         |
+| `validationRules`       | `ValidationRule[]`               | No       | -            | Defines validation rules applied to the range input.                    |
+| `inlineMessage`         | `Record<string, any>`            | No       | -            | Inline message to show, as `{ description, state }`.                    |
+| `showValidationMessage` | `boolean`                        | No       | `true`       | Controls whether the validation message is displayed.                   |
+| `appearance`            | `"soft" \| "dualTone"`           | No       | `"dualTone"` | Controls the visual appearance of the input.                            |
+| `fullWidth`             | `boolean`                        | No       | -            | Expands the range input to the full available width.                    |
 
-| Prop                    | Type                   | Required | Default      | Description                                                             |
-| ----------------------- | ---------------------- | -------- | ------------ | ----------------------------------------------------------------------- |
-| `allowClear`            | `boolean`              | No       | `false`      | Allows the user to clear the current input value.                       |
-| `clearIcon`             | `AssetOrNode`          | No       | `"@close"`   | Icon for the clear button. Defaults to `"@close"`.                      |
-| `loading`               | `boolean`              | No       | `false`      | Displays the loading state.                                             |
-| `invalid`               | `boolean`              | No       | `false`      | Indicates that the range input is invalid.                              |
-| `disabled`              | `boolean`              | No       | `false`      | Disables interaction with the range inputs.                             |
-| `focusStyle`            | `FocusStyleConfig`     | No       | -            | Configures custom focus styling.                                        |
-| `variant`               | `ExtendedVariant`      | No       | `"outline"`  | Controls the visual variant of the input.                               |
-| `color`                 | `InputColor`           | No       | -            | Controls the input color theme. Falls back to the theme's global color. |
-| `size`                  | `Size`                 | No       | `"base"`     | Controls the input size.                                                |
-| `radius`                | `ComponentRadius`      | No       | -            | Controls the input border radius.                                       |
-| `spacing`               | `ComponentSpacing`     | No       | -            | Controls the input spacing.                                             |
-| `font`                  | `ComponentFont`        | No       | -            | Controls the input font family.                                         |
-| `state`                 | `InputState`           | No       | -            | Sets the semantic input state.                                          |
-| `focused`               | `boolean`              | No       | -            | Applies focused styling.                                                |
-| `hovered`               | `boolean`              | No       | -            | Applies hovered styling.                                                |
-| `selected`              | `boolean`              | No       | -            | Applies selected styling.                                               |
-| `cTag`                  | `string`               | No       | -            | Analytics or configuration tag.                                         |
-| `validationRules`       | `ValidationRule[]`     | No       | -            | Defines validation rules applied to the range input.                    |
-| `prefix`                | `InputAffix`           | No       | -            | Content displayed before the range inputs.                              |
-| `suffix`                | `InputAffix`           | No       | -            | Content displayed after the range inputs.                               |
-| `prefixAddon`           | `InputAffix`           | No       | -            | Content displayed before the input container.                           |
-| `suffixAddon`           | `InputAffix`           | No       | -            | Content displayed after the input container.                            |
-| `inlineMessage`         | `Record<string, any>`  | No       | -            | Displays an inline validation or informational message.                 |
-| `showValidationMessage` | `boolean`              | No       | `true`       | Controls whether the validation message is displayed.                   |
-| `appearance`            | `"soft" \| "dualTone"` | No       | `"dualTone"` | Controls the visual appearance of the input.                            |
-| `fullWidth`             | `boolean`              | No       | -            | Expands the range input to the full available width.                    |
-| `floatingLabel`         | `any`                  | No       | -            | Configures floating label behavior.                                     |
-
-The Range Input does not render a control status, so it does not use `infotipProps`.
+The child fields take their look from the range: set `size`, `variant`, `color` and the other style props on `InputRange`, not on each field.
 
 ---
 
-## Native HTML Input Props
+## Field Types
 
-The Range Input uses native HTML input attributes for each underlying input element.
-
-Common native HTML properties include:
-
-| Prop           | Type                                         | Required | Description                                   |
-| -------------- | -------------------------------------------- | -------- | --------------------------------------------- |
-| `id`           | `string`                                     | No       | HTML identifier for the range input.          |
-| `name`         | `string`                                     | No       | Name associated with the input value.         |
-| `defaultValue` | `[string, string]`                           | No       | Initial value for an uncontrolled input.      |
-| `required`     | `boolean`                                    | No       | Indicates that the input is required.         |
-| `readOnly`     | `boolean`                                    | No       | Prevents modification of the input values.    |
-| `autoFocus`    | `boolean`                                    | No       | Automatically focuses the input when mounted. |
-| `onChange`     | `React.ChangeEventHandler<HTMLInputElement>` | No       | Called when either range value changes.       |
-| `onBlur`       | `React.FocusEventHandler<HTMLInputElement>`  | No       | Called when an input loses focus.             |
-| `onFocus`      | `React.FocusEventHandler<HTMLInputElement>`  | No       | Called when an input receives focus.          |
-
----
-
-## Range Value
-
-The Range Input value is represented as a tuple:
-
-```tsx
-value?: [string, string];
-```
-
-The first value represents the minimum value.
-
-The second value represents the maximum value.
-
-Example:
-
-```tsx
-<InputRange value={["10", "100"]} type="number" />
-```
-
-The rendered range is:
-
-```text
-10 – 100
-```
-
----
-
-## Input Type
-
-The `type` prop controls the native input type used by both range fields.
-
-Supported values:
+Set `type` on each child field. Both fields normally use the same type.
 
 ```text
 text
@@ -225,76 +202,150 @@ time
 datetime-local
 ```
 
-Example:
+Number range:
 
 ```tsx
-<InputRange type="number" value={["10", "100"]} />
+<InputRange aria-label="Price">
+  <InputText type="number" placeholder="Min" />
+  <InputRangeSeparator />
+  <InputText type="number" placeholder="Max" />
+</InputRange>
 ```
 
-Date range example:
+Date range:
 
 ```tsx
-<InputRange type="date" value={["2026-01-01", "2026-12-31"]} />
+<InputRange aria-label="Dates" defaultValue={["2026-01-01", "2026-12-31"]}>
+  <InputText type="date" />
+  <InputRangeSeparator>→</InputRangeSeparator>
+  <InputText type="date" />
+</InputRange>
 ```
 
-Time range example:
+Time range:
 
 ```tsx
-<InputRange type="time" value={["09:00", "17:00"]} />
+<InputRange aria-label="Hours" defaultValue={["09:00", "18:00"]} step="900">
+  <InputText type="time" />
+  <InputRangeSeparator />
+  <InputText type="time" />
+</InputRange>
+```
+
+---
+
+## Separator
+
+`<InputRangeSeparator>` draws the separator between the fields. Its child is text or an `<Asset>`; without one, it shows `–`.
+
+```tsx
+<InputRangeSeparator>to</InputRangeSeparator>
+```
+
+---
+
+## Attached and Separate
+
+By default (`attached`), one border goes around both fields.
+
+```tsx
+<InputRange aria-label="Price" defaultValue={["10", "50"]}>
+  <InputText type="number" placeholder="Min" />
+  <InputRangeSeparator />
+  <InputText type="number" placeholder="Max" />
+  <InputAffix>
+    <InputClear />
+  </InputAffix>
+</InputRange>
+```
+
+With `attached={false}`, each field is its own box. Write each field's affixes inside it:
+
+```tsx
+<InputRange aria-label="Price" attached={false}>
+  <InputText type="number">
+    <Text>$</Text>
+  </InputText>
+  <InputRangeSeparator>to</InputRangeSeparator>
+  <InputText type="number">
+    <Text>$</Text>
+    <InputControl />
+    <InputAffix>
+      <InputClear />
+    </InputAffix>
+  </InputText>
+</InputRange>
+```
+
+---
+
+## Add-ons
+
+Add-ons sit outside the border, in an `<InputGroup>` around the range.
+
+```tsx
+<InputGroup>
+  <Text>$</Text>
+  <InputRange aria-label="Price" defaultValue={["10", "50"]}>
+    <InputText type="number" placeholder="Min" />
+    <InputRangeSeparator />
+    <InputText type="number" placeholder="Max" />
+  </InputRange>
+</InputGroup>
 ```
 
 ---
 
 ## Step
 
-The `step` prop controls the native step interval for both range inputs.
+`step` sets the native step interval for both fields.
 
 ```tsx
-step?: string;
+<InputRange aria-label="Price" step="5">
+  <InputText type="number" />
+  <InputRangeSeparator />
+  <InputText type="number" />
+</InputRange>
 ```
 
-Example:
+### Native Bounds
+
+`min` and `max` are passed to the native fields: the start field gets `min={min}` and `max={end}`, the end field gets `min={start}` and `max={max}`, so the browser's own spinner or picker keeps the two ends in order. They do not produce validation messages; use `validationRules` for that.
 
 ```tsx
-<InputRange type="number" step="5" value={["10", "100"]} />
+<InputRange aria-label="Price" min="0" max="500" defaultValue={["10", "100"]}>
+  <InputText type="number" />
+  <InputRangeSeparator />
+  <InputText type="number" />
+</InputRange>
 ```
-
-This configures the inputs to increment according to a step of `5`.
 
 ---
 
 ## Validation
 
-The `validationRules` prop allows validation rules to be applied to the Range Input.
+The `validationRules` prop applies rules to the range.
 
-```tsx
-validationRules?: ValidationRule[];
-```
-
-Validation rules should be used to configure minimum and maximum constraints rather than passing `min` and `max` component props.
-
-Unlike a text field, where `min` and `max` limit length, here they bound each end's **value**: numbers compare numerically, and `date`, `time` and `datetime-local` values compare in date order. `pattern` and `custom` rules run on each end, and `required` (the prop or the rule) needs both ends filled. Rules run as either end changes and when a field loses focus.
+Unlike a text field, where `min` and `max` limit length, here they bound each end's **value**: numbers compare numerically, and `date`, `time` and `datetime-local` values compare in date order. `pattern` and `custom` rules run on each filled end (an empty end is skipped), and `required` (the prop or the rule) needs both ends filled. Rules run when focus leaves the range; moving focus between its two fields does not validate.
 
 ### Supported Rules
 
-| Rule       | Value                  | Description                                      |
-| ---------- | ---------------------- | ------------------------------------------------ |
-| `required` | `description`, `state` | Ensures the range values are provided.           |
-| `pattern`  | `string \| RegExp`     | Validates the value against a pattern.           |
-| `min`      | `number`               | Defines the minimum allowed value or constraint. |
-| `max`      | `number`               | Defines the maximum allowed value or constraint. |
-| `custom`   | `validator`            | Allows custom validation logic.                  |
+| Rule       | Value                  | Description                               |
+| ---------- | ---------------------- | ----------------------------------------- |
+| `required` | `description`, `state` | Ensures both range values are provided.   |
+| `pattern`  | `string \| RegExp`     | Validates each end against a pattern.     |
+| `min`      | `number`               | The lowest allowed value for each end.    |
+| `max`      | `number`               | The highest allowed value for each end.   |
+| `custom`   | `validator`            | Custom validation logic, run on each end. |
 
 ---
 
 ## Minimum and Maximum Validation
 
-Use the `min` and `max` validation rules to define allowed range constraints.
-
 ```tsx
 <InputRange
-  type="number"
-  value={["10", "100"]}
+  aria-label="Price"
+  defaultValue={["10", "100"]}
   validationRules={[
     {
       rule: "min",
@@ -309,20 +360,20 @@ Use the `min` and `max` validation rules to define allowed range constraints.
       state: "error",
     },
   ]}
-/>
+>
+  <InputText type="number" />
+  <InputRangeSeparator />
+  <InputText type="number" />
+</InputRange>
 ```
-
-The validation configuration controls the allowed values without requiring `min` or `max` component props.
 
 ---
 
 ## Required Validation
 
-Use `required` when both range values are required.
-
 ```tsx
 <InputRange
-  type="number"
+  aria-label="Price"
   required
   validationRules={[
     {
@@ -331,124 +382,125 @@ Use `required` when both range values are required.
       state: "error",
     },
   ]}
-/>
+>
+  <InputText type="number" />
+  <InputRangeSeparator />
+  <InputText type="number" />
+</InputRange>
 ```
 
 ---
 
 ## Custom Validation
 
-Use the `custom` rule when range-specific validation logic is required.
-
 ```tsx
 <InputRange
-  type="number"
-  value={["10", "100"]}
+  aria-label="Price"
   validationRules={[
     {
       rule: "custom",
-      validator: (value) => value !== "",
-      description: "A valid range is required",
+      validator: (value) => Number(value) % 5 === 0,
+      description: "Use multiples of 5",
       state: "error",
     },
   ]}
-/>
+>
+  <InputText type="number" />
+  <InputRangeSeparator />
+  <InputText type="number" />
+</InputRange>
 ```
 
 ---
 
 ## Validation Message Visibility
 
-Use `showValidationMessage` to control validation message visibility.
-
-```tsx
-<InputRange
-  validationRules={[
-    {
-      rule: "required",
-      description: "Range values are required",
-    },
-  ]}
-  showValidationMessage
-/>
-```
+`showValidationMessage` (default `true`) controls whether the message is shown; `false` keeps the state colour but hides the message.
 
 ---
 
 ## Controlled Range Input
 
-Use `value` and `onChange` for a controlled Range Input.
+Use `value` and `onValueChange` for a controlled Range Input.
 
 ```tsx
 import { useState } from "react";
-import { InputRange } from "@inventive-ui/components";
+import { InputRange, InputRangeSeparator, InputText } from "@inventive-ui/components";
 
 function ControlledRangeInput() {
   const [range, setRange] = useState<[string, string]>(["10", "100"]);
 
   return (
-    <InputRange
-      type="number"
-      value={range}
-      onChange={(event) => {
-        // Update the range state according to the changed input.
-      }}
-    />
+    <InputRange aria-label="Price" value={range} onValueChange={setRange}>
+      <InputText type="number" />
+      <InputRangeSeparator />
+      <InputText type="number" />
+    </InputRange>
   );
 }
 ```
 
-The controlled value always follows the structure:
-
-```tsx
-[minValue, maxValue];
-```
+`onValueChange` receives the whole `[start, end]` tuple, so there is nothing to merge yourself.
 
 ---
 
 ## Uncontrolled Range Input
 
-Use `defaultValue` when the range does not need to be controlled by React state.
-
 ```tsx
-<InputRange type="number" defaultValue={["10", "100"]} />
+<InputRange aria-label="Price" defaultValue={["10", "100"]}>
+  <InputText type="number" />
+  <InputRangeSeparator />
+  <InputText type="number" />
+</InputRange>
 ```
 
 ---
 
-## Disabled Range Input
-
-Use `disabled` to prevent interaction with both range fields.
+## Clearable Range Input
 
 ```tsx
-<InputRange type="number" value={["10", "100"]} disabled />
+<InputRange aria-label="Price" defaultValue={["10", "100"]}>
+  <InputText type="number" />
+  <InputRangeSeparator />
+  <InputText type="number" />
+  <InputAffix>
+    <InputClear />
+  </InputAffix>
+</InputRange>
 ```
+
+`<InputClear />` empties both ends (`["", ""]`) and shows only when either end has a value.
 
 ---
 
-## Loading Range Input
-
-Use `loading` to display the loading state.
+## Floating Label
 
 ```tsx
-<InputRange type="number" value={["10", "100"]} loading />
+<InputRange defaultValue={["10", "100"]}>
+  <InputLabel>Price range</InputLabel>
+  <InputText type="number" />
+  <InputRangeSeparator />
+  <InputText type="number" />
+</InputRange>
 ```
+
+The label names the range group.
 
 ---
 
-## Full Width Range Input
-
-Use `fullWidth` when the Range Input should occupy the available width.
+## Disabled, Loading, Full Width
 
 ```tsx
-<InputRange type="number" value={["10", "100"]} fullWidth />
+<InputRange aria-label="Price" defaultValue={["10", "100"]} disabled>…</InputRange>
+<InputRange aria-label="Price" defaultValue={["10", "100"]} loading>…</InputRange>
+<InputRange aria-label="Price" defaultValue={["10", "100"]} fullWidth>…</InputRange>
 ```
+
+(`…` is the two fields and the separator.)
 
 ---
 
 ## Different Sizes
-
-The `size` prop supports:
 
 ```text
 xs
@@ -458,23 +510,17 @@ lg
 xl
 ```
 
-Example:
-
 ```tsx
-<InputRange size="lg" type="number" value={["10", "100"]} />
+<InputRange aria-label="Price" size="lg">
+  …
+</InputRange>
 ```
 
 ---
 
 ## Border Radius
 
-The `radius` prop controls the border-radius configuration of the Range Input.
-
-It uses the shared `ComponentRadius` values.
-
-Use the radius values according to the visual design system configured for the application.
-
-Supported values:
+When `radius` is not set, the theme's global radius is used.
 
 ```text
 none
@@ -484,23 +530,17 @@ lg
 full
 ```
 
-Example:
-
 ```tsx
-<InputRange radius="md" value={["10", "100"]} />
+<InputRange aria-label="Price" radius="md">
+  …
+</InputRange>
 ```
 
 ---
 
 ## Spacing
 
-The `spacing` prop controls the internal spacing of the Range Input.
-
-It uses the shared `ComponentSpacing` configuration.
-
-Use the spacing values according to the application's design system.
-
-Supported values:
+When `spacing` is not set, the theme's global spacing is used.
 
 ```text
 compact
@@ -508,34 +548,30 @@ standard
 spacious
 ```
 
-Example:
-
 ```tsx
-<InputRange spacing="standard" value={["10", "100"]} />
+<InputRange aria-label="Price" spacing="standard">
+  …
+</InputRange>
 ```
 
 ---
 
 ## Appearance
 
-The Range Input supports:
-
 ```text
 soft
 dualTone
 ```
 
-Example:
-
 ```tsx
-<InputRange appearance="soft" type="number" value={["10", "100"]} />
+<InputRange aria-label="Price" appearance="soft">
+  …
+</InputRange>
 ```
 
 ---
 
 ## Semantic State
-
-The `state` prop supports:
 
 ```text
 success
@@ -544,31 +580,24 @@ warning
 info
 ```
 
-Example:
-
 ```tsx
-<InputRange state="error" type="number" value={["10", "100"]} />
+<InputRange aria-label="Price" state="error">
+  …
+</InputRange>
 ```
 
 ---
 
 ## Focus Style Configuration
 
-The `focusStyle` prop configures the appearance of the Range Input when focused.
-
 ```tsx
 <InputRange
-  type="number"
-  value={["10", "100"]}
-  focusStyle={{
-    variant: "outline",
-    appearance: "soft",
-    color: "brand",
-  }}
-/>
+  aria-label="Price"
+  focusStyle={{ variant: "outline", appearance: "soft", color: "brand" }}
+>
+  …
+</InputRange>
 ```
-
-### Focus Style Props
 
 | Property     | Type                             | Description                   |
 | ------------ | -------------------------------- | ----------------------------- |
@@ -589,20 +618,15 @@ ghost
 
 ---
 
-## Control Status
-
-`InputRange` does not render a control status, so `infotipProps` has no effect on the Range Input (it is not passed to the DOM either).
-
----
-
 ## JSON Configuration
 
-The Range Input can also be configured using a JSON-compatible configuration object.
+The range's props can be held in a JSON-compatible object. The fields are children, so they are written in JSX.
 
 ```tsx
-const rangeInputConfig = {
-  value: ["10", "100"],
-  type: "number",
+import type { InputRangeProps } from "@inventive-ui/components";
+
+const rangeInputConfig: InputRangeProps = {
+  defaultValue: ["10", "100"],
   step: "1",
   appearance: "soft",
   size: "base",
@@ -615,97 +639,77 @@ const rangeInputConfig = {
 Usage:
 
 ```tsx
-<InputRange {...rangeInputConfig} />
+<InputRange aria-label="Price" {...rangeInputConfig}>
+  <InputText type="number" placeholder="Min" />
+  <InputRangeSeparator />
+  <InputText type="number" placeholder="Max" />
+</InputRange>
 ```
 
 ---
 
 ## Accessibility
 
-The Range Input supports standard HTML and ARIA accessibility properties.
-
-Each underlying input represents a separate range value and provides an appropriate accessible label.
+The two fields sit in a `role="group"` wrapper. Name the range with an `<InputLabel>` or an `aria-label` on `InputRange`; it names the group. Each field has its own name, `Minimum value` and `Maximum value`. Both fields point `aria-describedby` at the validation message while one is shown.
 
 ### Supported ARIA Properties
 
-| Property           | Type                                                      | Description                                                           |
-| ------------------ | --------------------------------------------------------- | --------------------------------------------------------------------- |
-| `aria-atomic`      | `boolean \| "false" \| "true"`                            | Indicates whether the entire region should be announced when updated. |
-| `aria-describedby` | `string`                                                  | References an element that describes the input.                       |
-| `aria-invalid`     | `boolean \| "false" \| "true" \| "grammar" \| "spelling"` | Indicates whether the input value is invalid.                         |
-| `aria-label`       | `string`                                                  | Provides an accessible name for the input.                            |
-| `aria-labelledby`  | `string`                                                  | References an element that provides the accessible name.              |
-| `aria-live`        | `"off" \| "assertive" \| "polite"`                        | Controls how updates are announced by assistive technologies.         |
-| `aria-required`    | `boolean \| "false" \| "true"`                            | Indicates that the input is required.                                 |
-| `role`             | `React.AriaRole`                                          | Defines the semantic role of the input.                               |
+| Property        | Type                                                      | Description                                                           |
+| --------------- | --------------------------------------------------------- | --------------------------------------------------------------------- |
+| `aria-label`    | `string`                                                  | Names the range group.                                                |
+| `aria-atomic`   | `boolean \| "false" \| "true"`                            | Indicates whether the entire region should be announced when updated. |
+| `aria-invalid`  | `boolean \| "false" \| "true" \| "grammar" \| "spelling"` | Indicates whether the input value is invalid.                         |
+| `aria-live`     | `"off" \| "assertive" \| "polite"`                        | Controls how updates are announced by assistive technologies.         |
+| `aria-required` | `boolean \| "false" \| "true"`                            | Indicates that the input is required.                                 |
 
 ### Accessibility Example
 
 ```tsx
 <InputRange
   id="price-range"
-  type="number"
-  value={["10", "100"]}
   aria-label="Price range"
-  aria-required="true"
   required
-/>
-```
-
-The two underlying inputs are exposed as:
-
-```text
-Minimum value
-Maximum value
+  defaultValue={["10", "100"]}
+>
+  <InputText type="number" />
+  <InputRangeSeparator />
+  <InputText type="number" />
+</InputRange>
 ```
 
 ---
 
 ## Dependencies
 
-The Range Input uses the following shared types and functionality:
-
-- `InputRangeProps` — Provides shared input behavior, styling, states, validation, and configuration.
-- `React.InputHTMLAttributes<HTMLInputElement>` — Provides native HTML input properties and event handlers through the inherited input props.
+- `InputRangeProps` — The range's props.
+- `InputRangeValue` — The `[start, end]` tuple.
+- `InputText` — The two child fields.
+- `InputRangeSeparator` — The separator.
+- `InputAffix`, `InputClear`, `InputLabel`, `InputControl` — The shared Input parts.
+- `InputGroup` — Joins add-ons to the range.
 - `ValidationRule` — Provides configurable validation behavior.
 - `InputColor` — Provides input color configuration.
 - `Size` — Provides supported input sizes.
 - `InputState` — Provides semantic input states.
 - `ComponentRadius` — Provides border-radius configuration.
 - `ComponentSpacing` — Provides spacing configuration.
-- `ComponentFont` — Provides font configuration.
-- `Slot` — Provides configurable UI content such as inline messages.
-
----
-
-## Other Slot-Based Props
-
-The following Range Input props accept slot-based configurations:
-
-| Prop            | Type                  | Dependency                                               |
-| --------------- | --------------------- | -------------------------------------------------------- |
-| `inlineMessage` | `Record<string, any>` | Configuration depends on the provided message slot type. |
-
-**Note:** `prefix`, `suffix`, `prefixAddon` and `suffixAddon` take the shared `InputAffix` configuration.
-
-Slot-based props should be documented according to the specific slot type being passed. The Range Input itself does not define all properties available inside a `Slot`.
+- `Asset` / `Text` — Separator and affix content.
 
 ---
 
 ## Implementation Notes
 
-- Use `InputRange` when two related values need to be collected as a minimum and maximum range.
-- The `value` is represented as a two-item tuple: `[minValue, maxValue]`.
-- The first input represents the minimum value.
-- The second input represents the maximum value.
-- Use `type` to control the native input type for both fields.
-- Use `step` to configure the native step interval for both fields.
-- Use `validationRules` to configure minimum and maximum constraints.
-- Use the `min` validation rule instead of a component-level `min` prop.
-- Use the `max` validation rule instead of a component-level `max` prop.
-- Use `required` and `validationRules` when the range values are required.
-- Use `value` with `onChange` when implementing a controlled Range Input.
-- Use `defaultValue` for an uncontrolled Range Input.
-- Use `focusStyle` to customize focus styling.
-- Use `fullWidth` when the Range Input should occupy the available width.
-- Native HTML properties such as `id`, `name`, `required`, and event handlers can be passed directly.
+- Use `InputRange` when two related values are collected as a start and end.
+- Write two `InputText` fields as children: the first is the start, the second the end.
+- Set `type` and `placeholder` on each field, not on `InputRange`.
+- Set the style props (`size`, `variant`, `color`, …) on `InputRange`; the fields follow it.
+- The value is a tuple: `[start, end]`.
+- Use `onValueChange` to get the whole tuple on every change.
+- Use `attached={false}` for two separate boxes; write each box's affixes inside its field.
+- Use `<InputRangeSeparator>` for the separator (default `–`).
+- Use `<InputAffix><InputClear /></InputAffix>` to clear both ends (attached only).
+- Use an `<InputGroup>` for add-ons.
+- Use `<InputLabel>` or `aria-label` to name the range.
+- Use `step` for the native step of both fields; `min` / `max` only set native bounds.
+- Use `validationRules` for required, min, max, pattern and custom rules; they run on each end.
+- Validation runs when focus leaves the range.

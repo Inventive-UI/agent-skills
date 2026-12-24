@@ -9,6 +9,7 @@ snippets — with no highlighting dependency.
 
 - [Which API do I use?](#which-api-do-i-use)
 - [Import & setup](#import--setup)
+- [Composition](#composition)
 - [Quick usage](#quick-usage)
 - [Recipes](#recipes)
 - [Theming](#theming)
@@ -56,17 +57,94 @@ Each part is its own named export; there is no dot syntax (`CodeBlock.Inline`).
 > The header controls (copy, expand) are the design system's `Button`, imported statically
 > from its part module — no slot registration is needed for them to render.
 
+## Composition
+
+The source is `code` (or text `children`); the chrome around it is written as parts among the block's children, in the order it is drawn. Leave a part out and it is not drawn: a bare `<CodeBlock code={…} />` is just the listing.
+
+```text
+CodeBlockGroup                  optional: tabs over several blocks
+├── CodeBlockCopy               copies the visible tab
+└── CodeBlock                   one tab each, labelled by its CodeBlockTitle
+    ├── CodeBlockHeader         the bar above the code
+    │   ├── CodeBlockMark       file-type icon / language logo   ┐ start
+    │   ├── CodeBlockTitle      the name (+ <Asset> beside it)    │
+    │   ├── CodeBlockLanguage   text badge                        ┘
+    │   └── CodeBlockCopy       copy button, your own buttons     ← end
+    ├── CodeBlockCopy           without a header: floats over the code
+    ├── code | text children    the source, with language=
+    └── expand button           drawn when longer than maxLines=
+
+CodeBlockInline                 a fragment inside a sentence
+```
+
+| Piece                 | What it is                                                          | How you write it                                                                                                                                                                       |
+| --------------------- | ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `CodeBlock`           | The listing: highlighted lines, optional gutter and line marks      | `code` or text children, with `language`                                                                                                                                               |
+| `CodeBlockHeader`     | The bar above the code                                              | Write it; up to the last mark/title/language sits at the start, the rest at the end; `cTag`, `className`, `style`                                                                      |
+| `CodeBlockMark`       | A file-type icon for the title (or the language logo with no title) | `<CodeBlockMark />` in the header; `cTag`, `className`, `style` (on the mark's wrapper)                                                                                                |
+| `CodeBlockTitle`      | The name; names the code region and the group tab                   | `<CodeBlockTitle>Counter.tsx</CodeBlockTitle>`; an `<Asset>` inside is drawn beside it; Text's props ([below](#codeblocktitle-props)); `cTag`, `className`, `style` (on the name text) |
+| `CodeBlockLanguage`   | The language as text                                                | `<CodeBlockLanguage />`; children replace the text; `cTag`, `className`, `style`                                                                                                       |
+| `CodeBlockCopy`       | Copies the code                                                     | In the header, or directly in the block to float over the code; `onCopy`, `timeout`, `cTag`, `className`, `style`                                                                      |
+| Expand button         | "Show N more lines" under a long listing                            | Drawn for you when the code is longer than `maxLines`; start open with `defaultExpanded`                                                                                               |
+| Line gutter and marks | Line numbers, and highlighted, added, removed or focused lines      | `showLineNumbers`, `startingLineNumber`, `meta` (`highlightLines`, `addedLineNumbers`, `removedLineNumbers`, `focusedLineNumbers`)                                                     |
+| `CodeBlockInline`     | A fragment inside a sentence                                        | `code` or children, with `language`                                                                                                                                                    |
+| `CodeBlockGroup`      | A tab strip over several blocks                                     | `CodeBlock` children and an optional `CodeBlockCopy`; `value` / `defaultValue` / `onChange`, named by `aria-label`                                                                     |
+
+```tsx
+<CodeBlockGroup aria-label="Install">
+  <CodeBlockCopy />
+  <CodeBlock language="bash" code="npm i @inventive-ui/components">
+    <CodeBlockHeader>
+      <CodeBlockTitle>npm</CodeBlockTitle>
+    </CodeBlockHeader>
+  </CodeBlock>
+  <CodeBlock language="bash" code="pnpm add @inventive-ui/components">
+    <CodeBlockHeader>
+      <CodeBlockTitle>pnpm</CodeBlockTitle>
+    </CodeBlockHeader>
+  </CodeBlock>
+</CodeBlockGroup>
+```
+
+Around the block: **`CodeBlockGroup`** shows one child block at a time behind tabs. A panel's header is not drawn (the tab carries its title) and neither is its copy button; a `CodeBlockCopy` written in the group draws one button beside the tabs, for the active panel. Other children are dropped with a development warning.
+
+The copy and expand controls are the library's `Button`, drawn ghost-style in the block's colour. Their icons come from `CODEBLOCK_ICONS`; the highlighter can be replaced with `highlighter`.
+
+### `CodeBlockTitle` props
+
+The name renders as a [`Text`](Text.md), so the title takes Text's props; they land on the name text, not on an `<Asset>` beside it. The region's name and a group tab read the title's text whatever its props. Unset, `size` keeps the header's inline font size, `fontFamily` its monospace, `overflow` its sideways scroll, `color` the variant's accent; set one and it replaces only that. Any other HTML attribute lands on the element too.
+
+| Prop                                            | Type                                                                                  | Default                           | Description                                                                         |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------- | --------------------------------- | ----------------------------------------------------------------------------------- |
+| `children`                                      | `React.ReactNode`                                                                     | —                                 | The text.                                                                           |
+| `as`                                            | `"span" \| "p" \| "div" \| "h1"` … `"h6"` and Text's other elements                   | `"span"`                          | Element rendered.                                                                   |
+| `size`                                          | `"2xs"` … `"9xl"`                                                                     | the header's (inline `font-size`) | Text size.                                                                          |
+| `weight`                                        | `"thin"` … `"black"`                                                                  | the header's                      | Font weight.                                                                        |
+| `color`                                         | `PaletteName \| "inherit" \| "current" \| "transparent"` or a CSS colour              | the variant's accent              | Colour.                                                                             |
+| `align`                                         | `"start" \| "center" \| "end" \| "justify"`                                           | the header's                      | Horizontal alignment.                                                               |
+| `overflow`                                      | `"wrap" \| "nowrap" \| "preserve" \| "truncate" \| "line-clamp-1"` … `"line-clamp-6"` | one line, scrolls sideways        | How long text wraps, truncates or clamps.                                           |
+| `fontFamily`                                    | `"inter" \| "arial" \| "mono" \| "sans" \| "serif"`                                   | `mono`                            | Font family.                                                                        |
+| `lineHeight`, `letterSpacing`, `textTransform`  | Text's                                                                                | the header's                      | Line height (a `size` also replaces the header's), letter spacing, casing.          |
+| `italic`, `underline`, `strikethrough`, `block` | `boolean`                                                                             | `false`                           | Italic, underlined, struck through, block.                                          |
+| `cTag`                                          | `string`                                                                              | —                                 | Merges `componentConfig.CodeBlockTitle[cTag]`. Never reaches the DOM or Text.       |
+| `className`, `style`                            | —                                                                                     | —                                 | On the name text, after the part's own classes; `style` merged over the part's own. |
+
 ## Quick usage
 
 ```tsx
 <CodeBlock
   language="tsx"
-  file={{ name: "Counter.tsx" }}
-  showLanguage
-  lineNumbers
-  highlightLines="10-14"
+  showLineNumbers
   code={source}
-/>
+  meta={{ highlightLines: "10-14" }}
+>
+  <CodeBlockHeader>
+    <CodeBlockMark />
+    <CodeBlockTitle>Counter.tsx</CodeBlockTitle>
+    <CodeBlockLanguage />
+    <CodeBlockCopy />
+  </CodeBlockHeader>
+</CodeBlock>
 ```
 
 Written inline, the shared indentation is stripped for you, so a snippet reads at the
@@ -86,33 +164,36 @@ indentation of the file it came from — not the JSX it was pasted into:
 
 ```tsx
 <CodeBlockGroup aria-label="Package managers">
-  <CodeBlock
-    file={{ name: "npm" }}
-    language="bash"
-    code="npm install @inventive-ui/components"
-  />
-  <CodeBlock
-    file={{ name: "pnpm" }}
-    language="bash"
-    code="pnpm add @inventive-ui/components"
-  />
-  <CodeBlock
-    file={{ name: "yarn" }}
-    language="bash"
-    code="yarn add @inventive-ui/components"
-  />
+  <CodeBlockCopy />
+  {["npm install", "pnpm add", "yarn add"].map((command) => (
+    <CodeBlock
+      key={command}
+      language="bash"
+      code={`${command} @inventive-ui/components`}
+    >
+      <CodeBlockHeader>
+        <CodeBlockTitle>{command.split(" ")[0]}</CodeBlockTitle>
+      </CodeBlockHeader>
+    </CodeBlock>
+  ))}
 </CodeBlockGroup>
 ```
 
-The group owns the chrome: each child renders without its own header, and the strip carries
-one copy button that copies **the active tab**. The strip is the design system's `Tabs` (`Tabs` →
+The group owns the chrome: each child renders without its own header, and the strip's
+`CodeBlockCopy` copies **the active tab**. The strip is the design system's `Tabs` (`Tabs` →
 `TabsList` → `TabsTrigger`), imported statically, so its keyboard and focus behaviour is the
 same as any other tab strip.
 
 ### A terminal transcript
 
 ```tsx
-<CodeBlock language="bash" file={{ name: "terminal" }} code={transcript} />
+<CodeBlock language="bash" code={transcript}>
+  <CodeBlockHeader>
+    <CodeBlockMark />
+    <CodeBlockTitle>terminal</CodeBlockTitle>
+    <CodeBlockCopy />
+  </CodeBlockHeader>
+</CodeBlock>
 ```
 
 ### A snippet quoted from the middle of a file
@@ -120,25 +201,23 @@ same as any other tab strip.
 ```tsx
 <CodeBlock
   language="tsx"
-  lineNumbers
-  startLine={120}
-  highlightLines={[121]}
+  showLineNumbers
+  startingLineNumber={120}
   code={excerpt}
+  meta={{ highlightLines: [121] }}
 />
 ```
 
-`highlightLines` is absolute — `121` is the row the gutter labels `121`, not the second row.
+`meta.highlightLines` is absolute — `121` is the row the gutter labels `121`, not the second row.
 
 ### A long file, collapsed
 
 ```tsx
-<CodeBlock
-  language="ts"
-  file={{ name: "config.ts" }}
-  maxLines={12}
-  lineNumbers
-  code={source}
-/>
+<CodeBlock language="ts" maxLines={12} showLineNumbers code={source}>
+  <CodeBlockHeader>
+    <CodeBlockTitle>config.ts</CodeBlockTitle>
+  </CodeBlockHeader>
+</CodeBlock>
 ```
 
 ### Inline, in prose
@@ -192,7 +271,7 @@ flowchart LR
 // Strings already take the theme's global colour; recolour other kinds, or all of them:
 <CodeBlock code={src} language="tsx" codeColor={{ keyword: "danger" }} />
 <CodeBlock code={src} language="tsx" codeColor="success" />
-// Whole lines, keyed like highlightLines (absolute numbers or ranges):
+// Whole lines, keyed like meta.highlightLines (absolute numbers or ranges):
 <CodeBlock code={src} language="tsx" lineColors={{ 2: "success", "4-5": "danger" }} />
 ```
 
@@ -237,24 +316,21 @@ or one of its ancestors.
 
 ## Sample JSON configuration
 
-Every prop is JSON-serialisable except `highlighter` and `onCopy`, so a block can be driven
-from a CMS or a config file:
+Every prop is JSON-serialisable except `highlighter`, so a block's listing can be driven
+from a CMS or a config file (the chrome is written as parts around it):
 
 ```json
 {
   "language": "tsx",
-  "file": { "name": "Counter.tsx" },
   "code": "export const Counter = () => null;",
   "size": "base",
   "variant": "solid-outline",
   "color": "brand",
-  "lineNumbers": true,
-  "startLine": 1,
-  "highlightLines": "3-5",
-  "showLanguage": true,
+  "showLineNumbers": true,
+  "startingLineNumber": 1,
+  "meta": { "highlightLines": "3-5" },
   "wrap": false,
   "maxLines": 20,
-  "copyable": true,
   "spacing": "standard",
   "radius": "lg"
 }
@@ -265,8 +341,8 @@ from a CMS or a config file:
 > [!WARNING]
 > **The copy button needs a secure context.** `navigator.clipboard` is unavailable on plain
 > HTTP; the component falls back to `document.execCommand("copy")` and, if that also fails,
-> the button says **Copy failed** rather than pretending it worked. `onCopy` only fires on
-> success.
+> the button says **Copy failed** rather than pretending it worked. `CodeBlockCopy`'s
+> `onCopy` only fires on success.
 
 > [!NOTE]
 > **`maxLines` counts rendered rows, not source lines** — they are the same number, because
@@ -274,14 +350,14 @@ from a CMS or a config file:
 > expanding it is instant.
 
 > [!NOTE]
-> **`highlightLines` is forgiving.** A malformed entry (`"1, oops, 3"`) loses that one
+> **`meta` line lists are forgiving.** A malformed entry (`"1, oops, 3"`) loses that one
 > highlight and keeps the rest — a typo in a docs page should not take the page down.
 
 > [!NOTE]
 > **`as` is a fixed set.** `CodeBlock` takes `"div" | "figure" | "section"` (`CodeBlockAs`) and
 > `CodeBlockInline` takes `"code" | "kbd" | "samp" | "span"` (`CodeBlockInlineAs`); any other tag
-> falls back to the default with a development warning. `aria-label` names the `<pre>` region
-> only, not the root, so the name is announced once.
+> falls back to the default with a development warning. `aria-label` names the scrolling code
+> region only, not the root, so the name is announced once.
 
 > [!TIP]
 > **Very large snippets.** Past 100,000 characters the highlighter steps aside and renders
@@ -305,6 +381,52 @@ The costs of that choice, and how each is paid:
 </details>
 
 ## Changes in this version
+
+### `meta` for line annotations; group `value` (breaking)
+
+| Before                                                      | After                                                                   |
+| ----------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `<CodeBlock highlightLines="3-5" addedLineNumbers={[2]} />` | `<CodeBlock meta={{ highlightLines: "3-5", addedLineNumbers: [2] }} />` |
+| `removedLineNumbers`, `focusedLineNumbers`                  | keys of `meta`, unchanged in meaning and form                           |
+| `<CodeBlockGroup index={1} defaultIndex={0}>`               | `<CodeBlockGroup value={1} defaultValue={0}>`                           |
+
+The old names are rejected by TypeScript. The new type is exported as `CodeBlockMeta`.
+
+### Text props on `CodeBlockTitle`
+
+The name renders as a [`Text`](Text.md) and `CodeBlockTitle` takes Text's props (`as`, `size`, `weight`, `color`, `fontFamily`, `overflow`, `italic`…); unset, it looks and renders as before (a `span`). No props were removed. The name now also carries Text's `m-0 p-0 text-inherit`, under the accent colour; a `size` (or `variant`) drops the header's inline `font-size`.
+
+### `cTag`, `className` and `style` on every part
+
+`CodeBlockHeader`, `CodeBlockTitle`, `CodeBlockLanguage` and `CodeBlockCopy` take `className`
+and `style` beside their `cTag` (so a `componentConfig` preset can carry them too). They land
+on the header bar, the title's name text, the language badge and the copy button (in a header,
+floating, or in a group), after the part's own classes and merged over its own styles.
+
+### `CodeBlockInline` is monospace again
+
+Inline code took the theme font (`font-inter`), whose class came after `font-mono` and won. It
+no longer applies the theme font: code is monospace inline and in a block. The theme font still
+sets the block's header and other chrome.
+
+### Chrome as parts
+
+The header and copy button are written as parts instead of drawn from props. The props are gone from the types and no longer read, the renamed-prop warnings with them.
+
+| Before                                                                              | After                                                                        |
+| ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `file={{ name: "app.ts" }}`                                                         | `<CodeBlockHeader><CodeBlockTitle>app.ts</CodeBlockTitle></CodeBlockHeader>` |
+| `file.showIcon` (default on)                                                        | `<CodeBlockMark />` in the header; leave it out for no mark                  |
+| `showLanguage`                                                                      | `<CodeBlockLanguage />` in the header                                        |
+| `showHeader` (auto)                                                                 | Write a `CodeBlockHeader`, or don't                                          |
+| `withCopyButton` (default on)                                                       | `<CodeBlockCopy />` — in the header, or directly in the block to float       |
+| `onCopy`, `copyTimeout`                                                             | `<CodeBlockCopy onCopy={…} timeout={…} />`                                   |
+| Group: a panel's `file.name` labels its tab                                         | The panel's `CodeBlockTitle` labels its tab                                  |
+| Group: copy follows the active panel's flag                                         | `<CodeBlockCopy />` written in the group                                     |
+| `header`, `lineNumbers`, `startLine`, `copyable`, `file.icon` (read with a warning) | Removed                                                                      |
+| `CodeBlockRoot` export                                                              | Removed — it was `CodeBlock` under another name                              |
+
+A bare `<CodeBlock code={…} />` used to draw a header with a copy button; it now draws only the listing. `CodeBlockGroup` drops children that are not a `CodeBlock` or `CodeBlockCopy`, with a development warning. `ref` is `Ref<HTMLElement>` on all three components, and each root gets an `id` when none is passed.
 
 ### Colour System migration
 

@@ -6,30 +6,32 @@
 **Contents**
 
 - [Import](#import)
+- [Composition](#composition)
 - [Props](#props)
   - [ListboxItem Props (StandaloneListboxItemProps)](#listboxitem-props-standalonelistboxitemprops)
+  - [Parts](#parts)
+  - [ListboxItemLabel and ListboxItemDescription Props](#listboxitemlabel-and-listboxitemdescription-props)
   - [IndicatorConfig](#indicatorconfig)
   - [AssetOrNode](#assetornode)
 - [Examples](#examples)
   - [Basic Item with Selection](#basic-item-with-selection)
   - [Search Highlight (rich label)](#search-highlight-rich-label)
-  - [With Tick Indicator (Default)](#with-tick-indicator-default)
+  - [With Tick Indicator](#with-tick-indicator)
   - [With Default Indicator (Multi-Select)](#with-default-indicator-multi-select)
   - [With Default Indicator (Single-Select)](#with-default-indicator-single-select)
-  - [Indicator at End](#indicator-at-end)
-  - [With Prefix Icon](#with-prefix-icon)
-  - [With Prefix Avatar](#with-prefix-avatar)
-  - [With Suffix Badge](#with-suffix-badge)
-  - [With Infix (Middle Slot)](#with-infix-middle-slot)
-  - [With Description (Below)](#with-description-below)
-  - [With Description (Top)](#with-description-top)
+  - [Indicator at the End (written after the text)](#indicator-at-the-end-written-after-the-text)
+  - [With a Leading Icon (Asset before the text)](#with-a-leading-icon-asset-before-the-text)
+  - [With a Leading Avatar](#with-a-leading-avatar)
+  - [With a Trailing Badge (after the text)](#with-a-trailing-badge-after-the-text)
+  - [With a Badge Beside the Label (in ListboxItemContent)](#with-a-badge-beside-the-label-in-listboxitemcontent)
+  - [With a Description Below](#with-a-description-below)
+  - [With a Description on Top (written first)](#with-a-description-on-top-written-first)
   - [Loading State](#loading-state)
   - [Disabled State](#disabled-state)
   - [Tree Node with Expand Button](#tree-node-with-expand-button)
   - [Tree Node with Indentation](#tree-node-with-indentation)
   - [Inline Editing](#inline-editing)
-  - [With "NEW" Badge](#with-new-badge)
-  - [With prefixAddon & suffixAddon](#with-prefixaddon--suffixaddon)
+  - [With Several Assets Either Side](#with-several-assets-either-side)
   - [Custom Select & Hover Styles](#custom-select--hover-styles)
 - [Special Configuration / Notes](#special-configuration--notes)
   - [Dependencies](#dependencies)
@@ -39,30 +41,89 @@
   - [selectOnRowClick](#selectonrowclick)
   - [Inline Editing](#inline-editing-1)
   - [Tree Integration](#tree-integration)
-  - [NEW Badge](#new-badge)
   - [Accessible naming](#accessible-naming)
   - [Performance note](#performance-note)
   - [Styling Variants & Appearances](#styling-variants--appearances)
 - [Changes in this version](#changes-in-this-version)
+  - [cTag, className and style on every part](#ctag-classname-and-style-on-every-part)
+  - [Slot removed in favour of Asset](#slot-removed-in-favour-of-asset)
+  - [Composed from parts; content props removed](#composed-from-parts-content-props-removed)
+  - [Disabled and loading rows](#disabled-and-loading-rows)
   - [Colour system](#colour-system)
 <!-- toc:end -->
 
-A standalone selectable item row component supporting selection indicators (tick, default), slot-based content (prefix, suffix, infix, prefixAddon, suffixAddon), inline editing, helper text, loading/disabled states, and tree-node nesting with indentation and expand buttons. Can be used independently or inside compound components like Listbox / Tree / Menu.
+A standalone selectable item row, composed from parts: a selection indicator (tick, checkbox or radio), `Asset`s for icons and other package glyphs, the library's avatar, badge and key parts written directly, `Addon`s for any other element, and a label with an optional description. It also covers inline editing, loading/disabled states and tree-node nesting with indentation and expand buttons. Use it on its own, or through `Listbox` / `Tree` / `Menu`, which build the parts from their option data.
 
 ---
 
 ## Import
 
 ```tsx
-import { ListboxItem } from "@inventive-ui/components";
+import {
+  ListboxItem,
+  ListboxItemIndicator,
+  ListboxItemContent,
+  ListboxItemLabel,
+  ListboxItemDescription,
+} from "@inventive-ui/components";
+import { Addon, Asset } from "@inventive-ui/components";
 
-<ListboxItem
-  label="label name" // required
-  value="label-name" // required
-  // size, color, selectStyle, hoverStyle, ...
-  // other props if need to change default value (check sb for default values)
-/>;
+<ListboxItem value="apple">
+  <ListboxItemLabel>Apple</ListboxItemLabel>
+</ListboxItem>;
 ```
+
+---
+
+## Composition
+
+A row is composed from parts written as its **children, in the order they appear**: a `ListboxItemIndicator` and `Asset`s, media parts or `Addon`s around the text, which is a `ListboxItemLabel` (or plain text) and a `ListboxItemDescription`, optionally wrapped in `ListboxItemContent`. States and behaviour — selection, loading, tree nesting, editing — stay props.
+
+```text
+ListboxItem
+├── switcher=                   tree nodes only: expand / collapse, first
+└── content
+    ├── ListboxItemIndicator    written before the text: at the start
+    ├── Asset …                 written before the text (icon, flag; or Avatar, Addon…)
+    ├── ListboxItemContent      optional: the text column, written out
+    │   ├── ListboxItemDescription   written before the label: on top
+    │   ├── ListboxItemLabel    or plain text; names the option
+    │   │   └── Asset …         inside ListboxItemContent: right after the label
+    │   └── ListboxItemDescription   written after the label: below
+    ├── Asset …                 written after the text (icon; or BadgeCounter, Kbd, Addon…)
+    └── ListboxItemIndicator    written after the text: at the end
+
+loading: one loader takes the place of the start item nearest the text
+         (or sits there when there is none); every other item stays
+```
+
+| Piece                    | What it is                                                                            | How you write it                                                                   |
+| ------------------------ | ------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `ListboxItemIndicator`   | A tick, or the checkbox / radio `type="default"` picks from `multiple`                | `<ListboxItemIndicator />`; before the text for the start, after it for the end    |
+| `Asset`                  | An icon, flag, file type or other package glyph, sized for the row                    | `<Asset value={{ type: "icon", name: "@star" }} />`                                |
+| Media parts              | `Avatar`, `BadgeCounter`, `BadgeDot`, `Kbd` and the other media parts                 | Written directly: `<BadgeCounter count={3} />`                                     |
+| `Addon`                  | Any other element or text beside the label                                            | `<Addon>{element}</Addon>`                                                         |
+| `ListboxItemLabel`       | The row text; names the option. `textOverflow` clamps or wraps it                     | `<ListboxItemLabel>Apple</ListboxItemLabel>`, or plain text children               |
+| `ListboxItemDescription` | Helper text; the row's `aria-describedby` points at it                                | `<ListboxItemDescription>…</ListboxItemDescription>`; before the label for the top |
+| `ListboxItemContent`     | Optional: the text column. Holds an item beside the label                             | `<ListboxItemContent className="…">` around the label, description and that item   |
+| Loader                   | Shown while `loading`                                                                 | `loading`; the spinner from `assets.config.json` → `loader`                        |
+| Tree controls            | Indentation, and an expand / collapse control drawn first (a leaf keeps an empty box) | `depth`, `switcher`, `expanded`, `hasChildren`                                     |
+
+```tsx
+<ListboxItem value="pdf" multiple selected={selected} onSelect={toggle}>
+  <ListboxItemIndicator />
+  <Asset value={{ type: "file-type", extension: "pdf" }} />
+  <ListboxItemLabel>Invoice.pdf</ListboxItemLabel>
+  <ListboxItemDescription>Updated today</ListboxItemDescription>
+  <BadgeCounter count={3} />
+</ListboxItem>
+```
+
+Each part's `className` lands on what it draws: an `Asset`'s or `Addon`'s on its wrapper, the label's and description's on their text, `ListboxItemContent`'s on the column. `style` on `ListboxItemContent`, `ListboxItemLabel` and `ListboxItemDescription` lands on the same element.
+
+Around the row: **[`Listbox`](Listbox.md)**, **Menu** and **Tree** keep their data APIs (`label`, `description`, `indicator`, `prefix`, `suffix`… on each option / item / node) and compose these parts for you; use `ListboxItem` standalone for custom lists or tree nodes.
+
+Internally the checkbox and radio indicators are the library's `Checkbox` and `Radio`; style them through `ListboxItemIndicator`'s props.
 
 ---
 
@@ -70,82 +131,115 @@ import { ListboxItem } from "@inventive-ui/components";
 
 ### ListboxItem Props (`StandaloneListboxItemProps`)
 
-| Prop                                                                                                                                                 | Type                                                                                                                      | Required | Default                                      | Description                                                                                                                                                                                                                                                                                                                              |
-| ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | -------- | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `label`                                                                                                                                              | `string \| ReactNode`                                                                                                     | Yes      | —                                            | Display label (rich content allowed, e.g. search-highlight `<mark>` fragments)                                                                                                                                                                                                                                                           |
-| `children`                                                                                                                                           | `ReactNode`                                                                                                               | No       | —                                            | Rich label content; wins over `label` when both are given (`children ?? label`)                                                                                                                                                                                                                                                          |
-| `value`                                                                                                                                              | `string`                                                                                                                  | Yes      | —                                            | Unique value identifier                                                                                                                                                                                                                                                                                                                  |
-| `onSelect`                                                                                                                                           | `(value: string, fromIndicator?: boolean, e?: React.MouseEvent<HTMLElement> \| React.KeyboardEvent<HTMLElement>) => void` | No       | —                                            | Selection handler (value, whether it came from the indicator, raw mouse or keyboard event).                                                                                                                                                                                                                                              |
-| `selected`                                                                                                                                           | `boolean`                                                                                                                 | No       | —                                            | Whether the item is selected                                                                                                                                                                                                                                                                                                             |
-| `highlighted`                                                                                                                                        | `boolean`                                                                                                                 | No       | —                                            | Whether the item is highlighted (focus)                                                                                                                                                                                                                                                                                                  |
-| `disabled`                                                                                                                                           | `boolean`                                                                                                                 | No       | `false`                                      | Disable the item                                                                                                                                                                                                                                                                                                                         |
-| `multiple`                                                                                                                                           | `boolean`                                                                                                                 | No       | `false`                                      | Multi-select mode (drives `"default"` indicator)                                                                                                                                                                                                                                                                                         |
-| `indicator`                                                                                                                                          | `IndicatorConfig`                                                                                                         | No       | `{ type: "none" }`                           | Selection indicator configuration                                                                                                                                                                                                                                                                                                        |
-| `indeterminate`                                                                                                                                      | `boolean`                                                                                                                 | No       | —                                            | Indeterminate state (checkbox)                                                                                                                                                                                                                                                                                                           |
-| `indeterminateIcon`                                                                                                                                  | `AssetOrNode`                                                                                                             | No       | —                                            | Custom indeterminate icon                                                                                                                                                                                                                                                                                                                |
-| `size`                                                                                                                                               | `"xs" \| "sm" \| "base" \| "lg" \| "xl"`                                                                                  | No       | `"sm"`                                       | Item size                                                                                                                                                                                                                                                                                                                                |
-| `radius`                                                                                                                                             | `"none" \| "sm" \| "md" \| "lg" \| "full"`                                                                                | No       | theme radius                                 | Corner radius preset for this item, overriding the theme's global radius. Left unset, follows the theme radius                                                                                                                                                                                                                           |
-| `spacing`                                                                                                                                            | `"compact" \| "standard" \| "spacious"`                                                                                   | No       | theme spacing                                | Density preset for this item, overriding the theme's global spacing. Drives height, padding and slot gap together                                                                                                                                                                                                                        |
-| `color`                                                                                                                                              | `PaletteName`                                                                                                             | No       | —                                            | Semantic color palette                                                                                                                                                                                                                                                                                                                   |
-| `selectStyle`                                                                                                                                        | `{ variant?, appearance?, color?, accent? }`                                                                              | No       | `{ variant: "solid", appearance: "strong" }` | Selected state visual style                                                                                                                                                                                                                                                                                                              |
-| `hoverStyle`                                                                                                                                         | `{ variant?, appearance?, color?, accent? }`                                                                              | No       | `{ variant: "solid", appearance: "soft" }`   | Hover state visual style                                                                                                                                                                                                                                                                                                                 |
-| `textOverflow`                                                                                                                                       | `"line-clamp-1" \| "line-clamp-2" \| "wrap"`                                                                              | No       | `"line-clamp-1"`                             | Text overflow behavior                                                                                                                                                                                                                                                                                                                   |
-| `loading`                                                                                                                                            | `boolean`                                                                                                                 | No       | `false`                                      | Show loading spinner                                                                                                                                                                                                                                                                                                                     |
-| `loader`                                                                                                                                             | `AssetOrNode`                                                                                                             | No       | —                                            | Custom loader slot                                                                                                                                                                                                                                                                                                                       |
-| `selectOnRowClick`                                                                                                                                   | `boolean`                                                                                                                 | No       | `true`                                       | Select on row click vs only indicator click                                                                                                                                                                                                                                                                                              |
-| `description`                                                                                                                                        | `{ text?: ReactNode, placement?: "top" \| "bottom" }`                                                                     | No       | —                                            | Description text above or below the label (default placement `"bottom"`)                                                                                                                                                                                                                                                                 |
-| `prefixAddon`                                                                                                                                        | `AssetOrNode`                                                                                                             | No       | —                                            | Leftmost slot addon                                                                                                                                                                                                                                                                                                                      |
-| `prefix`                                                                                                                                             | `AssetOrNode`                                                                                                             | No       | —                                            | Left slot (icon, avatar, etc.)                                                                                                                                                                                                                                                                                                           |
-| `prefixHover`                                                                                                                                        | `AssetOrNode`                                                                                                             | No       | —                                            | Left slot shown on hover (overrides prefix)                                                                                                                                                                                                                                                                                              |
-| `infix`                                                                                                                                              | `AssetOrNode`                                                                                                             | No       | —                                            | Middle slot between label and suffix                                                                                                                                                                                                                                                                                                     |
-| `suffix`                                                                                                                                             | `AssetOrNode`                                                                                                             | No       | —                                            | Right slot (icon, badge, etc.)                                                                                                                                                                                                                                                                                                           |
-| `suffixAddon`                                                                                                                                        | `AssetOrNode`                                                                                                             | No       | —                                            | Rightmost slot addon                                                                                                                                                                                                                                                                                                                     |
-| `isNew`                                                                                                                                              | `boolean`                                                                                                                 | No       | —                                            | Show a "NEW" badge next to label                                                                                                                                                                                                                                                                                                         |
-| `newLabel`                                                                                                                                           | `string`                                                                                                                  | No       | `"New"`                                      | Badge text (rendered uppercase) and accessible suffix; the consumer decides `isNew` itself                                                                                                                                                                                                                                               |
-| `cTag`                                                                                                                                               | `string`                                                                                                                  | No       | —                                            | Configuration tag: merges `componentConfig.ListboxItem[cTag]` under these props                                                                                                                                                                                                                                                          |
-| `as`                                                                                                                                                 | `"div" \| "li" \| "a"` \| motion component                                                                                | No       | `"div"`                                      | Rendered element. `"li"` for rows inside a list container, `"a"` for link rows (with `href`; Enter then follows the link natively). A motion component is accepted for drag. Any other string (`"button"`, `"input"`, `"p"`…) falls back to `"div"` with a dev warning, so a row never submits a form or nests invalidly.                |
-| `href`, `target`, `rel`                                                                                                                              | `string` / `HTMLAttributeAnchorTarget` / `string`                                                                         | No       | —                                            | Link attributes, rendered only when `as="a"`. `target="_blank"` without `rel` gets `rel="noopener noreferrer"`.                                                                                                                                                                                                                          |
-| `role`                                                                                                                                               | `string`                                                                                                                  | No       | `"option"`                                   | ARIA role override (see [Tree Integration](#tree-integration))                                                                                                                                                                                                                                                                           |
-| `focused`                                                                                                                                            | `boolean`                                                                                                                 | No       | —                                            | Force the focused state (roving tabindex in Listbox)                                                                                                                                                                                                                                                                                     |
-| `keyboardMode`                                                                                                                                       | `boolean`                                                                                                                 | No       | —                                            | Force keyboard-mode styling (used with `focused`)                                                                                                                                                                                                                                                                                        |
-| `dragging`                                                                                                                                           | `boolean`                                                                                                                 | No       | —                                            | A drag is active (suppresses hover/focus). Falls back to `ListItemContext`                                                                                                                                                                                                                                                               |
-| `drag`, `dragSnapToOrigin`, `dragElastic`, `dragMomentum`, `dragDirectionLock`, `dragConstraints`, `whileDrag`, `onDrag`, `onDragStart`, `onDragEnd` | framer-motion drag props                                                                                                  | No       | —                                            | Only with `as` set to a motion component (see [framer-motion drag props](#framer-motion-drag-props-drag-dragsnaptoorigin-))                                                                                                                                                                                                              |
-| `tabIndex`                                                                                                                                           | `number`                                                                                                                  | No       | `0`                                          | Tab index for keyboard focus                                                                                                                                                                                                                                                                                                             |
-| `className`                                                                                                                                          | `string`                                                                                                                  | No       | —                                            | Additional CSS classes on the row. A `py-*` replaces the row's block padding. `gap-*` replaces the gap between the row's elements, `justify-*` places them, and `text-{left,center,right,start,end,justify}` / `leading-*` apply to the label and description. The size × spacing height is a minimum unless you pass `min-h-*` or `h-*` |
-| `style`                                                                                                                                              | `React.CSSProperties`                                                                                                     | No       | —                                            | Inline styles, merged over the internal height/vars (your values win conflicts)                                                                                                                                                                                                                                                          |
+| Prop                                                                                                                                                 | Type                                                                                                                      | Required | Default                                                                                                                                                                                                                              | Description                                                                                                                                                                                                                                                                                                                              |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `children`                                                                                                                                           | `ReactNode`                                                                                                               | —        | The row's parts, in the order written: `ListboxItemIndicator`, `Asset`s / media parts / `Addon`s, `ListboxItemLabel` (or plain text), `ListboxItemDescription`, optionally in `ListboxItemContent`. See [Composition](#composition). |
+| `value`                                                                                                                                              | `string`                                                                                                                  | Yes      | —                                                                                                                                                                                                                                    | Unique value identifier                                                                                                                                                                                                                                                                                                                  |
+| `onSelect`                                                                                                                                           | `(value: string, fromIndicator?: boolean, e?: React.MouseEvent<HTMLElement> \| React.KeyboardEvent<HTMLElement>) => void` | No       | —                                                                                                                                                                                                                                    | Selection handler (value, whether it came from the indicator, raw mouse or keyboard event).                                                                                                                                                                                                                                              |
+| `selected`                                                                                                                                           | `boolean`                                                                                                                 | No       | —                                                                                                                                                                                                                                    | Whether the item is selected                                                                                                                                                                                                                                                                                                             |
+| `highlighted`                                                                                                                                        | `boolean`                                                                                                                 | No       | —                                                                                                                                                                                                                                    | Whether the item is highlighted (focus)                                                                                                                                                                                                                                                                                                  |
+| `disabled`                                                                                                                                           | `boolean`                                                                                                                 | No       | `false`                                                                                                                                                                                                                              | Disable the item                                                                                                                                                                                                                                                                                                                         |
+| `multiple`                                                                                                                                           | `boolean`                                                                                                                 | No       | `false`                                                                                                                                                                                                                              | Multi-select mode (drives `"default"` indicator)                                                                                                                                                                                                                                                                                         |
+| `indeterminate`                                                                                                                                      | `boolean`                                                                                                                 | No       | —                                                                                                                                                                                                                                    | Indeterminate state (checkbox)                                                                                                                                                                                                                                                                                                           |
+| `indeterminateIcon`                                                                                                                                  | `AssetOrNode`                                                                                                             | No       | —                                                                                                                                                                                                                                    | Custom indeterminate icon                                                                                                                                                                                                                                                                                                                |
+| `size`                                                                                                                                               | `"xs" \| "sm" \| "base" \| "lg" \| "xl"`                                                                                  | No       | `"sm"`                                                                                                                                                                                                                               | Item size                                                                                                                                                                                                                                                                                                                                |
+| `radius`                                                                                                                                             | `"none" \| "sm" \| "md" \| "lg" \| "full"`                                                                                | No       | theme radius                                                                                                                                                                                                                         | Corner radius preset for this item, overriding the theme's global radius. Left unset, follows the theme radius                                                                                                                                                                                                                           |
+| `spacing`                                                                                                                                            | `"compact" \| "standard" \| "spacious"`                                                                                   | No       | theme spacing                                                                                                                                                                                                                        | Density preset for this item, overriding the theme's global spacing. Drives height, padding and slot gap together                                                                                                                                                                                                                        |
+| `color`                                                                                                                                              | `PaletteName`                                                                                                             | No       | —                                                                                                                                                                                                                                    | Semantic color palette                                                                                                                                                                                                                                                                                                                   |
+| `selectStyle`                                                                                                                                        | `{ variant?, appearance?, color?, accent? }`                                                                              | No       | `{ variant: "ghost", appearance: "strong" }`                                                                                                                                                                                         | Selected state visual style                                                                                                                                                                                                                                                                                                              |
+| `hoverStyle`                                                                                                                                         | `{ variant?, appearance?, color?, accent? }`                                                                              | No       | `{ variant: "solid", appearance: "soft", color: "neutral" }`                                                                                                                                                                         | Hover state visual style                                                                                                                                                                                                                                                                                                                 |
+| `textOverflow`                                                                                                                                       | `"line-clamp-1" \| "line-clamp-2" \| "wrap"`                                                                              | No       | `"line-clamp-1"`                                                                                                                                                                                                                     | Text overflow behavior                                                                                                                                                                                                                                                                                                                   |
+| `loading`                                                                                                                                            | `boolean`                                                                                                                 | No       | `false`                                                                                                                                                                                                                              | Show loading spinner                                                                                                                                                                                                                                                                                                                     |
+| `selectOnRowClick`                                                                                                                                   | `boolean`                                                                                                                 | No       | `true`                                                                                                                                                                                                                               | Select on row click vs only indicator click                                                                                                                                                                                                                                                                                              |
+| `cTag`                                                                                                                                               | `string`                                                                                                                  | No       | —                                                                                                                                                                                                                                    | Configuration tag: merges `componentConfig.ListboxItem[cTag]` under these props                                                                                                                                                                                                                                                          |
+| `as`                                                                                                                                                 | `"div" \| "li" \| "a"` \| motion component                                                                                | No       | `"div"`                                                                                                                                                                                                                              | Rendered element. `"li"` for rows inside a list container, `"a"` for link rows (with `href`; Enter then follows the link natively). A motion component is accepted for drag. Any other string (`"button"`, `"input"`, `"p"`…) falls back to `"div"` with a dev warning, so a row never submits a form or nests invalidly.                |
+| `href`, `target`, `rel`                                                                                                                              | `string` / `HTMLAttributeAnchorTarget` / `string`                                                                         | No       | —                                                                                                                                                                                                                                    | Link attributes, rendered only when `as="a"`. `target="_blank"` without `rel` gets `rel="noopener noreferrer"`.                                                                                                                                                                                                                          |
+| `role`                                                                                                                                               | `string`                                                                                                                  | No       | `"option"`                                                                                                                                                                                                                           | ARIA role override (see [Tree Integration](#tree-integration))                                                                                                                                                                                                                                                                           |
+| `focused`                                                                                                                                            | `boolean`                                                                                                                 | No       | —                                                                                                                                                                                                                                    | Force the focused state (roving tabindex in Listbox)                                                                                                                                                                                                                                                                                     |
+| `keyboardMode`                                                                                                                                       | `boolean`                                                                                                                 | No       | —                                                                                                                                                                                                                                    | Force keyboard-mode styling (used with `focused`)                                                                                                                                                                                                                                                                                        |
+| `dragging`                                                                                                                                           | `boolean`                                                                                                                 | No       | —                                                                                                                                                                                                                                    | A drag is active (suppresses hover/focus). Falls back to `ListItemContext`                                                                                                                                                                                                                                                               |
+| `drag`, `dragSnapToOrigin`, `dragElastic`, `dragMomentum`, `dragDirectionLock`, `dragConstraints`, `whileDrag`, `onDrag`, `onDragStart`, `onDragEnd` | framer-motion drag props                                                                                                  | No       | —                                                                                                                                                                                                                                    | Only with `as` set to a motion component (see [framer-motion drag props](#framer-motion-drag-props-drag-dragsnaptoorigin-))                                                                                                                                                                                                              |
+| `tabIndex`                                                                                                                                           | `number`                                                                                                                  | No       | `0`                                                                                                                                                                                                                                  | Tab index for keyboard focus                                                                                                                                                                                                                                                                                                             |
+| `className`                                                                                                                                          | `string`                                                                                                                  | No       | —                                                                                                                                                                                                                                    | Additional CSS classes on the row. A `py-*` replaces the row's block padding. `gap-*` replaces the gap between the row's elements, `justify-*` places them, and `text-{left,center,right,start,end,justify}` / `leading-*` apply to the label and description. The size × spacing height is a minimum unless you pass `min-h-*` or `h-*` |
+| `style`                                                                                                                                              | `React.CSSProperties`                                                                                                     | No       | —                                                                                                                                                                                                                                    | Inline styles, merged over the internal height/vars (your values win conflicts)                                                                                                                                                                                                                                                          |
 
 **Tree-specific props:**
 
 | Prop           | Type                      | Required | Default | Description                          |
 | -------------- | ------------------------- | -------- | ------- | ------------------------------------ |
-| `indentLevel`  | `number`                  | No       | `0`     | Indentation level (0 = root)         |
+| `depth`        | `number`                  | No       | `0`     | Nesting depth (0 = root)             |
 | `switcher`     | `ReactNode`               | No       | —       | Expand/collapse button element       |
 | `expanded`     | `boolean`                 | No       | —       | Whether the tree node is expanded    |
 | `hasChildren`  | `boolean`                 | No       | —       | Whether the node has children        |
-| `editing`      | `boolean`                 | No       | `false` | Enable inline label editing          |
+| `editable`     | `boolean`                 | No       | `false` | Enable inline label editing          |
 | `onEditCommit` | `(value: string) => void` | No       | —       | Called when inline edit is committed |
 | `onEditCancel` | `() => void`              | No       | —       | Called when inline edit is cancelled |
 
+### Parts
+
+| Part                     | Props                                                                                                                                                                                                                                                                          |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `ListboxItemIndicator`   | `icon` (`"default"` · `"tick"` · `"none"` · an icon alias · an asset; default `"default"`), `name`, `size`, `variant`, `color`, `indeterminateIcon`, `cTag`, `className`, `style` (on the wrapper the row draws around the mark). No `placement`: it sits where it is written. |
+| `ListboxItemContent`     | `className`, `style`, `cTag`; children: `ListboxItemLabel`, `ListboxItemDescription`, and `Asset`s, media parts or `Addon`s drawn right after the label                                                                                                                        |
+| `ListboxItemLabel`       | Text's props — see [`ListboxItemLabel` and `ListboxItemDescription` Props](#listboxitemlabel-and-listboxitemdescription-props); children: the text (any node, e.g. search-highlight `<mark>`s)                                                                                 |
+| `ListboxItemDescription` | Text's props — see [`ListboxItemLabel` and `ListboxItemDescription` Props](#listboxitemlabel-and-listboxitemdescription-props); children: the text                                                                                                                             |
+| `Asset` (framework)      | `value` (an asset object); `size`; `className`                                                                                                                                                                                                                                 |
+| `Addon`                  | `children` (any element or text); `className`                                                                                                                                                                                                                                  |
+
+Each part's `cTag` merges `componentConfig.<PartName>[cTag]` under its props.
+
+### `ListboxItemLabel` and `ListboxItemDescription` Props
+
+Both are read by the row and drawn as a [`Text`](Text.md), so they take Text's props (`ListboxItemTextPartProps`, Text's props without `htmlFor`). Each is a `<span>`; a size, weight, alignment, wrapping, line height or colour left unset is the row's own: the label follows the row's text and `textOverflow`, the description the row's description size, light weight and shade. A Text prop set on the part replaces the row's matching class. The label keeps the row's `id` (`aria-labelledby`) and the description the row's `aria-describedby` target; an `id` written on the part is not used.
+
+| Prop                                            | Type                                                                                  | Default                                             | Description                                                                                                   |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `children`                                      | `React.ReactNode`                                                                     | —                                                   | The text.                                                                                                     |
+| `as`                                            | `"span" \| "p" \| "div" \| "strong" \| "h1"` … `"h6"` and Text's other elements       | `"span"`                                            | Element rendered.                                                                                             |
+| `size`                                          | `"2xs"` … `"9xl"`                                                                     | the row's                                           | Text size.                                                                                                    |
+| `weight`                                        | `"thin"` … `"black"`                                                                  | the row's (description: light)                      | Font weight.                                                                                                  |
+| `color`                                         | `PaletteName \| "inherit" \| "current" \| "transparent"` or a CSS colour              | `"inherit"` (the row's shade)                       | Colour.                                                                                                       |
+| `align`                                         | `"start" \| "center" \| "end" \| "justify"`                                           | `"start"`                                           | Horizontal alignment.                                                                                         |
+| `overflow`                                      | `"wrap" \| "nowrap" \| "preserve" \| "truncate" \| "line-clamp-1"` … `"line-clamp-6"` | label: the row's `textOverflow`; description: wraps | How long text wraps, truncates or clamps.                                                                     |
+| `lineHeight`                                    | `"none" \| "tight" \| "snug" \| "normal" \| "relaxed" \| "loose"`                     | the row's                                           | Line height.                                                                                                  |
+| `letterSpacing`                                 | `"tighter"` … `"widest"`                                                              | —                                                   | Letter spacing.                                                                                               |
+| `fontFamily`                                    | `"inter" \| "arial" \| "mono" \| "sans" \| "serif"`                                   | theme font                                          | Font family.                                                                                                  |
+| `textTransform`                                 | `"uppercase" \| "lowercase" \| "capitalize" \| "none"`                                | —                                                   | Casing.                                                                                                       |
+| `italic`, `underline`, `strikethrough`, `block` | `boolean`                                                                             | `false`                                             | Italic, underlined, struck through; `block` renders it as a block.                                            |
+| `cTag`                                          | `string`                                                                              | —                                                   | Merges `componentConfig.ListboxItemLabel` / `componentConfig.ListboxItemDescription[cTag]` under these props. |
+| `id`, `className`, `style`                      | —                                                                                     | —                                                   | On the rendered element; `className` after the row's own classes.                                             |
+
+```tsx
+<ListboxItem value="invoice">
+  <ListboxItemLabel weight="semibold" overflow="truncate">
+    Invoice.pdf
+  </ListboxItemLabel>
+  <ListboxItemDescription italic>Updated today</ListboxItemDescription>
+</ListboxItem>
+```
+
 ### IndicatorConfig
 
-| Prop                    | Type                                      | Required | Default   | Description                                                                                                                                                                  |
-| ----------------------- | ----------------------------------------- | -------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `type`                  | `"none" \| "tick" \| "default" \| string` | Yes      | —         | Indicator type (`"default"` = radio for single-select, checkbox for multi-select). `"radio"` / `"checkbox"` are no longer valid types — passing either renders no indicator. |
-| `name`                  | `string`                                  | No       | —         | Icon name (for `"icon"` type)                                                                                                                                                |
-| `size`                  | `string`                                  | No       | —         | Indicator size                                                                                                                                                               |
-| `variant`               | `string`                                  | No       | —         | Indicator variant                                                                                                                                                            |
-| `color`                 | `string`                                  | No       | —         | Indicator color                                                                                                                                                              |
-| `indeterminateIconName` | `string`                                  | No       | —         | Icon for indeterminate state                                                                                                                                                 |
-| `placement`             | `"start" \| "end"`                        | No       | `"start"` | Indicator position                                                                                                                                                           |
+The indicator's settings as data — what `ListboxItemIndicator` takes as props, and what Listbox, Menu and Tree take as `indicator` (there with `placement`).
+
+| Prop                | Type                                                | Required | Default   | Description                                                                                                                                                                                                                                                                                                             |
+| ------------------- | --------------------------------------------------- | -------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `icon`              | `"none" \| "tick" \| "default" \| string \| object` | Yes      | —         | `"default"`: a radio for single-select, a checkbox for multi-select. `"tick"`: a check while selected. `"none"`: nothing. Any other string is an icon alias (`"@star"`) and an object an asset (`{ type: "flag", code: "IN" }`), both drawn only while selected. `"radio"` / `"checkbox"` draw nothing: use `"default"` |
+| `name`              | `string`                                            | No       | `"check"` | The check glyph a `"tick"` or a checked checkbox draws                                                                                                                                                                                                                                                                  |
+| `size`              | `string`                                            | No       | —         | Indicator size                                                                                                                                                                                                                                                                                                          |
+| `variant`           | `string`                                            | No       | —         | Indicator variant                                                                                                                                                                                                                                                                                                       |
+| `color`             | `string`                                            | No       | —         | Indicator color                                                                                                                                                                                                                                                                                                         |
+| `indeterminateIcon` | `"dash" \| "square" \| string \| object`            | No       | `"dash"`  | The checkbox's indeterminate glyph: `"dash"`, `"square"`, an icon alias or an asset                                                                                                                                                                                                                                     |
+| `placement`         | `"start" \| "end"`                                  | No       | `"start"` | Indicator position                                                                                                                                                                                                                                                                                                      |
 
 <a id="slot"></a>
 
 ### AssetOrNode
 
-Content props (`prefixAddon`, `prefix`, `prefixHover`, `infix`, `suffix`, `suffixAddon`, `indeterminateIcon`, `loader`) are typed `AssetOrNode` from `@inventive-ui/framework/assets`:
+`indeterminateIcon` is typed `AssetOrNode` from `@inventive-ui/framework/assets`, and an `Asset`'s `value` takes the asset forms:
 
 - An asset keeps its syntax, with no import: an `"@alias"` string (`"@search"`) or an object whose `type` is one of the asset kinds `"icon"`, `"flag"`, `"logo"`, `"color-logo"`, `"emoji"`, `"file-type"`, `"loader"` (e.g. `{ type: "icon", name: "@search" }`).
-- Anything else is rendered as an element or text: pass components as elements (`<Avatar />`, `<BadgeCounter />`, `<Kbd />`, …).
+- `indeterminateIcon` also renders anything else as an element or text. Among a row's children, write `<Avatar />`, `<BadgeCounter />`, `<Kbd />`… directly and wrap other elements in `<Addon>`; `Asset` takes package glyphs only.
 
 Component-type objects such as `{ type: "avatar" }`, `{ type: "badge-counter" }` or `{ type: "status-indicator" }` are no longer accepted.
 
@@ -159,44 +253,47 @@ Component-type objects such as `{ type: "avatar" }`, `{ type: "badge-counter" }`
 const [selected, setSelected] = useState(false);
 
 <ListboxItem
-  label="Apple"
   value="apple"
   selected={selected}
   onSelect={() => setSelected(!selected)}
-/>;
+>
+  <ListboxItemLabel>Apple</ListboxItemLabel>
+</ListboxItem>;
 ```
 
 ### Search Highlight (rich label)
 
 ```tsx
-<ListboxItem label="Apple" value="apple" onSelect={() => {}}>
-  App<mark>le</mark>
+<ListboxItem value="apple" onSelect={() => {}}>
+  <ListboxItemLabel>
+    App<mark>le</mark>
+  </ListboxItemLabel>
 </ListboxItem>
 ```
 
-`children` wins over `label`; a `ReactNode` label works the same way (e.g. Tree search matches). Non-string labels still name via content; the inline edit field falls back to content when no string is available.
+A label takes any node (e.g. Tree search matches). Non-string labels still name via content; the inline edit field falls back to content when no string is available.
 
-### With Tick Indicator (Default)
+### With Tick Indicator
+
+`"tick"` draws a check only while the row is selected:
 
 ```tsx
-<ListboxItem
-  label="Apple"
-  value="apple"
-  selected={true}
-  indicator={{ type: "icon", name: "@check", placement: "start" }}
-/>
+<ListboxItem value="apple" selected={true}>
+  <ListboxItemLabel>Apple</ListboxItemLabel>
+  <ListboxItemIndicator icon="tick" />
+</ListboxItem>
 ```
+
+Any other `icon` is drawn only while selected: a string as an icon alias
+(`icon="@star"`), an object as that asset (`icon={{ type: "flag", code: "IN" }}`).
 
 ### With Default Indicator (Multi-Select)
 
 ```tsx
-<ListboxItem
-  label="Apple"
-  value="apple"
-  multiple={true}
-  selected={false}
-  indicator={{ type: "default" }}
-/>
+<ListboxItem value="apple" multiple={true} selected={false}>
+  <ListboxItemIndicator icon="default" />
+  <ListboxItemLabel>Apple</ListboxItemLabel>
+</ListboxItem>
 ```
 
 ### With Default Indicator (Single-Select)
@@ -204,103 +301,102 @@ const [selected, setSelected] = useState(false);
 Renders a radio indicator when `multiple` is not set:
 
 ```tsx
-<ListboxItem
-  label="Apple"
-  value="apple"
-  selected={true}
-  indicator={{ type: "default" }}
-/>
+<ListboxItem value="apple" selected={true}>
+  <ListboxItemIndicator icon="default" />
+  <ListboxItemLabel>Apple</ListboxItemLabel>
+</ListboxItem>
 ```
 
-### Indicator at End
+### Indicator at the End (written after the text)
 
 ```tsx
-<ListboxItem
-  label="Apple"
-  value="apple"
-  multiple={true}
-  selected={true}
-  indicator={{ type: "default", placement: "end" }}
-/>
+<ListboxItem value="apple" multiple={true} selected={true}>
+  <ListboxItemLabel>Apple</ListboxItemLabel>
+  <ListboxItemIndicator icon="default" />
+</ListboxItem>
 ```
 
-### With Prefix Icon
+### With a Leading Icon (`Asset` before the text)
 
 ```tsx
-<ListboxItem
-  label="Apple"
-  value="apple"
-  prefix={{ type: "icon", name: "@apple" }}
-/>
+<ListboxItem value="apple">
+  <Asset value={{ type: "icon", name: "nutrition" }} />
+  <ListboxItemLabel>Apple</ListboxItemLabel>
+</ListboxItem>
 ```
 
-### With Prefix Avatar
+### With a Leading Avatar
 
 ```tsx
 import { Avatar } from "@inventive-ui/components";
 
-<ListboxItem
-  label="John Doe"
-  value="john"
-  prefix={<Avatar name="JD" size="xs" color="brand" />}
-/>;
+<ListboxItem value="john">
+  <Avatar name="JD" size="xs" color="brand" />
+  <ListboxItemLabel>John Doe</ListboxItemLabel>
+</ListboxItem>;
 ```
 
-### With Suffix Badge
+### With a Trailing Badge (after the text)
 
 ```tsx
 import { BadgeCounter } from "@inventive-ui/components";
 
-<ListboxItem
-  label="Notifications"
-  value="notifications"
-  suffix={<BadgeCounter count={5} color="danger" />}
-/>;
+<ListboxItem value="notifications">
+  <ListboxItemLabel>Notifications</ListboxItemLabel>
+  <BadgeCounter count={5} color="danger" />
+</ListboxItem>;
 ```
 
-### With Infix (Middle Slot)
+### With a Badge Beside the Label (in `ListboxItemContent`)
 
 ```tsx
 import { BadgeDot } from "@inventive-ui/components";
 
-<ListboxItem
-  label="Status"
-  value="status"
-  infix={<BadgeDot color="success" />}
-/>;
+<ListboxItem value="status">
+  <ListboxItemContent>
+    <ListboxItemLabel>Status</ListboxItemLabel>
+    <BadgeDot color="success" />
+  </ListboxItemContent>
+</ListboxItem>;
 ```
 
-### With Description (Below)
+### With a Description Below
 
 ```tsx
-<ListboxItem
-  label="Apple"
-  value="apple"
-  description={{ text: "A sweet red fruit", placement: "bottom" }}
-/>
+<ListboxItem value="apple">
+  <ListboxItemLabel>Apple</ListboxItemLabel>
+  <ListboxItemDescription>A sweet red fruit</ListboxItemDescription>
+</ListboxItem>
 ```
 
-### With Description (Top)
+### With a Description on Top (written first)
 
 ```tsx
-<ListboxItem
-  label="Apple"
-  value="apple"
-  description={{ text: "Fruit", placement: "top" }}
-/>
+<ListboxItem value="apple">
+  <ListboxItemDescription>Fruit</ListboxItemDescription>
+  <ListboxItemLabel>Apple</ListboxItemLabel>
+</ListboxItem>
 ```
 
 ### Loading State
 
 ```tsx
-<ListboxItem label="Loading..." value="loading" loading={true} />
+<ListboxItem value="loading" loading={true}>
+  <ListboxItemLabel>Loading...</ListboxItemLabel>
+</ListboxItem>
 ```
 
 ### Disabled State
 
 ```tsx
-<ListboxItem label="Disabled Item" value="disabled" disabled={true} />
+<ListboxItem value="disabled" disabled={true}>
+  <ListboxItemLabel>Disabled Item</ListboxItemLabel>
+</ListboxItem>
 ```
+
+A disabled row is faded by the theme's states classes and shows the `not-allowed` cursor; a
+loading row shows the `wait` cursor. Neither shows the pointer or a hover wash. A disabled row
+that is `selected` keeps its selected fill (faded), so the chosen value stays visible.
 
 ### Tree Node with Expand Button
 
@@ -308,9 +404,8 @@ import { BadgeDot } from "@inventive-ui/components";
 const [expanded, setExpanded] = useState(false);
 
 <ListboxItem
-  label="Documents"
   value="documents"
-  indentLevel={0}
+  depth={0}
   hasChildren={true}
   expanded={expanded}
   switcher={
@@ -318,18 +413,17 @@ const [expanded, setExpanded] = useState(false);
       {expanded ? "▼" : "▶"}
     </button>
   }
-/>;
+>
+  <ListboxItemLabel>Documents</ListboxItemLabel>
+</ListboxItem>;
 ```
 
 ### Tree Node with Indentation
 
 ```tsx
-<ListboxItem
-  label="Child Item"
-  value="child"
-  indentLevel={1}
-  hasChildren={false}
-/>
+<ListboxItem value="child" depth={1} hasChildren={false}>
+  <ListboxItemLabel>Child Item</ListboxItemLabel>
+</ListboxItem>
 ```
 
 ### Inline Editing
@@ -339,46 +433,41 @@ const [isEditing, setIsEditing] = useState(false);
 const [label, setLabel] = useState("Click to edit");
 
 <ListboxItem
-  label={label}
   value="editable"
-  editing={isEditing}
+  editable={isEditing}
   onEditCommit={(newValue) => {
     if (!newValue.trim()) return; // reject: stays editing, recommits next Enter/Blur
     setLabel(newValue);
     setIsEditing(false);
   }}
   onEditCancel={() => setIsEditing(false)}
-/>;
+>
+  <ListboxItemLabel>{label}</ListboxItemLabel>
+</ListboxItem>;
 ```
 
-### With "NEW" Badge
+### With Several Assets Either Side
 
 ```tsx
-<ListboxItem label="New Feature" value="new-feature" isNew={true} />
-```
-
-### With prefixAddon & suffixAddon
-
-```tsx
-<ListboxItem
-  label="Item"
-  value="item"
-  prefixAddon={{ type: "icon", name: "@grip" }}
-  prefix={{ type: "icon", name: "@folder" }}
-  suffix={{ type: "icon", name: "@star" }}
-  suffixAddon={{ type: "icon", name: "@more" }}
-/>
+<ListboxItem value="item">
+  <Asset value={{ type: "icon", name: "drag_indicator" }} />
+  <Asset value={{ type: "icon", name: "@folder" }} />
+  <ListboxItemLabel>Item</ListboxItemLabel>
+  <Asset value={{ type: "icon", name: "@star" }} />
+  <Asset value={{ type: "icon", name: "@more" }} />
+</ListboxItem>
 ```
 
 ### Custom Select & Hover Styles
 
 ```tsx
 <ListboxItem
-  label="Styled Item"
   value="styled"
   selectStyle={{ variant: "solid", appearance: "strong" }}
   hoverStyle={{ variant: "solid", appearance: "soft", color: "brand" }}
-/>
+>
+  <ListboxItemLabel>Styled Item</ListboxItemLabel>
+</ListboxItem>
 ```
 
 ---
@@ -390,9 +479,9 @@ const [label, setLabel] = useState("Click to edit");
 ListboxItem needs no slot registration. It imports what it renders directly:
 
 - **Checkbox / Radio** — rendered by the `"default"` selection indicator type
-- **`Asset`** (`@inventive-ui/framework/assets`) — renders asset content: icons (prefix/suffix and tick indicators), flags, file types, logos, color logos, emoji and the loading-state loader
+- **`Asset`** (`@inventive-ui/framework/assets`) — renders asset content: icons (`Asset` children and tick indicators), flags, file types, logos, color logos, emoji and the loading-state loader
 
-Other content (Avatar, Badge Dot / Badge Counter / Badge Label / Badge Status Indicator, Kbd, …) is an element you import and pass yourself.
+Other content is written directly: the media parts (Avatar, Badge Dot / Badge Counter / Badge Label / Badge Status Indicator, Kbd, …) as themselves, anything else in an `Addon`.
 
 ### Context (Drag State)
 
@@ -411,11 +500,11 @@ import { ListItemContext, useListItemContextOptional } from "@inventive-ui/compo
 
 ### framer-motion drag props (`drag`, `dragSnapToOrigin`, …)
 
-These only take effect when paired with `as` = a motion component (e.g. Transfer cross-list drag). On a native element they are dropped with a dev warning instead of leaking to the DOM. In-list reordering (`rearrangeable` in Listbox/Tree) is pointer-based and unaffected.
+These only take effect when paired with `as` = a motion component (e.g. Transfer cross-list drag). On a native element they are dropped with a dev warning instead of leaking to the DOM. In-list reordering (`reorderable` in Listbox/Tree) is pointer-based and unaffected.
 
 ### Prop naming convention
 
-`disabled` / `loading` / `multiple` / `indeterminate` mirror HTML/native attribute names and the framework `useStates` contract (`disabled`, `loading` drive shared state hooks). The parent-controlled visual state props (`highlighted`, `focused`, `keyboardMode`, `dragging`, `editing`, `expanded`) are bare, like `selected`, which mirrors the native attribute and `MenuItem`'s `selected`.
+`disabled` / `loading` / `multiple` / `indeterminate` mirror HTML/native attribute names and the framework `useStates` contract (`disabled`, `loading` drive shared state hooks). The parent-controlled visual state props (`highlighted`, `focused`, `keyboardMode`, `dragging`, `editable`, `expanded`) are bare, like `selected`, which mirrors the native attribute and `MenuItem`'s `selected`.
 
 ### selectOnRowClick
 
@@ -425,22 +514,18 @@ These only take effect when paired with `as` = a motion component (e.g. Transfer
 
 ### Inline Editing
 
-- Set `editing` to `true` to make the label `contentEditable`
+- Set `editable` to `true` to make the label `contentEditable`
 - `Enter` commits the edit via `onEditCommit`
 - `Escape` cancels via `onEditCancel`
 - The item automatically focuses the label and selects its text when edit mode activates
-- To reject a commit (e.g. empty-name validation), keep `editing` `true` — focus stays in the edit field and the next `Enter`/`Blur` recommits; `Escape` still cancels
+- To reject a commit (e.g. empty-name validation), keep `editable` `true` — focus stays in the edit field and the next `Enter`/`Blur` recommits; `Escape` still cancels
 
 ### Tree Integration
 
-- Use `indentLevel` to visually offset nodes (per-level indent follows the item size: xs 16px, sm 20px, base 24px, lg 28px, xl 32px)
+- Use `depth` to visually offset nodes (per-level indent follows the item size: xs 16px, sm 20px, base 24px, lg 28px, xl 32px)
 - `hasChildren` controls the alignment placeholder or expand button area
 - `switcher` receives any ReactNode (typically a chevron icon)
 - The component renders with `role="option"` by default (listbox child). Pass `role="treeitem"` explicitly for standalone tree use (`aria-level` is only emitted on `treeitem`); `presentation`/`none` drops naming plus `aria-selected`/`aria-level`/`aria-expanded` and forces `tabIndex={-1}` (the pattern Tree uses for its inner rows, where the outer tree row owns semantics). Note: the default changed from `treeitem` to `option` — external consumers that relied on the old default should pass `role` explicitly
-
-### NEW Badge
-
-When `isNew` is `true`, a small badge is rendered to the right of the item label. The text comes from `newLabel` (default `"New"`, rendered uppercase via CSS) and is also announced to screen readers as part of the row name. The component never suppresses the badge itself — the consumer decides `isNew`.
 
 ### Accessible naming
 
@@ -459,6 +544,42 @@ The component is `React.memo`ized, but memo skips a render only when props are r
 ---
 
 ## Changes in this version
+
+### `cTag`, `className` and `style` on every part
+
+- `ListboxItemIndicator` now takes `className` (after its own classes) and `style` (merged over its own) on the wrapper the row draws around the mark, at the start or the end, beside its `cTag`, which can preset them too.
+
+- **`IndicatorConfig`: `type` is renamed `icon`, `indeterminateIconName` is renamed `indeterminateIcon`** (also on `<ListboxItemIndicator>`). `icon` takes `"none"`, `"tick"`, `"default"`, an icon alias (`"@star"`) or an asset object; the old `{ type: "icon", name: "@star" }` is `{ icon: "@star" }`. `indeterminateIcon` takes `"dash"`, `"square"`, an alias or an asset. No aliases for the old names.
+- **`loader` is removed.** The spinner shown while `loading` is the theme's, set once in `assets.config.json` → `loader`. No alias: an untyped caller's `loader` is no longer read.
+- **`isNew` and `newLabel` are removed.** The row no longer draws a "NEW" badge or adds a "(New)" suffix to its name; write a `Badge` part (or `<Addon>`) after the text if you need one. Listbox's `translations.newItemText` is removed with them.
+- **`indentLevel` is renamed `depth`** (also on `MenuItem`). On a `treeitem` it still sets `aria-level` to `depth + 1`.
+- **`editing` is renamed `editable`.** `MenuItem` already used `editable` and now passes it straight through. No aliases for the old names.
+
+### `Slot` removed in favour of `Asset`
+
+The shared `Slot` part is gone: write the framework's `Asset` among the row's children the same way. `<Slot slot={x} />` → `<Asset value={x} />`, `<Slot>{el}</Slot>` → write `Avatar` / `Kbd` / Badge parts directly, or wrap other elements in `<Addon>` (`Asset` is for package glyphs only); its `value` is always an object (`{ type: "icon", name: "@check" }`). `Slot`'s aliases and `cTag` presets on slots (`componentConfig.Slot`) are removed.
+
+### Composed from parts; content props removed
+
+| Before                                                              | After                                                                               |
+| ------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `label="Apple"` (required) / `children` overriding it               | `<ListboxItemLabel>Apple</ListboxItemLabel>`, or plain text children                |
+| `description={{ text, placement }}`                                 | `<ListboxItemDescription>`; written before the label for the top                    |
+| `indicator={{ type, placement }}`                                   | `<ListboxItemIndicator icon=… />`; written before or after the text for start / end |
+| `prefixAddon`, `prefix` / `suffix`, `suffixAddon`                   | `<Asset>`s, media parts or `<Addon>`s before / after the text, in the order written |
+| `infix`                                                             | an item inside `<ListboxItemContent>`, after the label                              |
+| `prefixHover`                                                       | removed from `ListboxItem` (Menu's `prefixHover` still works)                       |
+| While loading, the loader replaced each of prefix, infix and suffix | one loader, in place of the start item nearest the text; other items stay           |
+| A `cTag` preset could set content (`description`, `prefix`…)        | presets style the row; each part has its own `cTag`                                 |
+
+The removed props are ignored when sent anyway (kept off the DOM) with a one-time development warning. `Listbox` options, `Menu` items and `Tree` nodes keep their `label` / `description` / `indicator` / `prefix` / `suffix` fields and build the parts for you.
+
+### Disabled and loading rows
+
+- A disabled `selected` row keeps its selected fill, faded by the states system, instead of
+  dropping to the idle look. It still gets no hover wash.
+- Disabled and loading rows set no `cursor-pointer`: the row shows the `not-allowed` / `wait`
+  cursor the theme's states give it (on a presentational row, the owning row's).
 
 ### Colour system
 

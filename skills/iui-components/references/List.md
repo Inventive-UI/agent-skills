@@ -6,10 +6,10 @@
 **Contents**
 
 - [Import](#import)
+- [Composition](#composition)
 - [Props](#props)
   - [ListProps — <List>](#listprops)
   - [ListItemProps — <ListItem>](#listitemprops)
-  - [ListIconProps — <ListIcon>](#listiconprops)
 - [Usage Examples](#usage-examples)
   - [1. Basic Unordered List](#1-basic-unordered-list)
   - [2. Basic Ordered List](#2-basic-ordered-list)
@@ -22,26 +22,68 @@
   - [9. Dark Mode](#9-dark-mode)
   - [10. Component Config via cTag](#10-component-config-via-ctag)
   - [11. Custom Element via as](#11-custom-element-via-as)
-  - [12. ListIcon Usage](#12-listicon-usage)
+  - [12. Your own SVG](#12-your-own-svg)
 - [Changes in this version](#changes-in-this-version)
+  - [Glyphs as children](#glyphs-as-children)
   - [Colour System migration](#colour-system-migration)
 <!-- toc:end -->
 
-A flexible, composable list component for rendering ordered, unordered, and unstyled lists. Supports custom marker styles, prefix slots (icons, avatars, flags, file-types, loaders), dark-mode adaptation, and nested list structures.
+A flexible, composable list component for rendering ordered, unordered, and unstyled lists. Supports custom marker styles, `<Asset>` glyphs (icons, flags, file-types, loaders) and elements such as avatars, dark-mode adaptation, and nested list structures.
+
+The list is a flex column; the gap between items follows the theme's global spacing (`compact` / `standard` / `spacious`). `List` and `ListItem` forward their `ref` to the list element and the `<li>`.
 
 ---
 
 ## Import
 
 ```tsx
-import { List, ListItem, ListIcon } from "@inventive-ui/components";
+import { List, ListItem } from "@inventive-ui/components";
 ```
 
-| Export     | Description                                            |
-| ---------- | ------------------------------------------------------ |
-| `List`     | Base list component — renders as `<ul>` by default     |
-| `ListItem` | Individual list item (`<li>`)                          |
-| `ListIcon` | Decorative SVG icon rendered inline within a list item |
+| Export     | Description                                        |
+| ---------- | -------------------------------------------------- |
+| `List`     | Base list component — renders as `<ul>` by default |
+| `ListItem` | Individual list item (`<li>`)                      |
+
+---
+
+## Composition
+
+A list is written as `List` with `ListItem` children, read in the order written. A glyph is an `<Asset>` child: written directly in the `List` it is every item's glyph; written in a `ListItem` it is that item's, drawn where written.
+
+```text
+List
+├── <Asset>                     optional: every item's glyph (hides the marker)
+└── ListItem
+    ├── <Asset>                 optional: this item's glyph, where written
+    ├── text
+    └── List                    optional: nested
+```
+
+| Piece      | What it is                                                      | How you write it                                                          |
+| ---------- | --------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| `List`     | The `<ul>` (or `ol` / `menu` with `as`), spacing from the theme | `<List styleType="disc">`                                                 |
+| `ListItem` | One `<li>`: text, elements or a nested `List`                   | `<ListItem>` children                                                     |
+| Marker     | The native bullet or number                                     | `styleType`, `stylePosition`; suppressed when the `List` has an `<Asset>` |
+| Glyph      | An asset (icon, flag, file type, loader) before the text        | An `<Asset>` in a `ListItem`, or in the `List` to give every item one     |
+| Element    | Any element, such as an `<Avatar>`                              | Written into the `ListItem` where it should sit                           |
+
+```tsx
+<List styleType="disc">
+  <ListItem>
+    <Asset value={{ type: "icon", name: "check_circle", color: "success" }} />
+    Account created
+  </ListItem>
+  <ListItem>
+    Invite your team
+    <List as="ol" styleType="decimal">
+      <ListItem>Open Settings</ListItem>
+    </List>
+  </ListItem>
+</List>
+```
+
+An `<Asset>` is recognised only when written directly in the `List` or `ListItem` (fragments are opened). `<Asset value={{ type: "none" }} />` in the `List` draws no glyph. For selectable rows use [Listbox](Listbox.md) instead.
 
 ---
 
@@ -49,20 +91,19 @@ import { List, ListItem, ListIcon } from "@inventive-ui/components";
 
 ### `ListProps` — `<List>`
 
-> Extends `React.HTMLAttributes<HTMLUListElement | HTMLOListElement>` (omitting `color` and `prefix`).
+> Extends `React.HTMLAttributes<HTMLUListElement | HTMLOListElement>` (omitting `color` and `prefix`; `prefix` is a type error).
 
 | Prop            | Type                                                                                                                        | Required | Default     | Description                                                                                                                                                  |
 | --------------- | --------------------------------------------------------------------------------------------------------------------------- | -------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `as`            | `"ul" \| "ol" \| "menu"`                                                                                                    | No       | `"ul"`      | The list element to render. Only list containers are accepted so every `<li>` keeps a valid list parent; any other value falls back to `"ul"` (dev warning). |
 | `styleType`     | `"none" \| "disc" \| "circle" \| "square" \| "decimal" \| "lower-alpha" \| "upper-alpha" \| "lower-roman" \| "upper-roman"` | No       | `"none"`    | CSS `list-style-type` applied to the list.                                                                                                                   |
 | `stylePosition` | `"inside" \| "outside"`                                                                                                     | No       | `"outside"` | CSS `list-style-position` — controls marker placement.                                                                                                       |
-| `prefix`        | `AssetOrNode`                                                                                                               | No       | —           | Asset (or element) passed to all child `ListItem`s as the default prefix. Also suppresses the list's `styleType` marker.                                     |
-| `color`         | `string`                                                                                                                    | No       | —           | Text color applied to all child list items via context. See [Custom Text Color](#8-custom-text-color).                                                       |
+| `color`         | `PaletteName`                                                                                                               | No       | —           | Text color applied to all child list items via context. See [Custom Text Color](#8-custom-text-color).                                                       |
 | `cTag`          | `string`                                                                                                                    | No       | —           | Lookup key for component-level config overrides via `IUIContext` (`componentConfig.List[cTag]`).                                                             |
 | `id`            | `string`                                                                                                                    | No       | generated   | The list element's id. Generated with `useId` when omitted.                                                                                                  |
 | `className`     | `string`                                                                                                                    | No       | —           | Additional CSS class names.                                                                                                                                  |
 | `style`         | `React.CSSProperties`                                                                                                       | No       | —           | Inline styles.                                                                                                                                               |
-| `children`      | `React.ReactNode`                                                                                                           | No       | —           | `ListItem` elements (and/or nested lists).                                                                                                                   |
+| `children`      | `React.ReactNode`                                                                                                           | No       | —           | `ListItem` elements, and optionally an `<Asset>`: every item's glyph, which also suppresses the `styleType` marker.                                          |
 
 > **`OrderedList` and `UnorderedList` were removed.** Use `List` with `as`:
 >
@@ -77,26 +118,14 @@ import { List, ListItem, ListIcon } from "@inventive-ui/components";
 
 ### `ListItemProps` — `<ListItem>`
 
-> Extends `React.HTMLAttributes<HTMLLIElement>` (omitting `color` and `prefix`).
+> Extends `React.HTMLAttributes<HTMLLIElement>` (omitting `color` and `prefix`; `prefix` is a type error).
 
-| Prop        | Type              | Required | Default               | Description                                                                                          |
-| ----------- | ----------------- | -------- | --------------------- | ---------------------------------------------------------------------------------------------------- |
-| `prefix`    | `AssetOrNode`     | No       | Inherited from parent | Asset (or element) rendered before the item text (icon, avatar, flag, etc.).                         |
-| `color`     | `string`          | No       | Inherited from parent | Text color for this item. Falls back to the parent `List`'s value.                                   |
-| `cTag`      | `string`          | No       | —                     | Lookup key for component-level config overrides via `IUIContext` (`componentConfig.ListItem[cTag]`). |
-| `className` | `string`          | No       | —                     | Additional CSS class names.                                                                          |
-| `children`  | `React.ReactNode` | No       | —                     | Content of the list item (text, elements, nested lists).                                             |
-
----
-
-### `ListIconProps` — `<ListIcon>`
-
-> Extends `React.SVGProps<SVGSVGElement>`.
-
-| Prop   | Type                | Required | Default | Description                                                                                          |
-| ------ | ------------------- | -------- | ------- | ---------------------------------------------------------------------------------------------------- |
-| `as`   | `React.ElementType` | No       | `"svg"` | The icon component or element to render.                                                             |
-| `cTag` | `string`            | No       | —       | Lookup key for component-level config overrides via `IUIContext` (`componentConfig.ListIcon[cTag]`). |
+| Prop        | Type              | Required | Default               | Description                                                                                                                      |
+| ----------- | ----------------- | -------- | --------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `color`     | `PaletteName`     | No       | Inherited from parent | Text color for this item. Falls back to the parent `List`'s value.                                                               |
+| `cTag`      | `string`          | No       | —                     | Lookup key for component-level config overrides via `IUIContext` (`componentConfig.ListItem[cTag]`).                             |
+| `className` | `string`          | No       | —                     | Additional CSS class names.                                                                                                      |
+| `children`  | `React.ReactNode` | No       | —                     | Content of the list item: text, elements, nested lists, and an `<Asset>` glyph (drawn where written; replaces the List's glyph). |
 
 ---
 
@@ -230,19 +259,22 @@ import { List, ListItem, ListIcon } from "@inventive-ui/components";
 
 ### 7. Prefix Slots
 
-Prefixes are assets (or elements) rendered before the list item text. When the `List` itself has a `prefix`, its native `styleType` marker is automatically suppressed; a `prefix` on a single `ListItem` does not remove that item's marker.
+Glyphs are `<Asset>` children rendered before the item text (an element such as an `<Avatar>` is written straight in). When the `List` itself has an `<Asset>`, its native `styleType` marker is suppressed; an `<Asset>` in a single `ListItem` does not remove that item's marker.
 
 #### Icon Prefix
 
 ```tsx
 <List>
-  <ListItem prefix={{ type: "icon", name: "check_circle", color: "success" }}>
+  <ListItem>
+    <Asset value={{ type: "icon", name: "check_circle", color: "success" }} />
     Task completed
   </ListItem>
-  <ListItem prefix={{ type: "icon", name: "error", color: "danger" }}>
+  <ListItem>
+    <Asset value={{ type: "icon", name: "error", color: "danger" }} />
     Action required
   </ListItem>
-  <ListItem prefix={{ type: "icon", name: "info", color: "info" }}>
+  <ListItem>
+    <Asset value={{ type: "icon", name: "info", color: "info" }} />
     Information note
   </ListItem>
 </List>
@@ -256,9 +288,16 @@ Avatar is a component, not an asset, so pass it as an element.
 import { Avatar } from "@inventive-ui/components";
 
 <List>
-  <ListItem prefix={<Avatar name="Alice" size="xs" />}>Alice Smith</ListItem>
-  <ListItem prefix={<Avatar name="Bob" size="xs" />}>Bob Jones</ListItem>
-  <ListItem prefix={<Avatar name="Charlie" size="xs" />}>
+  <ListItem>
+    <Avatar name="Alice" size="xs" />
+    Alice Smith
+  </ListItem>
+  <ListItem>
+    <Avatar name="Bob" size="xs" />
+    Bob Jones
+  </ListItem>
+  <ListItem>
+    <Avatar name="Charlie" size="xs" />
     Charlie Brown
   </ListItem>
 </List>;
@@ -268,19 +307,22 @@ import { Avatar } from "@inventive-ui/components";
 
 ```tsx
 <List>
-  <ListItem
-    prefix={{ type: "flag", code: "US", shape: "rectangle", size: "base" }}
-  >
+  <ListItem>
+    <Asset
+      value={{ type: "flag", code: "US", shape: "rectangle", size: "base" }}
+    />
     United States
   </ListItem>
-  <ListItem
-    prefix={{ type: "flag", code: "GB", shape: "rectangle", size: "base" }}
-  >
+  <ListItem>
+    <Asset
+      value={{ type: "flag", code: "GB", shape: "rectangle", size: "base" }}
+    />
     United Kingdom
   </ListItem>
-  <ListItem
-    prefix={{ type: "flag", code: "FR", shape: "rectangle", size: "base" }}
-  >
+  <ListItem>
+    <Asset
+      value={{ type: "flag", code: "FR", shape: "rectangle", size: "base" }}
+    />
     France
   </ListItem>
 </List>
@@ -290,13 +332,16 @@ import { Avatar } from "@inventive-ui/components";
 
 ```tsx
 <List>
-  <ListItem prefix={{ type: "file-type", extension: "pdf", size: "lg" }}>
+  <ListItem>
+    <Asset value={{ type: "file-type", extension: "pdf", size: "lg" }} />
     document.pdf
   </ListItem>
-  <ListItem prefix={{ type: "file-type", extension: "word", size: "lg" }}>
+  <ListItem>
+    <Asset value={{ type: "file-type", extension: "word", size: "lg" }} />
     report.docx
   </ListItem>
-  <ListItem prefix={{ type: "file-type", extension: "excel", size: "lg" }}>
+  <ListItem>
+    <Asset value={{ type: "file-type", extension: "excel", size: "lg" }} />
     data.xlsx
   </ListItem>
 </List>
@@ -306,13 +351,16 @@ import { Avatar } from "@inventive-ui/components";
 
 ```tsx
 <List>
-  <ListItem prefix={{ type: "loader", size: "sm", color: "brand" }}>
+  <ListItem>
+    <Asset value={{ type: "loader", size: "sm", color: "brand" }} />
     Loading data...
   </ListItem>
-  <ListItem prefix={{ type: "loader", size: "sm", color: "brand" }}>
+  <ListItem>
+    <Asset value={{ type: "loader", size: "sm", color: "brand" }} />
     Syncing files...
   </ListItem>
-  <ListItem prefix={{ type: "loader", size: "sm", color: "brand" }}>
+  <ListItem>
+    <Asset value={{ type: "loader", size: "sm", color: "brand" }} />
     Processing...
   </ListItem>
 </List>
@@ -322,9 +370,10 @@ import { Avatar } from "@inventive-ui/components";
 
 ```tsx
 {
-  /* Every ListItem inherits the prefix from the parent List */
+  /* Every ListItem inherits the glyph from the parent List */
 }
-<List prefix={{ type: "icon", name: "arrow_right", color: "brand" }}>
+<List>
+  <Asset value={{ type: "icon", name: "arrow_right", color: "brand" }} />
   <ListItem>Step one</ListItem>
   <ListItem>Step two</ListItem>
   <ListItem>Step three</ListItem>
@@ -351,13 +400,13 @@ import { Avatar } from "@inventive-ui/components";
 </List>;
 ```
 
-`color` takes any palette configured in `theme.config.ts`, your own accents included. A palette paints its `-700` shade, and `-300` in dark mode (4.5:1 on a page for every palette). The item gets `text-palette-700 dark:text-palette-300` plus a `palette-<color>` scope that points it at the real palette. `white` and `black` use fixed classes and invert in dark mode; `transparent`, `current` and `inherit` pass straight through. A name the theme doesn't define sets no colour, so the text inherits its parent's. `gray` does the same: it's a lightness scale (`gray-2` … `gray-98`) with no `-700`. Use `neutral` for grey text.
+`color` takes any palette configured in `theme.config.ts`, your own accents included. A palette paints its `-700` shade, and `-300` in dark mode (4.5:1 on a page for every palette). The item gets `text-palette-700 dark:text-palette-300` plus a `palette-<color>` scope that points it at the real palette. `white` and `black` use fixed classes (`text-white`, `text-black`) and look the same in both themes; `transparent`, `current` and `inherit` pass straight through. A name the theme doesn't define sets no colour, so the text inherits its parent's. `gray` does the same: it's a lightness scale (`gray-2` … `gray-98`) with no `-700`. Use `neutral` for grey text.
 
 ---
 
 ### 9. Dark Mode
 
-Dark-mode colours are always on: every palette `color` emits its `dark:` shade, and `white` / `black` invert.
+Dark-mode colours are always on: every palette `color` emits its `dark:` shade. `white` / `black` stay fixed in both themes, so pick them only for a list on a surface you control.
 
 ---
 
@@ -392,14 +441,14 @@ Use `cTag` to pull pre-defined prop overrides from a global `IUIContext` compone
 
 ---
 
-### 12. ListIcon Usage
+### 12. Your own SVG
 
 ```tsx
 import { CheckIcon } from "your-icon-library";
 
 <List styleType="none">
   <ListItem>
-    <ListIcon as={CheckIcon} />
+    <CheckIcon aria-hidden="true" className="me-1" />
     Completed task
   </ListItem>
 </List>;
@@ -407,11 +456,22 @@ import { CheckIcon } from "your-icon-library";
 
 ## Changes in this version
 
+- `color` on `List` and `ListItem` is typed `PaletteName` (was `string`): a theme palette, `white` or `black`.
+
+### Glyphs as children
+
+| Before                             | After                                                            |
+| ---------------------------------- | ---------------------------------------------------------------- |
+| `<List prefix={…}>`                | `<List><Asset value={…} />…</List>`: every item's glyph          |
+| `<ListItem prefix={…}>`            | `<ListItem><Asset value={…} />…</ListItem>`, drawn where written |
+| `<ListItem prefix={<Avatar … />}>` | `<ListItem><Avatar … />…</ListItem>`                             |
+| `<ListIcon as={CheckIcon} />`      | `<CheckIcon aria-hidden="true" />`, or an `<Asset>`              |
+
 ### Colour System migration
 
 | Before                                                                                     | After                                                                                                                                              |
 | ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `adaptive` prop on `List` (default `true`, inherited by items) and on `ListItem`           | Removed. Dark classes are always emitted                                                                                                           |
 | A palette `color` painted `text-palette-600`, plus `dark:text-palette-400` when `adaptive` | `text-palette-700 dark:text-palette-300`, the shared page-text shades. 600 was under 4.5:1 on white for some palettes (rose 3.75:1, violet 4.40:1) |
-| `adaptive={false}` with `white` / `black` kept the light text in dark mode                 | `white` / `black` always invert: `text-white dark:text-black`, `text-black dark:text-white`                                                        |
+| `adaptive={false}` with `white` / `black` kept the light text in dark mode                 | `white` / `black` are fixed: `text-white` / `text-black` in both themes                                                                            |
 | Examples used `color="red"` / `"blue"`                                                     | `danger` / `info` (removed accent names)                                                                                                           |

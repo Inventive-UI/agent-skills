@@ -6,15 +6,14 @@
 **Contents**
 
 - [Import](#import)
+- [Composition](#composition)
 - [Props](#props)
   - [Transfer Props (TransferProps)](#transfer-props-transferprops)
-  - [TransferItem](#transferitem)
-  - [TransferFieldNames](#transferfieldnames)
-  - [operations](#operations)
+  - [Row and name parts](#row-and-name-parts)
+  - [Operation parts](#operation-parts)
 - [Examples](#examples)
   - [Two-Way (default)](#two-way-default)
   - [One-Way with Search](#one-way-with-search)
-  - [Custom Field Names](#custom-field-names)
   - [Reorder Only / Transfer Only](#reorder-only--transfer-only)
   - [Drag and Drop](#drag-and-drop)
   - [Custom Action Buttons](#custom-action-buttons)
@@ -31,9 +30,14 @@
   - [Keyboard](#keyboard)
   - [Accessibility](#accessibility)
   - [Known Limits](#known-limits)
+- [Changes in this version](#changes-in-this-version)
+  - [Rows and titles are parts](#rows-and-titles-are-parts)
+  - [Selected rows are ghost; checkbox at the end](#selected-rows-are-ghost-checkbox-at-the-end)
+  - [TransferMove, TransferReorder and TransferSearch read their own config keys](#transfermove-transferreorder-and-transfersearch-read-their-own-config-keys)
+  - [cTag, className and style on every part](#ctag-classname-and-style-on-every-part)
 <!-- toc:end -->
 
-Dual-list control for moving items between a **source** and a **target** list, with optional reordering, search, a one-way mode and drag-and-drop. It is data-driven (`options`) and controlled (`value` + `onChange`) or uncontrolled (`defaultValue`). The two lists are `Listbox` parts, the action buttons are `Button` parts and the search boxes are `InputSearch` parts, imported statically; configure them through `listboxProps`, `operations` and `searchProps`.
+Dual-list control for moving items between a **source** and a **target** list, with optional reordering, search, a one-way mode and drag-and-drop. Its rows are children (`TransferOption`, `TransferLabel`, `TransferDivider`), and it is controlled (`value` + `onChange`) or uncontrolled (`defaultValue`). The two lists are `Listbox` parts, the action buttons are `Button` parts and the search boxes are `InputSearch` parts, imported statically; configure them through `listboxProps` and the parts written as children (`TransferMoves`, `TransferReorders`, `TransferSearch`).
 
 ---
 
@@ -44,10 +48,62 @@ Dual-list control for moving items between a **source** and a **target** list, w
 ## Import
 
 ```tsx
-import { Transfer } from "@inventive-ui/components";
+import {
+  Transfer,
+  TransferOption,
+  TransferOptionDescription,
+  TransferLabel,
+  TransferDivider,
+  TransferTitle,
+} from "@inventive-ui/components";
 // or
 import { Transfer } from "@inventive-ui/components/Transfer";
 ```
+
+---
+
+## Composition
+
+A transfer is one element whose children are its **rows** — `TransferOption` (a row: its label as text, `<Asset>`s around it, a `TransferOptionDescription`), `TransferLabel` (a group heading) and `TransferDivider`, in order — its **names** (`TransferTitle side`) and its **chrome parts**: `TransferMoves` (holding `TransferMove`s), `TransferReorders` (holding `TransferReorder`s) and `TransferSearch`. A group not written draws its default buttons; written, exactly the buttons inside it, in written order (none when empty). Parts are found only when written directly (fragments are opened); rendered anywhere else they throw. It lays out, left to right: a reorder column, the source list, the move buttons, the target list, and a second reorder column (none in `oneWay`).
+
+```text
+Transfer
+├── reorder column              source side; <TransferReorders>
+├── Listbox                     source list
+│   └── search box              <TransferSearch />
+├── move buttons                <TransferMoves>
+├── Listbox                     target list
+│   ├── search box              <TransferSearch />
+│   └── remove glyph            oneWay only
+└── reorder column              target side; not in oneWay
+```
+
+| Piece                    | What it is                                                | How you write it                                                          |
+| ------------------------ | --------------------------------------------------------- | ------------------------------------------------------------------------- |
+| Source and target lists  | Two lists of the written rows, split by `value`           | `<TransferOption value>` children, with `value` / `onChange`              |
+| Section and divider rows | Non-selectable rows between the options                   | `<TransferLabel>` and `<TransferDivider />`                               |
+| Move buttons             | Move selected / all to the target or source               | Drawn for you; `<TransferMoves>` with `<TransferMove to all?>` to choose  |
+| Reorder buttons          | Top, up, down, bottom, beside each list                   | Drawn for you; `<TransferReorders>` with `<TransferReorder to>` to choose |
+| Search box               | One in each list, above the rows                          | `<TransferSearch />` (InputSearch props); listen with `onSearch`          |
+| Remove glyph             | Per target row in one-way mode, plus the Delete key       | Drawn for you with `oneWay`                                               |
+| Names                    | The accessible names of the lists and of the move buttons | `<TransferTitle side>`, `aria-label`                                      |
+
+```tsx
+<Transfer value={targetKeys} onChange={setTargetKeys}>
+  {items}
+  <TransferTitle side="source">Available</TransferTitle>
+  <TransferTitle side="target">Assigned</TransferTitle>
+  <TransferSearch />
+  <TransferMoves>
+    <TransferMove to="target">Assign</TransferMove>
+    <TransferMove to="target" all />
+    <TransferMove to="source" />
+    <TransferMove to="source" all />
+  </TransferMoves>
+</Transfer>
+```
+
+Internally Transfer renders two `Listbox`es (rows, selection, empty state, loader), one `Button` per operation and one `InputSearch` per list. Customise them through `listboxProps`, the operation parts (an `<Asset>` before a part's text replaces its arrow, one after it follows) and `TransferSearch`'s props. Data, selection, names, `disabled` and `loading` stay with Transfer.
 
 ---
 
@@ -55,179 +111,193 @@ import { Transfer } from "@inventive-ui/components/Transfer";
 
 ### Transfer Props (`TransferProps`)
 
-| Prop                        | Type                                              | Required | Default                                  | Description                                                                                                                                                                        |
-| --------------------------- | ------------------------------------------------- | -------- | ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `options`                   | `TransferItem[] \| object[]`                      | No       | `[]`                                     | Source data: option rows plus optional `type: "label"` / `type: "divider"` rows. Any key names when `fieldNames` maps them                                                         |
-| `fieldNames`                | `TransferFieldNames`                              | No       | `{ key, label, targetLabel, disabled }`  | Which keys of each item hold the key, labels and disabled flag. Unset keys keep their defaults; numeric keys are stringified. `type` is not remapped                               |
-| `value`                     | `string[]`                                        | No       | —                                        | Keys in the target list, in target order (controlled)                                                                                                                              |
-| `defaultValue`              | `string[]`                                        | No       | `[]`                                     | Initial target keys when uncontrolled                                                                                                                                              |
-| `onChange`                  | `(nextKeys: string[]) => void`                    | No       | —                                        | Called with the next target keys after a move, a target reorder, a drag or a one-way removal                                                                                       |
-| `oneWay`                    | `boolean`                                         | No       | `false`                                  | Source → target only. Target rows get a remove glyph (and Delete key) and no selection, reorder or drag                                                                            |
-| `disabled`                  | `boolean`                                         | No       | `false`                                  | Locks every row, button and search box; applies the shared states contract on the root                                                                                             |
-| `loading`                   | `{ source?: boolean; target?: boolean }`          | No       | `{}`                                     | Shows the Listbox loader on that side and blocks every operation while either side loads                                                                                           |
-| `color`                     | `PaletteName`                                     | No       | theme colour                             | Palette for the operation buttons and the list selection                                                                                                                           |
-| `spacing`                   | `"compact" \| "standard" \| "spacious"`           | No       | theme spacing                            | Density cascaded to both Listboxes; a `listboxProps.spacing` or per-item `spacing` wins                                                                                            |
-| `radius`                    | `"none" \| "sm" \| "md" \| "lg" \| "full"`        | No       | theme radius                             | Corner radius of the columns, cascaded to both Listboxes; a `listboxProps.radius` or per-item `radius` wins                                                                        |
-| `searchable`                | `boolean`                                         | No       | `false`                                  | Renders a search box in each list (Listbox `toolbar`)                                                                                                                              |
-| `searchProps`               | `TransferSearchProps`                             | No       | —                                        | `InputSearch` props for both search boxes (`value`, `onChange`, `disabled` stay with Transfer)                                                                                     |
-| `onSearch`                  | `(side: TransferListSide, value: string) => void` | No       | —                                        | Called on every keystroke in either search box with `"source"` or `"target"`                                                                                                       |
-| `listboxProps`              | `TransferListboxProps`                            | No       | —                                        | `Listbox` props for both lists: `selectStyle`, `hoverStyle`, `size`, virtualization, empty state, … (data, selection, names, reorder, `disabled` and `loading` stay with Transfer) |
-| `operations`                | `TransferOperations`                              | No       | all eight buttons                        | `Button` props per button. A group given as `{}` hides every button in it; only the keys present in a group render                                                                 |
-| `rearrangeable`             | `boolean`                                         | No       | `false`                                  | Listbox pointer reorder inside a list. Works with an active search; off for the target in `oneWay`; ignored when `draggable` is set                                                |
-| `draggable`                 | `boolean`                                         | No       | `false`                                  | Motion drag between lists and, with `rearrangeable`, inside them. Target rows are not draggable in `oneWay`                                                                        |
-| `titles`                    | `{ source?: string; target?: string }`            | No       | `{ source: "Source", target: "Target" }` | Accessible names of the two lists (a blank title falls back to the default), woven into the operation button names                                                                 |
-| `aria-label`                | `string`                                          | No       | `"Transfer"`                             | Accessible name of the whole control (`role="group"`)                                                                                                                              |
-| `className`                 | `string`                                          | No       | —                                        | Root container classes (controls overall height and width)                                                                                                                         |
-| `listboxContainerClassName` | `string`                                          | No       | —                                        | Classes applied to both list columns                                                                                                                                               |
-| `cTag`                      | `string`                                          | No       | —                                        | Configuration tag resolved from `componentConfig.Transfer[cTag]`                                                                                                                   |
-| `ref`                       | `Ref<HTMLDivElement>`                             | No       | —                                        | Forwarded to the root element                                                                                                                                                      |
+| Prop                        | Type                                              | Required | Default         | Description                                                                                                                                                                        |
+| --------------------------- | ------------------------------------------------- | -------- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `children`                  | rows and parts                                    | No       | default buttons | `TransferOption`, `TransferLabel`, `TransferDivider`, `TransferTitle`, `TransferMoves`, `TransferReorders`, `TransferSearch`                                                       |
+| `value`                     | `string[]`                                        | No       | —               | Keys in the target list, in target order (controlled)                                                                                                                              |
+| `defaultValue`              | `string[]`                                        | No       | `[]`            | Initial target keys when uncontrolled                                                                                                                                              |
+| `onChange`                  | `(nextKeys: string[]) => void`                    | No       | —               | Called with the next target keys after a move, a target reorder, a drag or a one-way removal                                                                                       |
+| `oneWay`                    | `boolean`                                         | No       | `false`         | Source → target only. Target rows get a remove glyph (and Delete key) and no selection, reorder or drag                                                                            |
+| `disabled`                  | `boolean`                                         | No       | `false`         | Locks every row, button and search box; applies the shared states contract on the root                                                                                             |
+| `loading`                   | `{ source?: boolean; target?: boolean }`          | No       | `{}`            | Shows the Listbox loader on that side and blocks every operation while either side loads                                                                                           |
+| `color`                     | `PaletteName`                                     | No       | theme colour    | Palette for the operation buttons and the list selection                                                                                                                           |
+| `spacing`                   | `"compact" \| "standard" \| "spacious"`           | No       | theme spacing   | Density cascaded to both Listboxes; a `listboxProps.spacing` or per-item `spacing` wins                                                                                            |
+| `radius`                    | `"none" \| "sm" \| "md" \| "lg" \| "full"`        | No       | theme radius    | Corner radius of the columns, cascaded to both Listboxes; a `listboxProps.radius` or per-item `radius` wins                                                                        |
+| `onSearch`                  | `(side: TransferListSide, value: string) => void` | No       | —               | Called on every keystroke in either search box with `"source"` or `"target"`                                                                                                       |
+| `listboxProps`              | `TransferListboxProps`                            | No       | —               | `Listbox` props for both lists: `selectStyle`, `hoverStyle`, `size`, virtualization, empty state, … (data, selection, names, reorder, `disabled` and `loading` stay with Transfer) |
+| `reorderable`               | `boolean`                                         | No       | `false`         | Listbox pointer reorder inside a list. Works with an active search; off for the target in `oneWay`; ignored when `draggable` is set                                                |
+| `draggable`                 | `boolean`                                         | No       | `false`         | Motion drag between lists and, with `reorderable`, inside them. Target rows are not draggable in `oneWay`                                                                          |
+| `aria-label`                | `string`                                          | No       | `"Transfer"`    | Accessible name of the whole control (`role="group"`)                                                                                                                              |
+| `className`                 | `string`                                          | No       | —               | Root container classes (controls overall height and width)                                                                                                                         |
+| `style`                     | `CSSProperties`                                   | No       | —               | Inline styles on the root container (the element `className` lands on)                                                                                                             |
+| `listboxContainerClassName` | `string`                                          | No       | —               | Classes applied to both list columns                                                                                                                                               |
+| `cTag`                      | `string`                                          | No       | —               | Configuration tag resolved from `componentConfig.Transfer[cTag]`                                                                                                                   |
+| `ref`                       | `Ref<HTMLDivElement>`                             | No       | —               | Forwarded to the root element                                                                                                                                                      |
 
-### TransferItem
+### Row and name parts
 
-| Key           | Type                               | Description                                                                                                       |
-| ------------- | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `key`         | `string`                           | Unique key (falls back to `value`). Required on option rows                                                       |
-| `value`       | `string`                           | Fallback key when `key` is unset                                                                                  |
-| `label`       | `string`                           | Row label. Search matches it case-insensitively                                                                   |
-| `targetLabel` | `string`                           | Label used (and searched) in the target list instead of `label`                                                   |
-| `disabled`    | `boolean`                          | Locks the row: no selection, drag, move-all, Select All or one-way removal                                        |
-| `type`        | `"option" \| "label" \| "divider"` | `"label"` and `"divider"` are structural rows. Label rows are filtered by the search text; dividers always render |
-| `…`           | Listbox option props               | `prefix`, `suffix`, `description`, `spacing`, `radius`, `className` and so on pass through                        |
+| Part                        | Props                                                            | Notes                                                                                                                                                                                                                                                                     |
+| --------------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `TransferOption`            | `value`, `disabled`, `targetLabel`, `cTag`, `className`, `style` | Its text is the label (searched; unset, the `value`). An `<Asset>` before it is the row's icon, one after it sits at the end. `disabled` locks the row: no selection, drag, move-all, Select All or one-way removal. `targetLabel` replaces the label in the target list. |
+| `TransferOptionDescription` | `children`: plain text                                           | Inside a `TransferOption`: before the label text it sits above it, after it below.                                                                                                                                                                                        |
+| `TransferLabel`             | `children`, `targetLabel`, `cTag`, `className`, `style`          | A group heading; filtered by the search text. `targetLabel` replaces it in the target list.                                                                                                                                                                               |
+| `TransferDivider`           | `cTag`, `className`, `style`                                     | A line between rows; always shown.                                                                                                                                                                                                                                        |
+| `TransferTitle`             | `side`: `"source"` \| `"target"`, `children`: plain text         | Names that list (its listbox and its buttons: "Move selected items to Assigned"). Unwritten, "Source" / "Target". It draws nothing.                                                                                                                                       |
 
-### TransferFieldNames
+Each part throws when rendered outside a `Transfer`. Rows from data are a `map`:
 
-```ts
-{ key?: string; label?: string; targetLabel?: string; disabled?: string }
+```tsx
+<Transfer value={keys} onChange={setKeys}>
+  {users.map((user) => (
+    <TransferOption
+      key={user.id}
+      value={String(user.id)}
+      disabled={user.locked}
+    >
+      {user.name}
+    </TransferOption>
+  ))}
+</Transfer>
 ```
 
-### operations
+### Operation parts
 
-```ts
-{
-  transfer?: {
-    toRight?: TransferOperationProps;
-    allToRight?: TransferOperationProps;
-    toLeft?: TransferOperationProps;
-    allToLeft?: TransferOperationProps;
-  };
-  reorder?: {
-    toTop?: TransferReorderProps;
-    up?: TransferReorderProps;
-    down?: TransferReorderProps;
-    toBottom?: TransferReorderProps;
-  };
-}
+```tsx
+<TransferMoves>                       {/* the move buttons, in written order */}
+  <TransferMove to="target" />        {/* selected → target */}
+  <TransferMove to="target" all />    {/* all → target */}
+  <TransferMove to="source" />        {/* selected → source (not in oneWay) */}
+  <TransferMove to="source" all />
+</TransferMoves>
+<TransferReorders>                    {/* beside each list, in written order */}
+  <TransferReorder to="top" />
+  <TransferReorder to="up" />
+  <TransferReorder to="down" />
+  <TransferReorder to="bottom" />
+</TransferReorders>
 ```
 
-`TransferOperationProps` is `Button` props (`label`, `variant`, `color`, `size`, `prefix`, `"aria-label"`, …) plus `disabled` and `onClick(e)`. `disabled` is OR-ed with the built-in state; `onClick` runs after the built-in handler. `TransferReorderProps` is the same, but its `onClick(e, side)` receives `"source"` or `"target"` because one entry drives the matching button in both columns.
+`TransferMoves` and `TransferReorders` also take:
+
+| Prop        | Type                  | Required | Default     | Description                                                                                                             |
+| ----------- | --------------------- | -------- | ----------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `cTag`      | `string`              | No       | `undefined` | Merges `componentConfig.TransferMoves[cTag]` / `componentConfig.TransferReorders[cTag]` under its props; own props win. |
+| `className` | `string`              | No       | `undefined` | After the button column's own classes: the move column, or each reorder column (beside both lists).                     |
+| `style`     | `React.CSSProperties` | No       | `undefined` | Inline styles on the same column(s), merged over its own.                                                               |
+
+`TransferMove` and `TransferReorder` take `Button` props (`variant`, `appearance`, `color`, `size`, `className`, `aria-label`, …, but not `type`) plus `disabled` and `onClick`. The icon is Transfer's arrow; an `<Asset>` written before the part's text replaces it, the text is a visible label (and the accessible name), and an `<Asset>` after it follows. `disabled` is OR-ed with the built-in state; `onClick` runs after the built-in handler. `TransferReorder`'s `onClick(e, side)` receives `"source"` or `"target"`, because one part drives the matching button in both columns.
 
 ---
 
 ## Examples
+
+`items` below stands for the written rows:
+
+```tsx
+const items = (
+  <>
+    <TransferLabel>Fruits</TransferLabel>
+    <TransferOption value="1">Apple</TransferOption>
+    <TransferOption value="2">Banana</TransferOption>
+  </>
+);
+```
 
 ### Two-Way (default)
 
 ```tsx
 const [targetKeys, setTargetKeys] = useState<string[]>(["2"]);
 
-<Transfer
-  options={[
-    { type: "label", label: "Fruits" },
-    { key: "1", label: "Apple" },
-    { key: "2", label: "Banana" },
-    { key: "3", label: "Cherry" },
-  ]}
-  value={targetKeys}
-  onChange={setTargetKeys}
-/>;
+<Transfer value={targetKeys} onChange={setTargetKeys}>
+  <TransferLabel>Fruits</TransferLabel>
+  <TransferOption value="1">Apple</TransferOption>
+  <TransferOption value="2">Banana</TransferOption>
+  <TransferOption value="3">Cherry</TransferOption>
+</Transfer>;
 ```
 
 ### One-Way with Search
 
 ```tsx
 <Transfer
-  options={items}
   value={targetKeys}
   onChange={setTargetKeys}
   oneWay
-  searchable
   onSearch={(side, query) => console.log(side, query)}
-/>
-```
-
-### Custom Field Names
-
-```tsx
-<Transfer
-  options={[
-    { id: 1, name: "Asha Verma", short: "Asha" },
-    { id: 2, name: "Ravi Kumar", locked: true },
-  ]}
-  fieldNames={{
-    key: "id",
-    label: "name",
-    targetLabel: "short",
-    disabled: "locked",
-  }}
-  value={targetKeys} // ["1"], keys are strings
-  onChange={setTargetKeys}
-/>
+>
+  {items}
+  <TransferSearch />
+</Transfer>
 ```
 
 ### Reorder Only / Transfer Only
 
 ```tsx
 // Reorder buttons only
-<Transfer options={items} value={targetKeys} onChange={setTargetKeys} operations={{ transfer: {} }} />
+<Transfer value={targetKeys} onChange={setTargetKeys}>
+  {items}
+  <TransferMoves />
+</Transfer>
 
 // Transfer buttons only
-<Transfer options={items} value={targetKeys} onChange={setTargetKeys} operations={{ reorder: {} }} />
+<Transfer value={targetKeys} onChange={setTargetKeys}>
+  {items}
+  <TransferReorders />
+</Transfer>
 ```
 
 ### Drag and Drop
 
 ```tsx
 // Between lists only
-<Transfer options={items} value={targetKeys} onChange={setTargetKeys} draggable />
+<Transfer value={targetKeys} onChange={setTargetKeys} draggable>
+  {items}
+</Transfer>
 
 // Between and inside lists
-<Transfer options={items} value={targetKeys} onChange={setTargetKeys} draggable rearrangeable />
+<Transfer value={targetKeys} onChange={setTargetKeys} draggable reorderable>
+  {items}
+</Transfer>
 
 // Inside lists only, handled by the Listbox
-<Transfer options={items} value={targetKeys} onChange={setTargetKeys} rearrangeable />
+<Transfer value={targetKeys} onChange={setTargetKeys} reorderable>
+  {items}
+</Transfer>
 ```
 
 ### Custom Action Buttons
 
 ```tsx
-<Transfer
-  options={items}
-  value={targetKeys}
-  onChange={setTargetKeys}
-  operations={{
-    transfer: {
-      toRight: { label: "Send", variant: "outline", color: "success" },
-      toLeft: { label: "Return", variant: "outline", color: "danger" },
-      allToRight: { "aria-label": "Send everything" },
-      allToLeft: { "aria-label": "Return everything" },
-    },
-    reorder: {
-      up: { onClick: (e, side) => track(`${side} moved up`) },
-    },
-  }}
-/>
+<Transfer value={targetKeys} onChange={setTargetKeys}>
+  {items}
+  <TransferMoves>
+    <TransferMove to="target" variant="outline" color="success">
+      Send
+    </TransferMove>
+    <TransferMove to="target" all aria-label="Send everything" />
+    <TransferMove to="source" variant="outline" color="danger">
+      Return
+    </TransferMove>
+    <TransferMove to="source" all aria-label="Return everything" />
+  </TransferMoves>
+  <TransferReorders>
+    <TransferReorder to="up" onClick={(e, side) => track(`${side} moved up`)} />
+  </TransferReorders>
+</Transfer>
 ```
 
 ### Titles and Accessible Names
 
 ```tsx
 <Transfer
-  options={items}
   value={targetKeys}
   onChange={setTargetKeys}
-  titles={{ source: "Available", target: "Assigned" }}
   aria-label="Assign reviewers"
-/>
+>
+  {items}
+  <TransferTitle side="source">Available</TransferTitle>
+  <TransferTitle side="target">Assigned</TransferTitle>
+</Transfer>
 // group:     "Assign reviewers"
 // listboxes: "Available", "Assigned"
 // buttons:   "Move selected items to Assigned", "Available: move selected up", …
@@ -236,15 +306,19 @@ const [targetKeys, setTargetKeys] = useState<string[]>(["2"]);
 ### Loading and Disabled
 
 ```tsx
-<Transfer options={items} value={targetKeys} loading={{ source: true }} />
-<Transfer options={items} value={targetKeys} disabled searchable />
+<Transfer value={targetKeys} loading={{ source: true }}>
+  {items}
+</Transfer>
+<Transfer value={targetKeys} disabled>
+  {items}
+  <TransferSearch />
+</Transfer>
 ```
 
 ### Styling the Inner Lists
 
 ```tsx
 <Transfer
-  options={items}
   value={targetKeys}
   onChange={setTargetKeys}
   spacing="compact"
@@ -256,7 +330,9 @@ const [targetKeys, setTargetKeys] = useState<string[]>(["2"]);
   }}
   className="h-80"
   listboxContainerClassName="w-72"
-/>
+>
+  {items}
+</Transfer>
 ```
 
 ---
@@ -273,7 +349,7 @@ Listbox (and ListboxItem, ScrollArea, Checkbox through it), Button and Input (`I
 
 ### Controlled Only
 
-`value` and `onChange` are the only state the consumer owns; leave `value` unset and pass `defaultValue` to let Transfer keep the target keys itself. Source order is internal: reordering the source never calls `onChange`, and it resets when `options` changes.
+`value` and `onChange` are the only state the consumer owns; leave `value` unset and pass `defaultValue` to let Transfer keep the target keys itself. Source order is internal: reordering the source never calls `onChange`, and it resets when the written rows change.
 
 ### Search Semantics
 
@@ -281,7 +357,7 @@ Case-insensitive substring match on string labels, per list. Label rows are matc
 
 ### Reorder Semantics
 
-Both `rearrangeable` and `draggable` apply the new order to the full list, so rows hidden by a search keep their place and are never dropped from `onChange`. The reorder buttons act on the current selection; their disabled state follows the full list, not the filtered view. When both props are set, `draggable` wins and the Listbox pointer reorder is switched off, because the two would fight over the same rows.
+Both `reorderable` and `draggable` apply the new order to the full list, so rows hidden by a search keep their place and are never dropped from `onChange`. The reorder buttons act on the current selection; their disabled state follows the full list, not the filtered view. When both props are set, `draggable` wins and the Listbox pointer reorder is switched off, because the two would fight over the same rows.
 
 ### One-Way Semantics
 
@@ -293,10 +369,42 @@ Row navigation, selection, type-ahead and Select All come from the Listbox. The 
 
 ### Accessibility
 
-Root `role="group"` named by `aria-label`. Each list is a named `listbox` (`aria-multiselectable`). Every operation button is icon-only with a generated accessible name derived from `titles`; a consumer `label` or `"aria-label"` on an entry replaces it. `disabled` and `loading` set `data-disabled` / `data-loading` on the root (a `static` host in the shared states contract); each Listbox sets `aria-busy` / `aria-disabled` on its own `role="listbox"`. Transfer warns in development when both titles are the same.
+Root `role="group"` named by `aria-label`. Each list is a named `listbox` (`aria-multiselectable`). Every operation button is icon-only with a generated accessible name derived from the `TransferTitle`s; a consumer `label` or `"aria-label"` on an entry replaces it. `disabled` and `loading` set `data-disabled` / `data-loading` on the root (a `static` host in the shared states contract); each Listbox sets `aria-busy` / `aria-disabled` on its own `role="listbox"`. Transfer warns in development when both titles are the same.
 
 ### Known Limits
 
 - Column width and height are fixed (`w-64`, `h-96`); override with `className` and `listboxContainerClassName`.
-- Built-in strings (`Search here`, `n items`, the generated button names) are English only; `titles` and per-entry `"aria-label"` are the localisation hooks.
-- An empty list shows the Listbox empty state titled "No items"; override it with `listboxProps.emptyContent` (a config or a node).
+- Built-in strings (`Search here`, `n items`, the generated button names) are English only; `TransferTitle` and per-entry `"aria-label"` are the localisation hooks.
+- An empty list shows the Listbox empty state titled "No items" (a `ListboxEmpty` Transfer writes); it is not configurable through `listboxProps`.
+
+## Changes in this version
+
+- **`rearrangeable` is `reorderable`.** Same behaviour, new name. No alias: `rearrangeable` is a type error.
+
+- **Accessibility fixes.** A one-way target (a result list) no longer claims `aria-multiselectable`. A disabled Transfer's group is `aria-disabled`, and when disabling takes focus from a control, focus moves to the group instead of `<body>`. The result list's `aria-keyshortcuts` lists both Delete and Backspace.
+
+### Rows and titles are parts
+
+| Before                                                                           | After                                                                                                 |
+| -------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `options={[{ key, label, targetLabel, disabled, prefix, suffix, description }]}` | `<TransferOption value targetLabel disabled>` with text, `<Asset>`s and `<TransferOptionDescription>` |
+| `{ type: "label", label }`, `{ type: "divider" }`                                | `<TransferLabel>`, `<TransferDivider />`                                                              |
+| `fieldNames`                                                                     | removed: write the rows (a `map` over your data)                                                      |
+| `titles={{ source, target }}`                                                    | `<TransferTitle side="source">…</TransferTitle>`                                                      |
+
+`TransferItem` and `TransferFieldNames` are no longer exported. No aliases: TypeScript rejects `options`, `fieldNames` and `titles`.
+
+### Selected rows are ghost; checkbox at the end
+
+A selected row is now `ghost` (no fill), and the row checkbox sits at the end. Keep the old look
+with `listboxProps={{ selectStyle: { variant: "solid" }, indicator: { icon: "default", placement: "start" } }}`.
+
+### `TransferMove`, `TransferReorder` and `TransferSearch` read their own config keys
+
+Their `cTag` used to be handed on unresolved to the buttons and search inputs, so it looked up
+`componentConfig.Button` / `componentConfig.InputSearch` instead. Each now reads
+`componentConfig.TransferMove`, `TransferReorder` or `TransferSearch`.
+
+### `cTag`, `className` and `style` on every part
+
+`TransferMoves` and `TransferReorders` take all three (see [Operation parts](#operation-parts)).

@@ -6,11 +6,12 @@
 **Contents**
 
 - [Import](#import)
+- [Composition](#composition)
 - [Basic usage](#basic-usage)
   - [With a trigger](#with-a-trigger)
+  - [Inline menus](#inline-menus)
 - [Props](#props)
   - [Menu (MenuProps)](#menu-menuprops)
-  - [MenuList (MenuListProps)](#menulist-menulistprops)
   - [MenuItem (MenuItemProps)](#menuitem-menuitemprops)
   - [MenuItemData (the options array entry type)](#menuitemdata-the-options-array-entry-type)
 - [Examples](#examples)
@@ -23,7 +24,6 @@
   - [focusOnOpen="selected" (auto-focus the active item)](#focusonopenselected-auto-focus-the-active-item)
   - [Disabled and loading items](#disabled-and-loading-items)
   - [Styling](#styling)
-  - [Standalone MenuList](#standalone-menulist)
 - [Notes](#notes)
   - [Row rendering and the aria-activedescendant focus model](#row-rendering-and-the-aria-activedescendant-focus-model)
   - [Activation is centralized in MenuList](#activation-is-centralized-in-menulist)
@@ -33,30 +33,104 @@
   - [Re-opening with keepMounted](#re-opening-with-keepmounted)
   - [MenuItem.onClick signature](#menuitemonclick-signature)
   - [What changed from the previous Menu](#what-changed-from-the-previous-menu)
+- [Changes in this version](#changes-in-this-version)
+  - [A callback ref works](#a-callback-ref-works)
+  - [onClose removed; onClick gets the event; MenuSwitcher (breaking)](#onclose-removed-onclick-gets-the-event-menuswitcher-breaking)
+  - [cTag, className and style on every part](#ctag-classname-and-style-on-every-part)
 <!-- toc:end -->
 
 A dropdown menu surface, composed like MUI's `<Menu>`/`<MenuItem>`: an
-`anchorEl`-positioned, portaled panel driven by `open`/`onClose`, populated
+`anchorEl`-positioned, portaled panel driven by `open`/`onOpenChange`, populated
 with JSX `<MenuItem>` children, an `options` data array, or both. Every `MenuItem` row
 renders the standalone `ListboxItem` component (unmodified, imported
 directly), so all of ListboxItem's sizes, variants/appearances, indicators,
 and `prefix`/`suffix`/`infix` content are available on `MenuItem` directly.
 
-Same split as MUI: `Menu` (`Popover`-equivalent — anchoring, portal,
-closing) wraps `MenuList` (keyboard navigation over `MenuItem` children).
-`MenuList` has no positioning/closing concerns of its own, so it also works
-standalone — see [MenuList](#menulist-menulistprops) and
-[Standalone MenuList](#standalone-menulist) below.
+Internally the same split as MUI: `Menu` (`Popover`-equivalent — anchoring,
+portal, closing) wraps `MenuList` (keyboard navigation over `MenuItem`
+children). `MenuList` is not exported — `Menu` draws it for you, so every
+menu gets its navigation, selection and focus handling. The Notes below
+still name it where they describe how that works.
 
 ---
 
 ## Import
 
 ```tsx
-import { Menu, MenuList, MenuItem } from "@inventive-ui/components";
+import {
+  Menu,
+  MenuItem,
+  ListboxItemIndicator,
+  ListboxItemLabel,
+} from "@inventive-ui/components";
+import { Asset } from "@inventive-ui/components";
 // or
-import { Menu, MenuList, MenuItem } from "@inventive-ui/components";
+import { Menu, MenuItem } from "@inventive-ui/components";
+import {
+  ListboxItemIndicator,
+  ListboxItemLabel,
+} from "@inventive-ui/components";
+import { Asset } from "@inventive-ui/framework/assets";
 ```
+
+---
+
+## Composition
+
+A menu is written as one `Menu` element whose **children are its parts**: `MenuItem` rows and `MenuDivider`s in the order written (the `options` prop draws rows from data in front of them), plus an optional `MenuHeader` and `MenuFooter`, which the menu pins above and below the list wherever they are written. `Menu` draws the surface, and `MenuItem` draws each row through `ListboxItem`.
+
+```text
+Menu
+├── MenuTrigger                 or anchorEl + open
+├── MenuHeader                  pinned above the list (cTag, className, style)
+├── role="menu" list           drawn for you (not exported)
+│   └── MenuItem                one per row (or from items: label=, prefix=… fields)
+│       ├── ListboxItemIndicator   checkbox / radio / tick, where written
+│       ├── Asset               before the text
+│       ├── ListboxItemLabel    or plain text
+│       │   └── ListboxItemDescription
+│       ├── Asset               after the text
+│       ├── options=            opens a submenu, with an arrow at the row's end
+│       └── MenuSwitcher        optional: styles that arrow (cTag, className, style)
+│   └── MenuDivider             a line between rows, where written
+└── MenuFooter                  pinned below the list (cTag, className, style)
+```
+
+| Piece                      | What it is                                                           | How you write it                                                                                                                       |
+| -------------------------- | -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `MenuTrigger`              | The element that opens the menu and anchors it                       | A `MenuTrigger` part wrapping it, or your own button with `anchorEl` + `open` + `onOpenChange`                                         |
+| Surface                    | The portaled, positioned panel                                       | Drawn for you; change it with `placement`, `variant`, `size`, `radius`, `disablePortal`, or `inline` for a menu in the page flow       |
+| `MenuItem`                 | One row: label, description, and the content around it               | `<MenuItem value="…">Label</MenuItem>` children, or an `options` entry                                                                 |
+| Row content                | An asset or element before, between and after the label              | `<Asset>`s, addons and `ListboxItemLabel` / `ListboxItemDescription` as `MenuItem` children (data items: `prefix`, `suffix`, … fields) |
+| Indicator                  | A radio, checkbox or tick for a selectable row                       | The `indicator` prop on the `MenuItem` (`role="menuitemcheckbox"` or `"menuitemradio"`)                                                |
+| Submenu                    | A flyout of nested rows                                              | `options` on a `MenuItem`                                                                                                              |
+| `MenuSwitcher`             | Styles a submenu item's arrow (`@right`, `@left` right to left)      | `<MenuSwitcher />` inside that `MenuItem`; `cTag`, `className`, `style` only                                                           |
+| `MenuDivider`              | A line between rows; not a stop for the arrow keys                   | `<MenuDivider />` where it goes (data items: `divider: true`); `cTag`, `className`, `style`                                            |
+| `MenuHeader`, `MenuFooter` | Content pinned above and below the list, outside keyboard navigation | Written among the children; `cTag`, `className`, `style`                                                                               |
+| List                       | The keyboard-navigated `role="menu"` list inside the surface         | Drawn for you; style it with `classNames.list` / `styles.list` and put its ARIA props on `Menu`                                        |
+
+```tsx
+<Menu>
+  <MenuTrigger>
+    <Button>
+      Export
+      <ButtonIndicator />
+    </Button>
+  </MenuTrigger>
+  <MenuHeader>Format</MenuHeader>
+  <MenuItem value="pdf" onClick={exportPdf}>
+    <Asset value={{ type: "icon", name: "@download" }} />
+    <ListboxItemLabel>PDF</ListboxItemLabel>
+  </MenuItem>
+  <MenuItem value="csv">CSV</MenuItem>
+  <MenuDivider />
+  <MenuItem value="more" options={[{ value: "xls", label: "Excel" }]}>
+    More formats
+  </MenuItem>
+</Menu>
+```
+
+Around the menu: **`MenuContext`** / **`useMenuContext`** expose the menu's size, radius, variant, spacing and active index to your own rows. Rows, dividers, header and footer are matched by `Symbol.for` brands, so wrappers from another module copy still count.
 
 ---
 
@@ -71,7 +145,11 @@ function AccountMenu() {
   return (
     <>
       <button onClick={(e) => setAnchorEl(e.currentTarget)}>Account</button>
-      <Menu anchorEl={anchorEl} open={open} onClose={handleClose}>
+      <Menu
+        anchorEl={anchorEl}
+        open={open}
+        onOpenChange={(open) => !open && handleClose()}
+      >
         <MenuItem value="profile" onClick={handleClose}>
           Profile
         </MenuItem>
@@ -103,7 +181,7 @@ not accepted — pass the rendered element instead.
 Hand `Menu` the button that opens it and skip the `anchorEl` state:
 
 ```tsx
-<Menu trigger={<Button label="Export" indicator />}>
+<Menu><MenuTrigger><Button label="Export"><ButtonIndicator /></Button></MenuTrigger>
   <MenuItem value="pdf">PDF</MenuItem>
   <MenuItem value="csv">CSV</MenuItem>
 </Menu>
@@ -111,7 +189,7 @@ Hand `Menu` the button that opens it and skip the `anchorEl` state:
 // Split button: a ButtonGroup joins the action and the trigger
 <ButtonGroup aria-label="Save">
   <Button label="Save" onClick={handleSave} />
-  <Menu placement="bottom-end" trigger={<Button indicator aria-label="More save options" />}>
+  <Menu placement="bottom-end"><MenuTrigger><Button aria-label="More save options"><ButtonIndicator /></Button></MenuTrigger>
     <MenuItem value="draft">Save as draft</MenuItem>
   </Menu>
 </ButtonGroup>
@@ -119,112 +197,117 @@ Hand `Menu` the button that opens it and skip the `anchorEl` state:
 
 The menu is named by its trigger unless you pass `aria-label` / `aria-labelledby`. Pass `open` + `onOpenChange` to control it.
 
+### Inline menus
+
+`inline` draws the menu where it is written, in the page flow and always shown — for spec
+pages, docs and always-visible demos:
+
+```tsx
+<Menu inline aria-label="Edit">
+  <MenuItem value="cut">Cut</MenuItem>
+  <MenuItem value="copy">Copy</MenuItem>
+</Menu>
+```
+
+It keeps everything the list does (arrow-key navigation, selection, submenus, `MenuHeader` /
+`MenuFooter`, every style prop) and drops everything a popup does:
+
+- No anchor, positioning or portal: the surface is a static box; `className` and `style` size
+  and place it like any element. `open`, `defaultOpen`, `anchorEl`, `MenuTrigger`, `placement`,
+  `container`, `disablePortal`, `keepMounted` and `scrollBehavior` do not apply (a trigger or
+  `anchorEl` logs a development warning and is ignored).
+- It never closes: no `onOpenChange(false)`, no click-outside or Escape handling, and selecting an item
+  does not close it.
+- It is one stop in the page's Tab order instead of trapping Tab, and it does not take focus
+  on mount unless you pass `autoFocus`.
+
+For a persistent list of choices in a product UI (not an action menu), prefer
+[`Listbox`](Listbox.md): `role="menu"` is meant for menus of actions.
+
 ---
 
 ## Props
 
 ### `Menu` (`MenuProps`)
 
-| Prop                   | Type                                                                                                                                                                | Default           | Description                                                                                                                                                                                                                                                                                                                                                                                                |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `trigger`              | `ReactElement`                                                                                                                                                      | —                 | The element that opens the menu (usually a `Button` with `indicator`, or an `IconButton`). The menu renders it, anchors to it, toggles on its click, opens on ArrowDown/ArrowUp, returns focus to it on close and sets its `aria-haspopup`, `aria-expanded` and `aria-controls`. Its own `onClick`/`onKeyDown` run first; `preventDefault()` there skips the toggle. See [With a trigger](#with-a-trigger) |
-| `open`                 | `boolean`                                                                                                                                                           | —                 | Whether the menu is visible. Required without `trigger`; with one, leave it unset for an uncontrolled menu                                                                                                                                                                                                                                                                                                 |
-| `defaultOpen`          | `boolean`                                                                                                                                                           | `false`           | Initial open state when `open` is unset                                                                                                                                                                                                                                                                                                                                                                    |
-| `onOpenChange`         | `(open: boolean) => void`                                                                                                                                           | —                 | Called whenever the menu asks to open or close (alongside `onClose` on close)                                                                                                                                                                                                                                                                                                                              |
-| `anchorEl`             | `Element \| (() => Element \| null) \| null`                                                                                                                        | —                 | Element (or a function returning it) the menu is positioned against                                                                                                                                                                                                                                                                                                                                        |
-| `onClose`              | `(event, reason) => void`                                                                                                                                           | —                 | Fired on backdrop click, Escape, or (with `closeOnSelect`) item activation, with `reason` `"backdropClick"`, `"escapeKeyDown"` or `"itemClick"`. `MenuCloseReason` also lists `"tabKeyDown"`, but Tab never closes the menu (it cycles the items)                                                                                                                                                          |
-| `children`             | `ReactNode`                                                                                                                                                         | —                 | `MenuItem` elements (any other nodes pass through untouched, e.g. a custom header)                                                                                                                                                                                                                                                                                                                         |
-| `options`              | `MenuItemData[] \| object[]`                                                                                                                                        | —                 | Render `MenuItem`s from data instead of (or alongside) `children` — rendered _before_ `children`. See [Data-driven items array](#data-driven-items-array)                                                                                                                                                                                                                                                  |
-| `fieldNames`           | `{ value?, label?, disabled?, options?, description? }`                                                                                                             | default key names | Which keys of each `options` entry hold the value, label, disabled flag, submenu items and description (a plain string becomes `{ text }`). Unset keys keep their defaults; numeric values are stringified. Applies at every submenu depth. See [Custom field names](#custom-field-names)                                                                                                                  |
-| `header`               | `ReactNode`                                                                                                                                                         | —                 | Pinned above the item list; doesn't scroll with it even when `maxHeight` makes the list scrollable. Not part of keyboard navigation                                                                                                                                                                                                                                                                        |
-| `footer`               | `ReactNode`                                                                                                                                                         | —                 | Pinned below the item list; same scrolling behavior as `header`                                                                                                                                                                                                                                                                                                                                            |
-| `placement`            | `"bottom-start" \| "bottom-end" \| "bottom" \| "top-start" \| "top-end" \| "top" \| "end-top" \| "end-bottom" \| "end" \| "start-top" \| "start-bottom" \| "start"` | `"bottom-start"`  | Preferred placement relative to `anchorEl`; flips to fit the viewport. Logical: `start`/`end` mirror in RTL. The `end-*`/`start-*` (side) placements are what submenus use by default                                                                                                                                                                                                                      |
-| `autoFocus`            | `boolean`                                                                                                                                                           | `true`            | Focus the first (or selected) item when the menu opens                                                                                                                                                                                                                                                                                                                                                     |
-| `disableAutoFocusItem` | `boolean`                                                                                                                                                           | `false`           | Skip auto-focusing an item on open                                                                                                                                                                                                                                                                                                                                                                         |
-| `variant`              | `"solid-outline" \| "solid" \| "outline" \| "ghost"`                                                                                                                | `"solid-outline"` | Surface treatment, as on the Listbox container: `solid-outline` filled with a border, `solid` filled without one, `outline` a border only, `ghost` neither (no shadow). Cascades to submenus.                                                                                                                                                                                                              |
-| `focusOnOpen`          | `"first" \| "selected"`                                                                                                                                             | `"first"`         | Which item takes focus when the menu opens: the first enabled one, or the `MenuItem` with `selected` set (falling back to the first).                                                                                                                                                                                                                                                                      |
-| `size`                 | `MenuSize`                                                                                                                                                          | `"base"`          | Default size cascaded to `MenuItem`s that don't set their own `size`                                                                                                                                                                                                                                                                                                                                       |
-| `radius`               | `MenuRadius` (`"none" \| "sm" \| "md" \| "lg" \| "full"`)                                                                                                           | theme radius      | Corner radius of the surface, overriding the theme. Cascades to submenu flyouts so a nested menu matches its root. `full` is the largest panel corner (`rounded-2xl`), not a pill — a stadium-shaped menu clips its own header and item highlights.                                                                                                                                                        |
-| `spacing`              | `MenuSpacing` (`"compact" \| "standard" \| "spacious"`)                                                                                                             | theme spacing     | Density of the item list — its padding and the gap between items. Cascades to submenus.                                                                                                                                                                                                                                                                                                                    |
-| `maxHeight`            | `number \| string`                                                                                                                                                  | —                 | Caps the item list's height and makes it scrollable. `header`/`footer` sit outside the cap — to bound the whole surface, use a `max-h-*` class on `className`                                                                                                                                                                                                                                              |
-| `minWidth`             | `number \| string`                                                                                                                                                  | `180`             | Minimum width of the surface                                                                                                                                                                                                                                                                                                                                                                               |
-| `closeOnSelect`        | `boolean`                                                                                                                                                           | `true`            | Whether activating an item closes the menu                                                                                                                                                                                                                                                                                                                                                                 |
-| `keepMounted`          | `boolean`                                                                                                                                                           | `false`           | Keep the surface mounted (hidden) while closed                                                                                                                                                                                                                                                                                                                                                             |
-| `container`            | `Element \| null`                                                                                                                                                   | `document.body`   | Portal target                                                                                                                                                                                                                                                                                                                                                                                              |
-| `disablePortal`        | `boolean`                                                                                                                                                           | `false`           | Render inline instead of portaling                                                                                                                                                                                                                                                                                                                                                                         |
-| `scrollBehavior`       | `"follow" \| "close" \| "lock"`                                                                                                                                     | `"close"`         | What the open menu does when the page scrolls: `"close"` dismisses it like a click outside (`onClose` gets `"backdropClick"`), `"follow"` keeps it attached to its anchor, `"lock"` stops the page scrolling while it is open. Scrolling inside the menu never closes it.                                                                                                                                  |
-| `id`                   | `string`                                                                                                                                                            | —                 | `id` for the `role="menu"` element                                                                                                                                                                                                                                                                                                                                                                         |
-| `className`            | `string`                                                                                                                                                            | —                 | Extra classes on the surface, merged last so they win conflicts                                                                                                                                                                                                                                                                                                                                            |
-| `style`                | `CSSProperties`                                                                                                                                                     | —                 | Inline styles on the surface. `top`/`left`/`visibility`/`pointerEvents` are computed and always win; a `minWidth` here beats the `minWidth` prop                                                                                                                                                                                                                                                           |
-| `classNames`           | `Partial<Record<MenuPart, string>>`                                                                                                                                 | —                 | Extra classes for the surface's inner parts — `header`, `footer`, `scrollRegion`, `list`. See [Styling](#styling)                                                                                                                                                                                                                                                                                          |
-| `styles`               | `Partial<Record<MenuPart, CSSProperties>>`                                                                                                                          | —                 | Inline styles for the same parts. A `maxHeight` on `scrollRegion` beats the `maxHeight` prop                                                                                                                                                                                                                                                                                                               |
-| `as`                   | `"div" \| "section" \| "nav"`                                                                                                                                       | `"div"`           | Element the surface (header + `role="menu"` list + footer) renders as. Any other value falls back to `"div"` (dev warning). `MenuItem`'s `as` is `"div" \| "li" \| "a"` (same as `ListboxItem`); with `as="a"` pass `href` — Enter on the active row clicks the link for real.                                                                                                                             |
-| `cTag`                 | `string`                                                                                                                                                            | —                 | Component-configuration/analytics tag — merges `componentConfig.Menu[cTag]` (from `IUIProvider`) under the props; explicit props win                                                                                                                                                                                                                                                                       |
-| `aria-*`               | any `AriaAttributes`                                                                                                                                                | —                 | Any standard `aria-*` prop, forwarded onto the `role="menu"` element                                                                                                                                                                                                                                                                                                                                       |
-| `ref`                  | `Ref<HTMLElement>`                                                                                                                                                  | —                 | Forwards to the surface's root DOM element (the outer "paper", not the inner `role="menu"` list)                                                                                                                                                                                                                                                                                                           |
-| `menuListProps`        | `Partial<Omit<MenuListProps, "children" \| "onItemSelect">>`                                                                                                        | —                 | Extra props forwarded to the internal `MenuList` (overrides `Menu`'s own `variant`/`size`/`autoFocus`, etc.)                                                                                                                                                                                                                                                                                               |
-
-### `MenuList` (`MenuListProps`)
-
-The keyboard-navigable list `Menu` wraps in its positioned surface — usable
-standalone (no `anchorEl`/`open`/portal/closing), see
-[Standalone MenuList](#standalone-menulist) below.
-
-| Prop            | Type                                                    | Default           | Description                                                                                                                                                                                                                                                                               |
-| --------------- | ------------------------------------------------------- | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `children`      | `ReactNode`                                             | —                 | `MenuItem` elements (other nodes pass through untouched)                                                                                                                                                                                                                                  |
-| `options`       | `MenuItemData[] \| object[]`                            | —                 | Render `MenuItem`s from data instead of (or alongside) `children` — rendered _before_ `children`, and indexed together with it for keyboard nav                                                                                                                                           |
-| `fieldNames`    | `{ value?, label?, disabled?, options?, description? }` | default key names | Which keys of each `options` entry hold the value, label, disabled flag, submenu items and description (a plain string becomes `{ text }`). Unset keys keep their defaults; numeric values are stringified. Applies at every submenu depth. See [Custom field names](#custom-field-names) |
-| `autoFocus`     | `boolean`                                               | `false`           | Focus the first (or selected, for `focusOnOpen="selected"`) item on **mount** — standalone convenience. `Menu` instead drives focus imperatively (see [Notes](#re-opening-with-keepmounted))                                                                                              |
-| `variant`       | `"solid-outline" \| "solid" \| "outline" \| "ghost"`    | —                 | Surface treatment cascaded to submenu flyouts (the list itself paints no surface).                                                                                                                                                                                                        |
-| `focusOnOpen`   | `"first" \| "selected"`                                 | `"first"`         | Same meaning as `Menu.focusOnOpen`, for `autoFocus`.                                                                                                                                                                                                                                      |
-| `size`          | `MenuSize`                                              | `"base"`          | Default size cascaded to `MenuItem`s that don't set their own                                                                                                                                                                                                                             |
-| `radius`        | `MenuRadius`                                            | theme radius      | Cascaded to submenu surfaces; the list itself paints no surface.                                                                                                                                                                                                                          |
-| `spacing`       | `MenuSpacing`                                           | theme spacing     | Density of this list — its padding and the gap between items. Cascades to submenus.                                                                                                                                                                                                       |
-| `trapTab`       | `boolean`                                               | `false`           | Cycle Tab/Shift+Tab through items instead of letting focus leave. `Menu` sets this to `true`; standalone/inline usage defaults to `false` so keyboard users can tab past it                                                                                                               |
-| `onItemSelect`  | `(value: string, index: number) => void`                | —                 | Fired when an item is activated (click, or Enter/Space while highlighted)                                                                                                                                                                                                                 |
-| `onArrowBack`   | `() => void`                                            | —                 | Fired on the arrow key pointing back toward the parent list: ArrowLeft in LTR, ArrowRight in RTL. Used internally to close a submenu; no built-in meaning for a top-level list                                                                                                            |
-| `closeOnSelect` | `boolean`                                               | `true`            | Whether activating an item is expected to close the surface; cascaded through context so submenus inherit it. `Menu` sets it from its own `closeOnSelect`                                                                                                                                 |
-| `cTag`          | `string`                                                | —                 | Merges `componentConfig.MenuList[cTag]` under the props; explicit props win                                                                                                                                                                                                               |
-| `className`     | `string`                                                | —                 | Extra classes on the `role="menu"` element                                                                                                                                                                                                                                                |
-| `style`         | `CSSProperties`                                         | —                 | Inline styles on the `role="menu"` element (any other `HTMLAttributes` are forwarded too)                                                                                                                                                                                                 |
-
-`MenuList` forwards a ref of type `MenuListHandle` (`{ focusFirstItem, focusSelectedItem }`), not a DOM node — `Menu` uses it to (re-)focus the right item imperatively on open.
+| Prop                   | Type                                                                                                                                                                | Default                                          | Description                                                                                                                                                                                                                                                                               |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `open`                 | `boolean`                                                                                                                                                           | —                                                | Whether the menu is visible. Required without a `MenuTrigger`; with one, leave it unset for an uncontrolled menu                                                                                                                                                                          |
+| `defaultOpen`          | `boolean`                                                                                                                                                           | `false`                                          | Initial open state when `open` is unset                                                                                                                                                                                                                                                   |
+| `onOpenChange`         | `(open: boolean) => void`                                                                                                                                           | —                                                | Called whenever the menu asks to open or close: `false` for a click outside, Escape, a page scroll or (with `closeOnSelect`) an item pick                                                                                                                                                 |
+| `anchorEl`             | `Element \| (() => Element \| null) \| null`                                                                                                                        | —                                                | Element (or a function returning it) the menu is positioned against                                                                                                                                                                                                                       |
+| `children`             | `ReactNode`                                                                                                                                                         | —                                                | `MenuItem` rows and `MenuDivider`s, in order, and a `MenuHeader` / `MenuFooter` (pinned above / below the list, wherever written). Any other node passes through into the list untouched                                                                                                  |
+| `options`              | `MenuItemData[] \| object[]`                                                                                                                                        | —                                                | Render `MenuItem`s from data instead of (or alongside) `children` — rendered _before_ `children`. See [Data-driven items array](#data-driven-items-array)                                                                                                                                 |
+| `fieldNames`           | `{ value?, label?, disabled?, options?, description? }`                                                                                                             | default key names                                | Which keys of each `options` entry hold the value, label, disabled flag, submenu items and description (a plain string becomes `{ text }`). Unset keys keep their defaults; numeric values are stringified. Applies at every submenu depth. See [Custom field names](#custom-field-names) |
+| `placement`            | `"bottom-start" \| "bottom-end" \| "bottom" \| "top-start" \| "top-end" \| "top" \| "end-top" \| "end-bottom" \| "end" \| "start-top" \| "start-bottom" \| "start"` | `"bottom-start"`                                 | Preferred placement relative to `anchorEl`; flips to fit the viewport. Logical: `start`/`end` mirror in RTL. The `end-*`/`start-*` (side) placements are what submenus use by default                                                                                                     |
+| `autoFocus`            | `boolean`                                                                                                                                                           | `true`                                           | Focus the first (or selected) item when the menu opens                                                                                                                                                                                                                                    |
+| `disableAutoFocusItem` | `boolean`                                                                                                                                                           | `false`                                          | Skip auto-focusing an item on open                                                                                                                                                                                                                                                        |
+| `variant`              | `"solid-outline" \| "solid" \| "outline" \| "ghost"`                                                                                                                | `"solid-outline"`                                | Surface treatment, as on the Listbox container: `solid-outline` filled with a border, `solid` filled without one, `outline` a border only, `ghost` neither (no shadow). Cascades to submenus.                                                                                             |
+| `focusOnOpen`          | `"first" \| "selected"`                                                                                                                                             | `"first"`                                        | Which item takes focus when the menu opens: the first enabled one, or the `MenuItem` with `selected` set (falling back to the first).                                                                                                                                                     |
+| `size`                 | `MenuSize`                                                                                                                                                          | `"base"`                                         | Default size cascaded to `MenuItem`s that don't set their own `size`                                                                                                                                                                                                                      |
+| `radius`               | `MenuRadius` (`"none" \| "sm" \| "md" \| "lg" \| "full"`)                                                                                                           | theme radius                                     | Corner radius of the surface, overriding the theme. Cascades to submenu flyouts so a nested menu matches its root. `full` is the largest panel corner (`rounded-2xl`), not a pill — a stadium-shaped menu clips its own header and item highlights.                                       |
+| `spacing`              | `MenuSpacing` (`"compact" \| "standard" \| "spacious"`)                                                                                                             | theme spacing                                    | Density of the item list — its padding and the gap between items. Cascades to submenus.                                                                                                                                                                                                   |
+| `closeOnSelect`        | `boolean`                                                                                                                                                           | `true`                                           | Whether activating an item closes the menu                                                                                                                                                                                                                                                |
+| `closeOnTab`           | `boolean`                                                                                                                                                           | `true`                                           | Tab closes the menu and moves on from its trigger, or from whatever had focus before it opened (WAI-ARIA menu button). `false` keeps Tab cycling its items instead.                                                                                                                       |
+| `keepMounted`          | `boolean`                                                                                                                                                           | `false`                                          | Keep the surface mounted (hidden) while closed                                                                                                                                                                                                                                            |
+| `container`            | `PortalContainer` (element, ref or function)                                                                                                                        | nearest `PortalProvider`'s, else `document.body` | Where the menu and its submenus portal                                                                                                                                                                                                                                                    |
+| `disablePortal`        | `boolean`                                                                                                                                                           | `false`                                          | Keep the floating menu in place instead of portaling: still anchored and positioned, but inside its containing block. To show a menu in the page flow, use `inline`                                                                                                                       |
+| `inline`               | `boolean`                                                                                                                                                           | `false`                                          | Show the menu in the page flow, always open, with no anchor, positioning or portal: see [Inline menus](#inline-menus)                                                                                                                                                                     |
+| `scrollBehavior`       | `"follow" \| "close" \| "lock"`                                                                                                                                     | `"close"`                                        | What the open menu does when the page scrolls: `"close"` dismisses it like a click outside (`onOpenChange(false)`), `"follow"` keeps it attached to its anchor, `"lock"` stops the page scrolling while it is open. Scrolling inside the menu never closes it.                            |
+| `id`                   | `string`                                                                                                                                                            | —                                                | `id` for the `role="menu"` element                                                                                                                                                                                                                                                        |
+| `className`            | `string`                                                                                                                                                            | —                                                | Extra classes on the surface, merged last so they win conflicts                                                                                                                                                                                                                           |
+| `style`                | `CSSProperties`                                                                                                                                                     | —                                                | Inline styles on the surface. `top`/`left`/`visibility`/`pointerEvents` are computed and always win                                                                                                                                                                                       |
+| `classNames`           | `Partial<Record<MenuPart, string>>`                                                                                                                                 | —                                                | Extra classes for the surface's inner parts — `scrollRegion`, `list`. See [Styling](#styling)                                                                                                                                                                                             |
+| `styles`               | `Partial<Record<MenuPart, CSSProperties>>`                                                                                                                          | —                                                | Inline styles for the same parts                                                                                                                                                                                                                                                          |
+| `as`                   | `"div" \| "section" \| "nav"`                                                                                                                                       | `"div"`                                          | Element the surface (header + `role="menu"` list + footer) renders as. Any other value falls back to `"div"` (dev warning). `MenuItem`'s `as` is `"div" \| "li" \| "a"` (same as `ListboxItem`); with `as="a"` pass `href` — Enter on the active row clicks the link for real.            |
+| `cTag`                 | `string`                                                                                                                                                            | —                                                | Component-configuration/analytics tag — merges `componentConfig.Menu[cTag]` (from `IUIProvider`) under the props; explicit props win                                                                                                                                                      |
+| `aria-*`               | any `AriaAttributes`                                                                                                                                                | —                                                | Any standard `aria-*` prop, forwarded onto the `role="menu"` element                                                                                                                                                                                                                      |
+| `ref`                  | `Ref<HTMLElement>`                                                                                                                                                  | —                                                | Forwards to the surface's root DOM element (the outer "paper", not the inner `role="menu"` list)                                                                                                                                                                                          |
 
 ### `MenuItem` (`MenuItemProps`)
 
-Mirrors `ListboxItem`'s props field-for-field (minus `label`/`value`, which
-are optional here, and `highlighted`/`tabIndex`, which `Menu`
-manages) — so `size`, `selectStyle`, `hoverStyle`, `indicator`,
-`prefix`/`suffix`/`infix`, `description`, `loading`, `disabled`, `color`,
-`textOverflow`, … are all available as-is and forwarded straight
-through to the real `ListboxItem`. `MenuItemProps` is declared independently
-in `Menu/types.ts` rather than extending `StandaloneListboxItemProps`, and
-omits the HTML `onSelect` attribute (`ListboxItem`'s own `onSelect` is a
-value callback) — activation goes through `onClick(value, fromIndicator)`.
+A `MenuItem` in JSX takes its row's value, state and look as props, and its **content as
+parts** — the same parts as [`ListboxItem`](ListboxItem.md#composition),
+as children: `ListboxItemIndicator`, `Asset`s (icons), media parts such as `Avatar` or `Kbd` written
+directly, `Addon`s (other elements), `ListboxItemLabel` (or a plain string) and
+`ListboxItemDescription`, optionally in `ListboxItemContent`. A plain string child is the label.
+`label`, `description`, `indicator`, `prefix`, `prefixAddon`, `prefixHover`, `suffix`,
+`suffixAddon`, `infix` and `divider` are not `MenuItem` props (a type error) — they stay fields
+of data items (`MenuItemData`); write a `<MenuDivider />` between rows instead of `divider`. The rest — `size`, `selectStyle`,
+`hoverStyle`, `loading`, `disabled`, `color`, `textOverflow`, … — reach the row as before.
+`MenuItemProps` omits the HTML `onSelect` attribute (`ListboxItem`'s own `onSelect` is a value
+callback) — activation goes through `onClick(value, fromIndicator)`.
 
-| Prop         | Type                                                               | Default                       | Description                                                                                                                                                                                                                    |
-| ------------ | ------------------------------------------------------------------ | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `children`   | `ReactNode`                                                        | —                             | Used as the `ListboxItem` label when it's a plain string                                                                                                                                                                       |
-| `cTag`       | `string`                                                           | —                             | Merges `componentConfig.MenuItem[cTag]` under the props; explicit props win                                                                                                                                                    |
-| `label`      | `string`                                                           | `children` (if a string)      | Explicit label, takes priority over `children`                                                                                                                                                                                 |
-| `value`      | `string`                                                           | `label`                       | Value passed to `onClick` and used to key selection                                                                                                                                                                            |
-| `selected`   | `boolean`                                                          | `false`                       | Maps to `ListboxItem.selected`                                                                                                                                                                                                 |
-| `divider`    | `boolean`                                                          | `false`                       | Renders a separator line below this item                                                                                                                                                                                       |
-| `className`  | `string`                                                           | —                             | Extra classes on the row (the rendered `ListboxItem`)                                                                                                                                                                          |
-| `style`      | `CSSProperties`                                                    | —                             | Inline styles on the row — see the `ListboxItem` caveat under [Styling](#styling)                                                                                                                                              |
-| `classNames` | `Partial<Record<MenuItemPart, string>>`                            | —                             | Extra classes for the item's other parts — `divider`, `submenu` (the flyout surface)                                                                                                                                           |
-| `styles`     | `Partial<Record<MenuItemPart, CSSProperties>>`                     | —                             | Inline styles for the same parts; the flyout's position always wins                                                                                                                                                            |
-| `role`       | `"menuitem" \| "menuitemcheckbox" \| "menuitemradio"`              | `"menuitem"`                  | ARIA role; `menuitemcheckbox`/`menuitemradio` report selection with `aria-checked` only (no `aria-selected`)                                                                                                                   |
-| `multiple`   | `boolean`                                                          | `role === "menuitemcheckbox"` | Multi-select mode — a `"default"` indicator draws a checkbox instead of a radio                                                                                                                                                |
-| `options`    | `MenuItemData[] \| object[]`                                       | —                             | Sub-items — when set (non-empty), this item becomes a submenu trigger (`aria-haspopup="menu"`, `aria-expanded`) instead of being individually selectable. See [Submenus](#submenus)                                            |
-| `onClick`    | `(value: string, fromIndicator?: boolean, e?: MouseEvent) => void` | —                             | The `ListboxItem` value-callback contract. Inside a `MenuList`, this is invoked _by_ `MenuList` (so keyboard activation works too) rather than by `MenuItem` itself — see [Activation](#activation-is-centralized-in-menulist) |
+```tsx
+<MenuItem value="pdf" onClick={exportPdf}>
+  <Asset value={{ type: "icon", name: "@download" }} />
+  <ListboxItemLabel>Export PDF</ListboxItemLabel>
+  <Kbd size="xs">⌘E</Kbd>
+</MenuItem>
+```
+
+| Prop         | Type                                                                                | Default                       | Description                                                                                                                                                                                                                     |
+| ------------ | ----------------------------------------------------------------------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `children`   | `ReactNode`                                                                         | —                             | The row's parts (`ListboxItemIndicator`, `Asset` / media parts / `Addon`, `ListboxItemLabel`, `ListboxItemDescription`), or a plain string label                                                                                |
+| `cTag`       | `string`                                                                            | —                             | Merges `componentConfig.MenuItem[cTag]` under the props; explicit props win                                                                                                                                                     |
+| `value`      | `string`                                                                            | the label's text              | Value passed to `onClick` and used to key selection                                                                                                                                                                             |
+| `selected`   | `boolean`                                                                           | `false`                       | Maps to `ListboxItem.selected`                                                                                                                                                                                                  |
+| `editable`   | `boolean`                                                                           | `false`                       | Puts the label in edit mode: it becomes a text field, committed with Enter or blur (`onEditCommit(value)`) and cancelled with Escape (`onEditCancel`). Maps to `ListboxItem.editing`                                            |
+| `className`  | `string`                                                                            | —                             | Extra classes on the row (the rendered `ListboxItem`)                                                                                                                                                                           |
+| `style`      | `CSSProperties`                                                                     | —                             | Inline styles on the row — see the `ListboxItem` caveat under [Styling](#styling)                                                                                                                                               |
+| `classNames` | `Partial<Record<MenuItemPart, string>>`                                             | —                             | Extra classes for the item's other parts — `submenu` (the flyout surface); `divider` for a data item's `divider: true`                                                                                                          |
+| `styles`     | `Partial<Record<MenuItemPart, CSSProperties>>`                                      | —                             | Inline styles for the same parts; the flyout's position always wins                                                                                                                                                             |
+| `role`       | `"menuitem" \| "menuitemcheckbox" \| "menuitemradio"`                               | `"menuitem"`                  | ARIA role; `menuitemcheckbox`/`menuitemradio` report selection with `aria-checked` only (no `aria-selected`)                                                                                                                    |
+| `multiple`   | `boolean`                                                                           | `role === "menuitemcheckbox"` | Multi-select mode — a `"default"` indicator draws a checkbox instead of a radio                                                                                                                                                 |
+| `options`    | `MenuItemData[] \| object[]`                                                        | —                             | Sub-items — when set (non-empty), this item becomes a submenu trigger (`aria-haspopup="menu"`, `aria-expanded`) instead of being individually selectable. See [Submenus](#submenus)                                             |
+| `onClick`    | `(value: string, fromIndicator?: boolean, e?: MouseEvent \| KeyboardEvent) => void` | —                             | The `ListboxItem` value-callback contract. Inside a `Menu`, this is invoked _by_ the menu's list (so keyboard activation works too) rather than by `MenuItem` itself — see [Activation](#activation-is-centralized-in-menulist) |
 
 ### `MenuItemData` (the `options` array entry type)
 
-The data form of `<MenuItem>`, used by `Menu.options` / `MenuList.options`.
-Identical to `MenuItemProps` — every field (`prefix`, `selectStyle`,
-`disabled`, `loading`, `divider`, `color`, …) is available — except:
+The data form of `<MenuItem>`, used by `Menu.options`. Its content is
+fields rather than parts — `label`, `description`, `indicator`, `prefix`, `prefixAddon`,
+`prefixHover`, `suffix`, `suffixAddon`, `infix` — and every other `MenuItem` field (`selectStyle`,
+`disabled`, `loading`, `divider`, `color`, …) is available too, except:
 
 | Prop    | Type               | Default               | Description                                             |
 | ------- | ------------------ | --------------------- | ------------------------------------------------------- |
@@ -275,7 +358,7 @@ function AccountMenu() {
       <Menu
         anchorEl={anchorEl}
         open={open}
-        onClose={() => setAnchorEl(null)}
+        onOpenChange={(open) => !open && setAnchorEl(null)}
         options={items.map((item) => ({
           ...item,
           selected: selected === item.value,
@@ -318,7 +401,7 @@ const actions = [
 <Menu
   anchorEl={anchorEl}
   open={open}
-  onClose={handleClose}
+  onOpenChange={(open) => !open && handleClose()}
   options={actions}
   fieldNames={{
     value: "id",
@@ -337,10 +420,13 @@ flyout `Menu` opens to its side (`end-top` by default, flipping to
 selectable. Nest as deep as needed:
 
 ```tsx
-<Menu anchorEl={anchorEl} open={open} onClose={handleClose}>
+<Menu
+  anchorEl={anchorEl}
+  open={open}
+  onOpenChange={(open) => !open && handleClose()}
+>
   <MenuItem
     value="file"
-    prefix="@file"
     options={[
       { value: "new", label: "New", onClick: handleClose },
       {
@@ -353,7 +439,8 @@ selectable. Nest as deep as needed:
       },
     ]}
   >
-    File
+    <Asset value={{ type: "icon", name: "@file" }} />
+    <ListboxItemLabel>File</ListboxItemLabel>
   </MenuItem>
   <MenuItem value="edit" onClick={handleClose}>
     Edit
@@ -376,26 +463,44 @@ See [Notes → Submenus](#submenus-1) for the full interaction model, the
 architectural reason submenus don't just nest `Menu`/`MenuList`, and known
 limitations.
 
+#### The submenu arrow and `MenuSwitcher`
+
+An item with `options` draws an arrow at its end, pointing where the flyout opens: `@right`, or
+`@left` in a right-to-left layout. Write a `MenuSwitcher` inside the item to style it:
+
+```tsx
+<MenuItem value="export" options={formats}>
+  <ListboxItemLabel>Export</ListboxItemLabel>
+  <MenuSwitcher className="opacity-60" />
+</MenuItem>
+```
+
+| Prop        | Type            | Description                                                    |
+| ----------- | --------------- | -------------------------------------------------------------- |
+| `className` | `string`        | Classes for the arrow's slot.                                  |
+| `style`     | `CSSProperties` | Inline styles for the same element.                            |
+| `cTag`      | `string`        | Merges `componentConfig.MenuSwitcher[cTag]` under these props. |
+
 ### Icons via ListboxItem content props
 
 ```tsx
-<Menu anchorEl={anchorEl} open={open} onClose={handleClose}>
-  <MenuItem value="profile" prefix="@user">
-    Profile
+<Menu
+  anchorEl={anchorEl}
+  open={open}
+  onOpenChange={(open) => !open && handleClose()}
+>
+  <MenuItem value="profile">
+    <Asset value={{ type: "icon", name: "@user" }} />
+    <ListboxItemLabel>Profile</ListboxItemLabel>
   </MenuItem>
-  <MenuItem
-    value="settings"
-    prefix={{ type: "icon", name: "settings" }}
-    divider
-  >
-    Settings
+  <MenuItem value="settings">
+    <Asset value={{ type: "icon", name: "settings" }} />
+    <ListboxItemLabel>Settings</ListboxItemLabel>
   </MenuItem>
-  <MenuItem
-    value="logout"
-    prefix={{ type: "icon", name: "logout" }}
-    color="danger"
-  >
-    Log out
+  <MenuDivider />
+  <MenuItem value="logout" color="danger">
+    <Asset value={{ type: "icon", name: "logout" }} />
+    <ListboxItemLabel>Log out</ListboxItemLabel>
   </MenuItem>
 </Menu>
 ```
@@ -403,7 +508,12 @@ limitations.
 ### Sizes, variants, appearances (all from ListboxItem)
 
 ```tsx
-<Menu anchorEl={anchorEl} open={open} onClose={handleClose} size="sm">
+<Menu
+  anchorEl={anchorEl}
+  open={open}
+  onOpenChange={(open) => !open && handleClose()}
+  size="sm"
+>
   <MenuItem
     value="a"
     selected
@@ -419,7 +529,7 @@ limitations.
 
 ### Checkbox / radio menu items
 
-`indicator={{ type: "default" }}` draws a radio, or a checkbox when the item is
+`indicator={{ icon: "default" }}` draws a radio, or a checkbox when the item is
 `multiple` — which a `role="menuitemcheckbox"` row is by default. ListboxItem
 doesn't accept `"radio"`/`"checkbox"` as indicator types (it renders nothing
 for them), so use `"default"` and let the role pick.
@@ -428,7 +538,7 @@ for them), so use `"default"` and let the role pick.
 <Menu
   anchorEl={anchorEl}
   open={open}
-  onClose={() => setAnchorEl(null)}
+  onOpenChange={(open) => !open && setAnchorEl(null)}
   closeOnSelect={false}
 >
   {options.map((opt) => (
@@ -437,10 +547,10 @@ for them), so use `"default"` and let the role pick.
       value={opt.value}
       role="menuitemcheckbox"
       selected={checked.includes(opt.value)}
-      indicator={{ type: "default" }}
       onClick={(value) => toggle(value)}
     >
-      {opt.label}
+      <ListboxItemIndicator icon="default" />
+      <ListboxItemLabel>{opt.label}</ListboxItemLabel>
     </MenuItem>
   ))}
 </Menu>
@@ -452,7 +562,7 @@ for them), so use `"default"` and let the role pick.
 <Menu
   anchorEl={anchorEl}
   open={open}
-  onClose={handleClose}
+  onOpenChange={(open) => !open && handleClose()}
   focusOnOpen="selected"
 >
   {options.map((opt) => (
@@ -479,7 +589,10 @@ Enter/Space). `disabled` items are skipped by arrow-key/typeahead navigation;
 `loading` items stay reachable (announced with `aria-busy`), so the keyboard
 never jumps over a busy row. This is enforced by `MenuList` and by the row's
 states (`ListboxItem` is an `item` host whose click and Enter/Space guard
-covers disabled and loading rows).
+covers disabled and loading rows). A disabled row shows the `not-allowed`
+cursor and a loading row the `wait` cursor (never the pointer), and a
+disabled `selected` row keeps its selected fill, faded like the rest of the
+row.
 
 ### Styling
 
@@ -490,21 +603,19 @@ parts it renders take theirs through `classNames` and `styles`, keyed by part:
 <Menu
   anchorEl={anchorEl}
   open={open}
-  onClose={handleClose}
-  header={<span>Signed in</span>}
-  footer={<span>v2.4</span>}
+  onOpenChange={(open) => !open && handleClose()}
   // The surface ("paper")
   className="w-72 max-h-96"
   style={{ boxShadow: "none" }}
   // Its inner parts
   classNames={{
-    header: "bg-neutral-50",
-    footer: "text-xs",
-    scrollRegion: "p-1",
+    scrollRegion: "p-1 max-h-60",
     list: "gap-0",
   }}
-  styles={{ scrollRegion: { maxHeight: 240 } }}
 >
+  {/* Header and footer take their own className / style */}
+  <MenuHeader className="bg-neutral-50">Signed in</MenuHeader>
+  <MenuFooter className="text-xs">v2.4</MenuFooter>
   {/* The row */}
   <MenuItem value="rename" className="font-semibold" style={{ color: "teal" }}>
     Rename
@@ -512,71 +623,38 @@ parts it renders take theirs through `classNames` and `styles`, keyed by part:
   {/* The item's other parts */}
   <MenuItem
     value="share"
-    divider
     options={shareItems}
-    classNames={{ divider: "my-2", submenu: "w-56" }}
+    classNames={{ submenu: "w-56" }}
     styles={{ submenu: { maxHeight: 200 } }}
   >
     Share
   </MenuItem>
+  <MenuDivider className="my-2" />
 </Menu>
 ```
 
-| Component  | `className` / `style`   | `classNames` / `styles` parts                                                                                                    |
-| ---------- | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `Menu`     | the surface             | `header`, `footer` (their pinned wrappers), `scrollRegion` (the scrolling area; `maxHeight` lands here), `list` (the `MenuList`) |
-| `MenuList` | the `role="menu"` list  | —                                                                                                                                |
-| `MenuItem` | the row (`ListboxItem`) | `divider`, `submenu` (the flyout surface)                                                                                        |
+| Component  | `className` / `style`   | `classNames` / `styles` parts                                                                                                                                                 |
+| ---------- | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Menu`     | the surface             | `scrollRegion` (the scrolling area; cap it with `max-h-*`), `list` (the `role="menu"` list); `MenuHeader` / `MenuFooter` / `MenuDivider` take their own `className` / `style` |
+| `MenuItem` | the row (`ListboxItem`) | `submenu` (the flyout surface); `divider` (a data item's `divider: true`)                                                                                                     |
 
+- **Sizing is classes.** The surface's minimum width is `min-w-45` (180px); a
+  `min-w-*` on `className` replaces it, and a `max-h-*` there bounds the whole
+  surface. Cap only the items with `classNames={{ scrollRegion: "max-h-60" }}` —
+  a `MenuHeader` / `MenuFooter` stays outside the cap.
 - **Precedence.** Your classes are merged last, so they win conflicts
-  (`classNames.header="px-6"` replaces the built-in `px-3`). Your inline styles
-  beat the matching prop — `style.minWidth` over `minWidth`,
-  `styles.scrollRegion.maxHeight` over `maxHeight` — but never the computed
-  position (`top`/`left`/`visibility`) of a surface or flyout.
-- **`list` vs `menuListProps`.** Both style the same `MenuList`; both apply,
-  and `menuListProps.className`/`.style` win a conflict.
+  (`<MenuHeader className="px-6">` replaces the built-in `px-3`). Your inline styles
+  restyle any part but never the computed position (`top`/`left`/`visibility`)
+  of a surface or flyout.
+- **The list's own props.** `aria-label`, handlers and other list props go on
+  `Menu` itself; it passes them to its `role="menu"` list.
 - **Data-driven items** take the same props — `className`, `style`,
   `classNames`, `styles` are all `MenuItemData` fields.
-- **`ListboxItem` caveat.** The row is `ListboxItem`, which spreads a
-  consumer `style` last over its own inline disabled/loading styles
-  (`opacity`, `cursor`). A `style` that sets `opacity` or `cursor` on a
-  disabled or loading item therefore drops its dimmed look — use
-  `className` for those rows.
-
-### Standalone MenuList
-
-`MenuList` doesn't need `Menu` at all — useful for an always-visible inline
-menu (e.g. in a sidebar), or as the content of your own custom positioned
-surface:
-
-```tsx
-import { MenuList, MenuItem } from "@inventive-ui/components";
-
-function InlineActions() {
-  const [selected, setSelected] = React.useState("edit");
-  return (
-    <MenuList
-      autoFocus
-      onItemSelect={(value) => setSelected(value)}
-      className="rounded-md border border-neutral-200 bg-white shadow-xs dark:border-neutral-700 dark:bg-neutral-900"
-    >
-      <MenuItem value="edit" selected={selected === "edit"}>
-        Edit
-      </MenuItem>
-      <MenuItem value="duplicate" selected={selected === "duplicate"}>
-        Duplicate
-      </MenuItem>
-      <MenuItem value="delete" color="danger">
-        Delete
-      </MenuItem>
-    </MenuList>
-  );
-}
-```
-
-Note `trapTab` defaults to `false` here — Tab moves focus past the list
-naturally, since there's no "closeable overlay" concept to trap focus
-within.
+- **`ListboxItem` caveat.** The row is `ListboxItem`, whose disabled and
+  loading look (the fade and the `not-allowed` / `wait` cursor) comes from
+  the theme's states classes. An inline `style` that sets `opacity` or
+  `cursor` on a disabled or loading item beats those classes and drops that
+  look — leave those properties alone on such rows.
 
 ---
 
@@ -627,11 +705,10 @@ dependencies in src/components break sync slot bootstrap and publish
 graphs"). Two things break the cycle instead:
 
 - `MenuList`'s "is this element a `MenuItem`" check doesn't import
-  `MenuItem` at all — it checks `child.type.displayName === "MenuItem"`
-  (`MENU_ITEM_DISPLAY_NAME`), a marker `core/MenuItemCore.tsx` sets on
-  `MenuItem`.
+  `MenuItem` at all — it checks the `Symbol.for("iui.MenuItem")` brand
+  (`core/brands.ts`) that `core/MenuItemCore.tsx` sets on `MenuItem`.
 - The actual list-indexing/keyboard-nav logic lives in a dependency-free
-  hook, `useMenuListEngine` (in `hooks/useMenuListEngine.ts`), which has no
+  hook, `useMenuListEngine` (in `core/hooks/useMenuListEngine.ts`), which has no
   import of `MenuItem`/`MenuList`/`Menu` at all. `MenuList` wraps it (and
   additionally handles the `options`-array-to-elements conversion, which
   _does_ need to import `MenuItem` — safe, since `MenuItem` doesn't import
@@ -640,9 +717,12 @@ graphs"). Two things break the cycle instead:
   sub-elements via a plain **self-reference** (`MenuItem` referring to
   itself within its own module — no import needed, same pattern as any
   recursive tree component) — then positions the result with the same
-  `computeMenuPosition` util `Menu` uses, portaled the same way, using its
+  `useFloatingPosition` hook `Menu` uses, portaled the same way, using its
   own wrapper `<div>` (already rendered for hover-tracking) as the
   `anchorEl`.
+
+The flyout opens toward the inline end of its row — right in LTR, left in
+RTL (the row's nearest `dir`, then `<html dir>`).
 
 **Focus flow.** ArrowRight/Enter/Space on a highlighted submenu-trigger
 registers an "open me" callback with the parent list (`registerSubmenuOpener`
@@ -689,13 +769,21 @@ repeating until the root `Menu` closes.
 ### Positioning
 
 `Menu` portals into `document.body` (or `container`) and positions itself
-against `anchorEl` with `getBoundingClientRect`, flipping vertically or
-horizontally when the preferred `placement` would overflow the viewport,
-then clamping to stay on-screen. This package has no `floating-ui`/Popper
-dependency, so it's intentionally simpler than MUI's anchor/transform-origin
-grid — `placement` picks one of twelve placements (a side — `top`, `bottom`,
-`left`, `right` — aligned to its start, end or centre) rather than a full 3×3
-origin matrix.
+against `anchorEl` with the shared floating hook (`useFloatingPosition` in
+`src/utils/floating`): the surface is `position: fixed`, and when the
+preferred `placement` would overflow the viewport it flips only to the
+opposite side of its anchor (never beside it), then shifts to stay
+on-screen. Submenu flyouts use the same hook from `end-top`, flipping to
+`start-top`. There is no `floating-ui`/Popper dependency, so it's
+intentionally simpler than MUI's anchor/transform-origin grid — `placement`
+picks one of twelve placements (a side — `top`, `bottom`, `start`, `end` —
+aligned to its start, end or centre; logical, so they mirror in RTL) rather
+than a full 3×3 origin matrix.
+
+A menu or submenu opened from inside a modal `<dialog>`, an open popover or
+the fullscreen element joins the browser's top layer (it is portalled into a
+reset manual popover), so it renders above that layer instead of behind it.
+With `disablePortal` it renders in place and never joins the top layer.
 
 ### Keyboard behavior
 
@@ -718,10 +806,6 @@ Real DOM focus stays on the `MenuList` container throughout — see
 Because the active item is a highlight rather than real focus, keyboard
 moves scroll it into view themselves.
 
-`MenuList`'s Tab-trapping (and the "modal" framing above) only applies when
-`Menu` renders it with `trapTab`; standalone `MenuList` defaults to
-`trapTab={false}`.
-
 ### Re-opening with keepMounted
 
 `Menu` doesn't rely solely on `MenuList`'s own mount-time `autoFocus` — it
@@ -733,22 +817,93 @@ focus imperatively from `Menu`'s own `open` transition fixes that.
 
 ### `MenuItem.onClick` signature
 
-`(value: string, fromIndicator?: boolean, e?: React.MouseEvent) => void` — the `ListboxItem`
-value-callback contract, not MUI's `(event, value)`. Activation is routed
-through `MenuList` (where keyboard activation has no DOM event at all), so
-`MenuItem` calls `onClick` with only `value` and `fromIndicator`, never the
-event (the type's optional third `e` parameter is never supplied). `Menu.onClose` similarly receives `event: undefined` for
-`reason: "itemClick"` closes. `MenuItemProps` omits the HTML `onSelect`
+`(value: string, fromIndicator?: boolean, e?: React.MouseEvent | React.KeyboardEvent) => void`
+— the `ListboxItem` value-callback contract, not MUI's `(event, value)`: the value comes first,
+the event last. A click passes the mouse event; Enter / Space pass the keyboard event, whose
+target is the menu list (it holds focus while you move through the items). A leaf picked inside
+a submenu bubbles up to its parent item without an event. `MenuItemProps` omits the HTML `onSelect`
 attribute, since `ListboxItem`'s own `onSelect` is a value callback — use
 `onClick`.
 
 ### What changed from the previous Menu
 
+- **Header, footer and dividers are parts.** `header` / `footer` and their
+  `classNames` / `styles` entries are removed; `MenuItem`'s `divider` is removed
+  (data items keep `divider: true`):
+
+  | Was                                   | Now                                                 |
+  | ------------------------------------- | --------------------------------------------------- |
+  | `header={<span>Signed in</span>}`     | `<MenuHeader>Signed in</MenuHeader>` among children |
+  | `footer={…}`                          | `<MenuFooter>…</MenuFooter>`                        |
+  | `classNames={{ header: "px-6" }}`     | `<MenuHeader className="px-6">`                     |
+  | `<MenuItem divider>`                  | `<MenuDivider />` after the row                     |
+  | `<MenuItem classNames={{ divider }}>` | `<MenuDivider className>`                           |
+
+- **Removed props are gone**, no longer read: `maxHeight`, `minWidth` and
+  `menuListProps` on `Menu`, and the content props (`label`, `prefix`, …) on a
+  JSX `MenuItem` (a type error; data items keep them). Rows are matched by a
+  `Symbol.for` brand instead of `displayName`.
+- **Files:** `Menu`'s body is `core/MenuCore.tsx`, `hooks/` is `core/hooks/`,
+  `test/` is `tests/`.
+
+- **`maxHeight`, `minWidth` and `menuListProps` were removed** earlier:
+
+  | Was                                | Now                                         |
+  | ---------------------------------- | ------------------------------------------- |
+  | `maxHeight={220}`                  | `classNames={{ scrollRegion: "max-h-55" }}` |
+  | `minWidth={240}`                   | `className="min-w-60"` (default `min-w-45`) |
+  | `menuListProps={{ "aria-label" }}` | `aria-label` on `Menu`                      |
+
+- **The list generates its `id`** when none is passed (`menu-list-…`).
+- **`MenuItem.textOverflow`** defaults to `"line-clamp-1"`.
+
 The previous `Menu` was `data`-array driven (`<Menu data={items} />`) and
 rendered its own `MenuItem` rows. This version is JSX-composed
-(`<Menu><MenuItem /></Menu>`) with an MUI-shaped `anchorEl`/`open`/`onClose`
+(`<Menu><MenuItem /></Menu>`) with an MUI-shaped `anchorEl`/`open`/`onOpenChange`
 API, split into `Menu` + `MenuList` (like MUI's `Popover` + `MenuList`), and
 rows render `ListboxItem` instead of bespoke markup.
 There is no built-in loading/empty-state or section-header concept anymore
 — compose those directly as children (MUI does the same via a separate
 `ListSubheader`).
+
+## Changes in this version
+
+- **Names.** A `Menu` opened from an `anchorEl` with an id is named by that element; any menu left without a name warns in development.
+- **Tab leaves the menu by default.** `closeOnTab` now defaults to `true`: Tab closes the menu and moves on from where it was opened, instead of cycling its items. Pass `closeOnTab={false}` for the old trap.
+
+### A callback `ref` works
+
+`Menu` keeps its own reference to its surface and sets your `ref` alongside it, whatever kind it
+is. A callback `ref` used to replace the menu's own, so its outside-click check could not see the
+menu and a press inside it counted as outside.
+
+### `onClose` removed; `onClick` gets the event; `MenuSwitcher` (breaking)
+
+| Before                                                                    | After                                                                                                                                                |
+| ------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `<Menu onClose={(event, reason) => close()}>`                             | `<Menu onOpenChange={(open) => !open && close()}>`; the close reason is gone, with the `MenuCloseReason` type                                        |
+| `onClick(value, fromIndicator)` — the typed third `e` was never passed    | `onClick(value, fromIndicator, e)`: the click, or the Enter / Space key event                                                                        |
+| `<MenuItem switcher={…}>` (a leftover tree expand button, unused in Menu) | Removed                                                                                                                                              |
+| A submenu item showed an arrow only if you added one (`suffix: "@right"`) | Every item with `options` draws its arrow; `<MenuSwitcher className style cTag />` inside it styles it. Remove a hand-added arrow, or it shows twice |
+
+### `cTag`, `className` and `style` on every part
+
+`MenuHeader`, `MenuFooter` and `MenuDivider` take `cTag`: it merges `componentConfig.<Part>[cTag]` (`MenuHeader`, `MenuFooter`, `MenuDivider`) under the part's props, and explicit props win. They already took `className` and `style`. `MenuTrigger` stays a marker that takes only its element.
+
+- **`MenuItem.indicator`: `type` is renamed `icon`, `indeterminateIconName` is renamed `indeterminateIcon`** (also on `<ListboxItemIndicator>`). `MenuItemIndicatorConfig` is now ListboxItem's `IndicatorConfig`.
+- **`MenuItem.loader` is removed (on data items too).** The spinner shown while `loading` is the theme's, set once in `assets.config.json` → `loader`. No alias: an untyped caller's `loader` is no longer read.
+- **`MenuItem.editing` is renamed `editable`** (on data items too). It still drives the row's
+  `ListboxItem` `editable` (renamed from `editing`). No alias: an untyped caller's `editing` is no longer read.
+
+- **`MenuList` is no longer exported**, and neither are `MenuListProps`, `MenuListHandle` or
+  the `componentConfig.MenuList` entry. `Menu` still draws the list, with the same keyboard
+  navigation, selection and focus handling, so a menu written as `<Menu><MenuItem /></Menu>`
+  is unchanged.
+
+  | Was                                  | Now                                                                         |
+  | ------------------------------------ | --------------------------------------------------------------------------- |
+  | An always-visible `<MenuList>`       | `Listbox` — `role="menu"` is for popup action menus |
+  | `<MenuList>` inside your own surface | `Menu` with `disablePortal` (and `className` / `style` on the surface)      |
+  | `componentConfig.MenuList[cTag]`     | `componentConfig.Menu[cTag]`, with `classNames.list` for the list           |
+
+- **Trigger parts.** The `trigger` prop is removed: write the element in a `MenuTrigger` among the children. It is drawn where the menu is written and gets the same handlers, ARIA and ref. The part is recognised only when written directly in the `Menu` (fragments are opened); rendered anywhere else it throws.

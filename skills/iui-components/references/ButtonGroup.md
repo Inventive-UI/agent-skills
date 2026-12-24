@@ -2,12 +2,13 @@
 
 # ButtonGroup — Component Usage
 
-Joins `Button`s and `IconButton`s into one control: the outer corners stay rounded, the corners where segments meet go flat, neighbouring outlines merge into one line, and filled segments get a faint seam. It is layout only. Each segment is still a [`Button`](Button.md), and the group only hands it defaults.
+Joins `Button`s (text or icon-only) into one control: the outer corners stay rounded, the corners where segments meet go flat, neighbouring outlines merge into one line, and filled segments get a faint seam. It is layout only. Each segment is still a [`Button`](Button.md), and the group only hands it defaults.
 
 ## Table of contents
 
 - [Which API do I use?](#which-api-do-i-use)
 - [Import & setup](#import--setup)
+- [Composition](#composition)
 - [Quick usage](#quick-usage)
 - [Props reference](#props-reference)
 - [Split buttons](#split-buttons)
@@ -16,26 +17,64 @@ Joins `Button`s and `IconButton`s into one control: the outer corners stay round
 
 ## Which API do I use?
 
-| You want…                                      | Use                                                     |
-| ---------------------------------------------- | ------------------------------------------------------- |
-| Several related actions side by side           | `ButtonGroup` with `Button`s or `IconButton`s           |
-| A primary action plus a dropdown of the others | `ButtonGroup` with a `Button` and a `Menu` trigger      |
-| One choice out of several, kept selected       | `SegmentedControl` (a radio group), not a `ButtonGroup` |
-| A single dropdown button                       | `Menu` with `trigger={<Button indicator />}`; no group  |
+| You want…                                      | Use                                                                                     |
+| ---------------------------------------------- | --------------------------------------------------------------------------------------- |
+| Several related actions side by side           | `ButtonGroup` with `Button`s (icon-only ones too)                                       |
+| A primary action plus a dropdown of the others | `ButtonGroup` with a `Button` and a `Menu` trigger                                      |
+| One choice out of several, kept selected       | `SegmentedControl` (a radio group), not a `ButtonGroup`                                 |
+| A single dropdown button                       | `Menu` with `<MenuTrigger><Button><ButtonIndicator /></Button></MenuTrigger>`; no group |
 
 ## Import & setup
 
 ```tsx
 import {
+  Asset,
   Button,
+  ButtonIndicator,
   ButtonGroup,
-  IconButton,
   Menu,
   MenuItem,
 } from "@inventive-ui/components";
 ```
 
 `ButtonGroup` is its own component, but it has no look of its own: install it together with `Button`. Theme setup is the same as Button's (see [Button — Import & setup](Button.md#import--setup)).
+
+## Composition
+
+A button group is written as one element whose **children are its segments**, in the order written (left to right, or top to bottom when `orientation="vertical"`). It is layout only: each segment is a normal `Button`.
+
+```text
+ButtonGroup                     joins segments into one control
+├── Button
+├── Button aria-label=   icon-only: one Asset, no text
+│   └── icon=
+└── Menu
+    └── trigger=<Button />      the segment that opens it
+```
+
+| Piece                 | What it is                                                             | How you write it                                           |
+| --------------------- | ---------------------------------------------------------------------- | ---------------------------------------------------------- |
+| `Button`              | A text segment                                                         | A `Button` child                                           |
+| Icon-only `Button`    | An icon-only segment                                                   | A `Button` with one `<Asset>` child, named by `aria-label` |
+| `Menu`                | A popup opened from a segment; its trigger is the segment              | A `Menu` child whose `MenuTrigger` holds a `Button`        |
+| Joined corners, seams | Flat inner corners, one merged outline, a faint seam on solid fills    | Drawn for you                                              |
+| Group defaults        | `size`, `variant`, `appearance`, `color`, `disabled` for every segment | Props on `ButtonGroup`; a segment's own prop wins          |
+
+```tsx
+<ButtonGroup aria-label="Deploy" color="brand" variant="solid">
+  <Button label="Deploy" onClick={handleDeploy} />
+  <Menu>
+    <MenuTrigger>
+      <Button aria-label="More deploy options">
+        <ButtonIndicator />
+      </Button>
+    </MenuTrigger>
+    <MenuItem value="staging">Deploy to staging</MenuItem>
+  </Menu>
+</ButtonGroup>
+```
+
+Around the group: a `Menu` supplies its own popup, focus and keyboard handling; buttons inside the open menu are not segments.
 
 ## Quick usage
 
@@ -49,8 +88,12 @@ import {
 
 // Icon toolbar
 <ButtonGroup aria-label="History" variant="solid" appearance="soft" color="neutral">
-  <IconButton icon="@undo" aria-label="Undo" />
-  <IconButton icon="@redo" aria-label="Redo" />
+  <Button aria-label="Undo">
+    <Asset value={{ type: "icon", name: "undo" }} />
+  </Button>
+  <Button aria-label="Redo">
+    <Asset value={{ type: "icon", name: "redo" }} />
+  </Button>
 </ButtonGroup>
 
 // Vertical
@@ -75,16 +118,16 @@ import {
 | `aria-label`  | `string`                     | No       | —              | The group is `role="group"`; name it when the buttons need context.                                                |
 | `cTag`        | `string`                     | No       | —              | Looks up `componentConfig.ButtonGroup[cTag]`.                                                                      |
 
-Any other `<div>` attribute is passed through. Children can be `Button`, `IconButton`, or a `Menu` whose `trigger` is one of them. The types `ButtonGroupProps` and `ButtonGroupOrientation` are exported.
+Any other `<div>` attribute is passed through. Children can be `Button` (text or icon-only), or a `Menu` whose `MenuTrigger` holds one. The types `ButtonGroupProps` and `ButtonGroupOrientation` are exported.
 
 ## Split buttons
 
-A split button is a `Button` next to a `Menu` whose `trigger` is another `Button`. The `Menu` supplies the popup, focus and keyboard handling. Buttons inside the open menu are not segments of the group.
+A split button is a `Button` next to a `Menu` whose `MenuTrigger` holds another `Button`. The `Menu` supplies the popup, focus and keyboard handling. Buttons inside the open menu are not segments of the group.
 
 ```tsx
 <ButtonGroup aria-label="Deploy" color="brand" variant="solid">
   <Button label="Deploy" onClick={handleDeploy} />
-  <Menu placement="bottom-end" trigger={<Button indicator aria-label="More deploy options" />}>
+  <Menu placement="bottom-end"><MenuTrigger><Button aria-label="More deploy options"><ButtonIndicator /></Button></MenuTrigger>
     <MenuItem value="staging">Deploy to staging</MenuItem>
     <MenuItem value="preview">Deploy preview</MenuItem>
   </Menu>
@@ -92,8 +135,10 @@ A split button is a `Button` next to a `Menu` whose `trigger` is another `Button
 
 // Icon-only main action
 <ButtonGroup aria-label="Run">
-  <IconButton icon={{ type: "icon", name: "play_arrow" }} aria-label="Run" onClick={handleRun} />
-  <Menu trigger={<Button indicator aria-label="Run options" />}>
+  <Button aria-label="Run" onClick={handleRun}>
+    <Asset value={{ type: "icon", name: "play_arrow" }} />
+  </Button>
+  <Menu><MenuTrigger><Button aria-label="Run options"><ButtonIndicator /></Button></MenuTrigger>
     <MenuItem value="debug">Run with debugger</MenuItem>
   </Menu>
 </ButtonGroup>
@@ -108,7 +153,9 @@ A split button is a `Button` next to a `Menu` whose `trigger` is another `Button
 >
 > **A button's own props win.** `size`, `variant`, `appearance`, `color` and `disabled` on the group are defaults only.
 
+> **Segments are `Button`s and `Menu`s.** They read the group's `disabled`, size, look and corners through context. A native element (`<button>`, `<a>`, `<input>`) cannot, so a disabled group would leave it focusable and usable; it warns in development. Use a `Button`, or set `disabled` on the element yourself.
+
 ## Related docs
 
 - [`../Button/component-usage.md`](Button.md): the segments' own props.
-- `../Menu/README.md`: `Menu`, including `trigger`.
+- `../Menu/README.md`: `Menu`, including `MenuTrigger`.

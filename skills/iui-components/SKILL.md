@@ -14,7 +14,7 @@ metadata:
 ## How to work
 
 1. **Pick the component** with the tables below. Prefer an Inventive UI component over hand-built markup whenever one fits.
-2. **Read its reference before writing code**: `references/<Component>.md` (Input variants: `references/Input/<variant>.md`). Never guess prop names or values — they differ from other libraries (e.g. `Button` takes `label`, not only children; `appearance` is separate from `variant`). The files are long; read the table of contents, then *Quick usage*, *Props reference* and the section you need.
+2. **Read its reference before writing code**: `references/<Component>.md` (Input variants: `references/Input/<variant>.md`). Never guess prop names, values or parts — they differ from other libraries (e.g. icons are `<Asset>` children, not `prefix`/`suffix` props; `appearance` is separate from `variant`). The files are long; read the table of contents, then *Composition*, *Quick usage*, *Props reference* and the section you need. When updating existing code, read the reference's *Changes in this version* section: it maps removed props to their replacement parts.
 3. **Follow the shared conventions** below.
 4. Style the app around components with the `iui-styling` skill; set global defaults with the `iui-config` skill.
 
@@ -24,9 +24,9 @@ metadata:
 | Need | Use | Reference |
 |---|---|---|
 | Clickable action with a label | `Button` | [Button.md](references/Button.md) |
-| Icon-only action | `IconButton` (requires `aria-label`) | [Button.md](references/Button.md) |
+| Icon-only action | `Button` with one `<Asset>` child (requires `aria-label`) | [Button.md](references/Button.md) |
 | Several joined buttons / split button | `ButtonGroup` | [ButtonGroup.md](references/ButtonGroup.md) |
-| Button that opens a dropdown | `Menu` with `trigger={<Button indicator />}` | [Menu.md](references/Menu.md) |
+| Button that opens a dropdown | `Menu` with a `MenuTrigger` around a `Button` ending in `<ButtonIndicator />` | [Menu.md](references/Menu.md) |
 | Right-click menu | `ContextMenu` | [ContextMenu.md](references/ContextMenu.md) |
 | Switch between a few views/filters | `SegmentedControl` | [SegmentedControl.md](references/SegmentedControl.md) |
 | Navigation link | `Link` | [Link.md](references/Link.md) |
@@ -109,12 +109,40 @@ metadata:
 
 ### Imports
 ```tsx
-import { Button, IconButton, Field, InputText } from "@inventive-ui/components";
+import { Asset, Button, ButtonIndicator, Field, FieldLabel, InputText } from "@inventive-ui/components";
 import { Button } from "@inventive-ui/components/Button";   // per-component subpath also works
 import type { ButtonProps } from "@inventive-ui/components";
 ```
 - Always **named imports**. Never `import * as UI` — the CSS compiler then includes every component.
-- Compound parts are separate named exports (`AlertTitle`, `MenuItem`, `TabsList`…). There is **no dot syntax** (`Button.Group` does not exist).
+- Compound parts are separate named exports (`AlertTitle`, `MenuItem`, `TabsList`, `InputControl`…). There is **no dot syntax** (`Button.Group` does not exist).
+- `Asset` and `Addon` are exported from `@inventive-ui/components` (`Asset` is also available from `@inventive-ui/framework/assets`).
+
+### Composition: content is children
+Components are built from parts. **Children are what gets drawn; props are data and behaviour.** Labels, icons, affixes, clear buttons, counters, headers and footers are written as child parts, not passed as props:
+
+```tsx
+<Button onClick={save}>
+  <Asset value="@save" />          {/* before the text = prefix */}
+  Save
+</Button>
+
+<Button aria-label="Delete">       {/* icon-only: aria-label is required */}
+  <Asset value={{ type: "icon", name: "@delete" }} />
+</Button>
+
+<Field required>
+  <FieldLabel>Email</FieldLabel>
+  <InputEmail placeholder="you@example.com" />
+</Field>
+
+<InputSearch aria-label="Search">
+  <Asset value="@search" />        {/* before InputControl = prefix */}
+  <InputControl />
+  <InputAffix><InputClear /></InputAffix>
+</InputSearch>
+```
+
+Parts written before the main part (`InputControl`, `SelectControl`, the button text) are prefixes; parts after it are suffixes. Each reference's *Composition* section shows the part tree. Props such as `prefix`, `suffix`, `icon`, `label`/`floatingLabel` on inputs, `clearable`, `counter`, `indicator` and `loader` are removed — don't use them.
 
 ### Common props
 Most components share this vocabulary; check each reference for the exact set it supports.
@@ -132,17 +160,17 @@ Most components share this vocabulary; check each reference for the exact set it
 
 Prefer semantic colors (`brand`, `danger`…) over raw palette names so the theme stays in control.
 
-### Icons and other assets in slots
-Slot props (`prefix`, `suffix`, `icon`, `slots`, …) accept an **asset** or **any React node**:
+### Icons and other assets
+Write an asset as an `<Asset value={…} />` child. Any React element (an `Avatar`, a `BadgeCounter`) can sit in the same place:
 
 ```tsx
-<Button label="Save" prefix="@save" />                                    // alias string
-<Button label="Save" prefix={{ type: "icon", name: "@save", style: "outlined" }} />
-<Button label="GitHub" prefix={{ type: "logo", name: "github" }} />
-<Button label="Profile" prefix={<Avatar name="AI" size="sm" />} />         // React element
+<Button><Asset value="@save" />Save</Button>                                         // alias string
+<Button><Asset value={{ type: "icon", name: "@save", style: "outlined" }} />Save</Button>
+<Button><Asset value={{ type: "logo", name: "github" }} />GitHub</Button>
+<Button><Avatar name="AI" size="xs" />Profile</Button>                              // React element
 ```
 
-| `type` | Example |
+| `value.type` | Example |
 |---|---|
 | `icon` | `{ type: "icon", name: "@save" }` — prefer `@alias` names resolved via `assets.config.json` |
 | `loader` | `{ type: "loader", size: 24 }` |
@@ -154,14 +182,28 @@ Slot props (`prefix`, `suffix`, `icon`, `slots`, …) accept an **asset** or **a
 The matching asset package must be installed (`iui install assets icons-lucide flags logos …`). Use `@alias` icon names rather than hard-coding a `library`, so changing the icon set is a config change.
 
 ### Controlled vs uncontrolled
-Form and selection components work both ways: `value` + `onChange` (controlled) or `defaultValue` (uncontrolled). Check each reference for the exact `onChange` signature — many pass the value, not a DOM event.
+Form and selection components work both ways: `value` + a change handler (controlled — `onChange` on most, `onValueChange` on `Select`) or `defaultValue` (uncontrolled). Check each reference for the exact `onChange` signature — many pass the value, not a DOM event.
 
-### Data-driven components
-`Menu`, `Listbox`, `Select`, `Tree`, `Transfer`, `Cascader`, `Tabs` and others accept a data array of plain JSON — the prop name varies (`options` for most, `items` for `Tree`), so check each reference's *Props reference* and *Sample JSON configuration*. Prefer that for lists coming from an API.
+### Lists from data
+Most list components take their rows as children: `.map` your data to the row part (`SelectOption`, `TreeItem`, `TransferOption`, `CascaderOption`, `Step`, tab and breadcrumb parts…). Their old `options` / `items` / `fieldNames` props are removed.
+
+```tsx
+<Select value={country} onValueChange={setCountry}>
+  <SelectLabel>Country</SelectLabel>
+  <SelectControl />
+  <SelectListbox>
+    {countries.map((c) => (
+      <SelectOption key={c.code} value={c.code}><Text>{c.name}</Text></SelectOption>
+    ))}
+  </SelectListbox>
+</Select>
+```
+
+Only `Menu` and `Listbox` also accept an `options` data array (or their item children). Check each reference's *Composition* and *Props reference* for the exact part names.
 
 ### Accessibility — required
-- `IconButton` and any icon-only control **must** have `aria-label` (or `aria-labelledby`).
-- Wrap form controls in `Field` or give them a `label` so they have an accessible name.
+- An icon-only `Button` and any icon-only control **must** have `aria-label` (or `aria-labelledby`).
+- Give every form control an accessible name: a `FieldLabel` in a `Field`, the control's own label part (`InputLabel`, `SelectLabel`…), or `aria-label`.
 - Overlays (`Modal`, `Drawer*`, `Popover`, `Menu`) already manage focus trap, Escape and focus return — don't re-implement them, and don't nest a custom focus trap inside.
 - Keep the components' built-in roles and keyboard handling; don't override `role` or `tabIndex`.
 
@@ -177,7 +219,7 @@ Presets apply **only** where `cTag` is passed — there is no global default. Ex
 
 ## Before you finish
 
-- Every prop you used exists in the component's reference.
+- Every prop and part you used exists in the component's reference — no removed props (`prefix`, `suffix`, `indicator`, `loader`, `IconButton`, data `options` on Select/Tree/Transfer…).
 - Icon names are `@alias` names present in `assets.config.json`, or glyphs from the installed library.
 - No raw palette colors or dynamic class strings (see `iui-styling`).
 - Icon-only controls have `aria-label`.

@@ -9,80 +9,37 @@
 - [Import](#import)
 - [Basic Configuration](#basic-configuration)
   - [Example](#example)
-- [Tag Slots](#tag-slots)
-  - [tagInputProps](#taginputprops)
-  - [Example](#example-1)
-  - [overflowTagProps](#overflowtagprops)
-  - [Important](#important)
-- [Tag Items](#tag-items)
-  - [Example](#example-2)
-- [TagInput-Specific Props](#taginput-specific-props)
+- [Tag-Specific Props](#tag-specific-props)
+- [Children](#children)
 - [Base Field Props](#base-field-props)
+- [Tag Items](#tag-items)
+- [Chip Styling](#chip-styling)
+- [Chip Placement](#chip-placement)
 - [Tag Creation](#tag-creation)
-  - [Example](#example-3)
-- [Comma Tag Creation](#comma-tag-creation)
 - [Duplicate Tag Prevention](#duplicate-tag-prevention)
 - [Email Tags](#email-tags)
-  - [Example](#example-4)
 - [Text Mode](#text-mode)
-  - [Example](#example-5)
-- [Separator](#separator)
-  - [Example](#example-6)
 - [Paste Tags](#paste-tags)
-  - [Example](#example-7)
-- [Email Paste Validation](#email-paste-validation)
 - [Initial Tags](#initial-tags)
 - [Editable Tags](#editable-tags)
 - [Keyboard Navigation](#keyboard-navigation)
-  - [Arrow Left](#arrow-left)
-  - [Arrow Right](#arrow-right)
-  - [Backspace](#backspace)
-  - [Enter](#enter)
-  - [Escape](#escape)
+- [Overflow](#overflow)
 - [Required Tag Input](#required-tag-input)
 - [Tag Validation](#tag-validation)
-  - [Minimum Characters](#minimum-characters)
-  - [Maximum Characters](#maximum-characters)
-  - [Pattern](#pattern)
-  - [Custom Validation](#custom-validation)
-- [Minimum Tags](#minimum-tags)
-- [Maximum Tags](#maximum-tags)
-- [Maximum Visible Tags](#maximum-visible-tags)
-- [Overflow Tag Slot](#overflow-tag-slot)
-- [Tag Layout](#tag-layout)
-  - [Inline Layout](#inline-layout)
-  - [Stack Layout](#stack-layout)
-  - [External Layout](#external-layout)
-- [Colored Tags](#colored-tags)
+  - [Minimum Tags](#minimum-tags)
+  - [Maximum Tags](#maximum-tags)
+- [Counter](#counter)
+- [Prefix and Suffix](#prefix-and-suffix)
+- [Clear Button](#clear-button)
+- [Floating Label](#floating-label)
+- [Infotip](#infotip)
 - [Controlled Tag Input](#controlled-tag-input)
 - [Uncontrolled Tag Input](#uncontrolled-tag-input)
-- [Read-only Tag Input](#read-only-tag-input)
-- [Disabled Tag Input](#disabled-tag-input)
-- [Loading Tag Input](#loading-tag-input)
-- [Full Width Tag Input](#full-width-tag-input)
+- [Read-only, Disabled, Loading, Full Width](#read-only-disabled-loading-full-width)
 - [Colors](#colors)
-  - [Example](#example-8)
-- [Different Sizes](#different-sizes)
-  - [Example](#example-9)
-- [Appearance](#appearance)
-  - [Example](#example-10)
-- [Variants](#variants)
-  - [Example](#example-11)
-- [Border Radius](#border-radius)
-- [Spacing](#spacing)
-- [Prefix and Suffix](#prefix-and-suffix)
-  - [Prefix](#prefix)
-  - [Suffix](#suffix)
-- [Clear Action](#clear-action)
-- [Autofocus](#autofocus)
-- [Placeholder](#placeholder)
-- [Floating Label](#floating-label)
+- [Sizes, Appearance, Variants, Radius, Spacing](#sizes-appearance-variants-radius-spacing)
+- [JSON Configuration](#json-configuration)
 - [Accessibility](#accessibility)
-  - [Supported Accessibility Properties](#supported-accessibility-properties)
-  - [Accessibility Example](#accessibility-example)
-- [Dependent Slots](#dependent-slots)
-  - [Tag Slot Dependency](#tag-slot-dependency)
-  - [Important](#important-1)
 - [Dependencies](#dependencies)
 - [Implementation Notes](#implementation-notes)
 <!-- toc:end -->
@@ -91,15 +48,16 @@
 
 ## Overview
 
-The `TagInput` component is used to collect multiple values as individual tags or chips within an input field.
+The `InputTag` component is used to collect multiple values as individual tags or chips within an input field. Each chip is a `TagInput` from the Tag component.
 
-It extends the base Input functionality and provides tag-specific behavior including tag creation, duplicate prevention, email validation, tag editing, keyboard navigation, paste handling, tag limits, validation, controlled and uncontrolled tag values, and multiple tag layouts.
+It extends the base Input functionality and provides tag-specific behavior including tag creation, duplicate prevention, email validation, tag editing, keyboard navigation, paste handling, tag limits, validation, controlled and uncontrolled tag values, and multiple tag placements.
 
 The Tag Input supports:
 
-- Tag, Email and Text input mode
-- Individual tag rendering
-- Overflow tag rendering
+- Tag and Text input mode
+- Text and Email tag types
+- Chip styling (`<TagList>` + `<TagChip />`)
+- Overflow chip (`<TagOverflow />`)
 - Controlled and uncontrolled values
 - Initial tags
 - Tag creation on Enter/comma
@@ -112,48 +70,57 @@ The Tag Input supports:
 - Comma-separated input
 - Paste-to-tag conversion
 - Multiple separators
-- Maximum visible tags
 - Expand and collapse tags
 - Minimum/Maximum tag count
 - Minimum/Maximum character validation
-- Pattern, required, min, max, minTag, maxTag and custom validation
-- Prefix and suffix content
+- Pattern, required, min, max, minTags, maxTags and custom validation
+- Prefix and suffix content (children around `<InputControl />`)
+- Clear button (`<InputClear />`)
 - Loading and disabled states
 - Read-only input
 - Required input
-- Control status
-- Floating labels
+- Infotip (`<Infotip>` child)
+- Floating labels (`<InputLabel>`)
+- Counter (`<InputCounter />`)
 - Focus and hover styling
 - Semantic colors
 - Different sizes, spacing options, border-radius options, appearance options, visual variants
-- Inline/Stacked/External tag layout
+- Inline / stack / top / bottom chip placement
 - Full-width layout
 - Native HTML input attributes
 - Accessibility attributes
-
-**Important:** Tag rendering is Slot-based. The `tagInputProps` Slot is used for **individual tags/chips**, while `overflowTagProps` is used for the **overflow (`+N`) tag**.
 
 ---
 
 ## Import
 
 ```tsx
-import { InputTag } from "@inventive-ui/components";
+import {
+  InputTag,
+  TagList,
+  TagChip,
+  TagOverflow,
+  InputControl,
+  InputAffix,
+  InputClear,
+  InputLabel,
+  InputCounter,
+} from "@inventive-ui/components";
 ```
 
 ---
 
 ## Basic Configuration
 
-The `InputTag` component is designed specifically for collecting multiple values as tags.
-
 Users can type a value and press `Enter` or `,` to convert the value into a tag.
 
 ### Example
 
 ```tsx
-<InputTag placeholder="Add tags..." />
+<InputTag aria-label="Tags" placeholder="Add tags..." />
 ```
+
+Without a `placeholder` (and without an `<InputLabel>`) the field shows `"Type & press Enter"`.
 
 Use `InputTag` when collecting values such as:
 
@@ -169,374 +136,210 @@ Use `InputTag` when collecting values such as:
 
 ---
 
-## Tag Slots
+## Tag-Specific Props
 
-Tag Input uses two different Slot configurations for tag rendering.
+| Prop           | Type                        | Required | Default  | Description                                                                                    |
+| -------------- | --------------------------- | -------- | -------- | ---------------------------------------------------------------------------------------------- |
+| `mode`         | `"text" \| "tag"`           | No       | `"tag"`  | Whether the input behaves as a tag input or a separated text input.                            |
+| `tagType`      | `"text" \| "email"`         | No       | `"text"` | `"email"` validates every tag as an email address.                                             |
+| `tags`         | `TagItem[]`                 | No       | -        | The tag items, controlled. Pair it with `onTagsChange`.                                        |
+| `defaultTags`  | `TagItem[]`                 | No       | -        | The initial tag items.                                                                         |
+| `onTagsChange` | `(tags: TagItem[]) => void` | No       | -        | Called with the full new list whenever tags are added, edited, removed or cleared.             |
+| `editable`     | `boolean`                   | No       | -        | Enables inline tag editing (double-click a chip, or press `Enter` on a selected chip).         |
+| `separator`    | `string`                    | No       | `","`    | The separator for text-mode and pasted values. Pasted text is also split on new lines and `;`. |
 
-This distinction is important when configuring the component.
-
-### `tagInputProps`
-
-The `tagInputProps` property defines the Slot used to render **individual tags/chips**.
-
-Every tag item added to the input is rendered using this Slot configuration.
-
-### Example
-
-```tsx
-<InputTag
-  tagInputProps={{
-    cTag: "default-tag-input",
-    appearance: "soft",
-    size: "xs",
-  }}
-  overflowTagProps={{
-    cTag: "Customize-tag",
-    appearance: "soft",
-    size: "xs",
-  }}
-/>
-```
-
-The `tagInputProps` Slot controls the visual presentation of individual tags such as:
-
-```text
-React
-Vue
-TypeScript
-Storybook
-```
-
-### `overflowTagProps`
-
-The `overflowTagProps` property is used for the **overflow (`+N`) tag**.
-
-It is intended for the tag representation used when the number of visible tags is limited and additional tags need to be represented by an overflow item.
-
-For example:
-
-```text
-React   Vue   Angular   +3
-```
-
-The individual visible tags use `tagInputProps`, while the `+3` overflow representation can use `overflowTagProps`.
-
-### Important
-
-Use:
-
-- `tagInputProps` for **individual tag/chip rendering**
-- `overflowTagProps` for the **overflow (`+N`) tag**
-- `tags` for the **actual tag items**
-- `defaultTags` for the **initial tag values**
-
-The `tagInputProps` Slot is therefore the primary Slot required when customizing how individual tags appear.
+> [!NOTE]
+> Removed props: `tagVariant`, `layout`, `tagInputProps`, `maxVisibleTags` and `overflowTagProps`, plus the shared `label`, `floatingLabel`, `prefix`, `suffix`, `clearable`, `clearIcon`, `counter`, `counterPlacement` and `infotip`. They are ignored, kept off the DOM, and logged once in development.
+>
+> | Before                                        | Now                                            |
+> | --------------------------------------------- | ---------------------------------------------- |
+> | `tagVariant="email"`                          | `tagType="email"`                              |
+> | `layout="stack"`                              | `<TagList placement="stack">`                  |
+> | `layout="external-top"` / `"external-bottom"` | `<TagList placement="top">` / `"bottom"`       |
+> | `tagInputProps={{ … }}`                       | `<TagList><TagChip … /></TagList>`             |
+> | `maxVisibleTags={3}` + `overflowTagProps`     | `<TagList><TagOverflow max={3} … /></TagList>` |
 
 ---
 
-## Tag Items
+## Children
 
-Tags are represented using `TagItem` objects.
-
-The `tags` property represents the collection of tag items.
-
-A tag item can contain the tag value and optional tag-specific configuration.
-
-### Example
-
-```tsx
-const tags = [{ value: "React" }, { value: "Vue" }, { value: "TypeScript" }];
-```
-
-Tag items can also contain semantic color information:
-
-```tsx
-const tags = [
-  { value: "React", color: "green" },
-  { value: "Vue", color: "brand" },
-  { value: "TypeScript", color: "info" },
-];
-```
-
----
-
-## TagInput-Specific Props
-
-The following properties configure tag-specific behavior.
-
-| Prop               | Type                                                         | Required | Default     | Description                                                                                                                                                                                                                                                           |
-| ------------------ | ------------------------------------------------------------ | -------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `mode`             | `"text" \| "tag"`                                            | No       | `"tag"`     | Controls whether the input behaves as a text input or tag input.                                                                                                                                                                                                      |
-| `tagVariant`       | `"default" \| "email"`                                       | No       | `"default"` | Controls the tag validation behavior. Email mode validates email addresses.                                                                                                                                                                                           |
-| `maxVisibleTags`   | `number`                                                     | No       | -           | Limits the number of visible tags and enables overflow handling.                                                                                                                                                                                                      |
-| `tagInputProps`    | `Partial<TagInputProps> \| (ctx) => Partial<TagInputProps>`  | No       | -           | Props for each tag chip (a `TagInput`). Its `@close` remove icon is fixed — there is no `actionIcon`; `onAction` runs before the built-in removal (`event.preventDefault()` skips it). While a tag is being edited its chip, × included, is replaced by a text input. |
-| `overflowTagProps` | `Record<string, any> \| (ctx) => Record<string, any>`        | No       | -           | Props for the overflow (`+N`) tag, or a function returning them.                                                                                                                                                                                                      |
-| `tags`             | `TagItem[]`                                                  | No       | -           | Represents the tag items.                                                                                                                                                                                                                                             |
-| `editable`         | `boolean`                                                    | No       | -           | Enables inline tag editing.                                                                                                                                                                                                                                           |
-| `defaultTags`      | `TagItem[]`                                                  | No       | -           | Provides the initial collection of tags.                                                                                                                                                                                                                              |
-| `layout`           | `"inline" \| "stack" \| "external-top" \| "external-bottom"` | No       | `"inline"`  | Controls the tag and input layout.                                                                                                                                                                                                                                    |
-| `separator`        | `string`                                                     | No       | `","`       | Defines the separator used for text-mode and pasted values.                                                                                                                                                                                                           |
+| Child                           | Description                                                                               |
+| ------------------------------- | ----------------------------------------------------------------------------------------- |
+| `<TagList placement>`           | Where the chips sit: `"inline"` (default), `"stack"`, `"top"` or `"bottom"`.              |
+| `<TagChip … />`                 | Inside `<TagList>`: props for every chip (`TagInput` props).                              |
+| `(tag, index) => <TagChip … />` | Inside `<TagList>`: props per tag.                                                        |
+| `<TagOverflow max … />`         | Shows `max` chips, then a `+N` chip.                                                      |
+| `<InputControl />`              | Marks where the text box sits. Parts before it are prefixes, parts after it are suffixes. |
+| `<InputAffix>`                  | Groups several items inside the border (`<Text>`, `Asset`, `Button`, `<InputClear />`).   |
+| `<InputClear />`                | Clears the text and every tag.                                                            |
+| `<InputLabel>`                  | The floating label.                                                                       |
+| `<InputCounter />`              | Counts tags when a `minTags` / `maxTags` rule is set, characters otherwise.               |
+| `<Infotip>`                     | The info icon beside the field.                                                           |
 
 ---
 
 ## Base Field Props
 
-The following properties are available through the shared Base Field and Input API.
+| Prop                    | Type                             | Required | Default      | Description                                                                                                            |
+| ----------------------- | -------------------------------- | -------- | ------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| `loading`               | `boolean`                        | No       | `false`      | Displays the loading state.                                                                                            |
+| `invalid`               | `boolean`                        | No       | `false`      | Indicates that the input is invalid.                                                                                   |
+| `disabled`              | `boolean`                        | No       | `false`      | Disables interaction with the input.                                                                                   |
+| `readOnly`              | `boolean`                        | No       | `false`      | The input is read-only and the chips cannot be removed or edited.                                                      |
+| `required`              | `boolean`                        | No       | `false`      | Indicates that at least one tag or text value is required.                                                             |
+| `variant`               | `ExtendedVariant`                | No       | `"outline"`  | Controls the visual variant of the input.                                                                              |
+| `focusStyle`            | `{ variant, appearance, color }` | No       | -            | Custom focus styling: `variant` is `"none"` or an `ExtendedVariant`, `appearance` is `"none" \| "soft" \| "dualTone"`. |
+| `color`                 | `InputColor`                     | No       | -            | Controls the input color theme. Falls back to the theme's global color.                                                |
+| `size`                  | `Size`                           | No       | `"base"`     | Controls the input size.                                                                                               |
+| `radius`                | `ComponentRadius`                | No       | -            | Controls the input border radius.                                                                                      |
+| `spacing`               | `ComponentSpacing`               | No       | -            | Controls the input spacing.                                                                                            |
+| `state`                 | `InputState`                     | No       | -            | Sets the semantic input state.                                                                                         |
+| `focused`               | `boolean`                        | No       | -            | Applies focused styling.                                                                                               |
+| `hovered`               | `boolean`                        | No       | -            | Applies hovered styling.                                                                                               |
+| `selected`              | `boolean`                        | No       | -            | Applies selected styling.                                                                                              |
+| `cTag`                  | `string`                         | No       | -            | Analytics or configuration tag.                                                                                        |
+| `validationRules`       | `ValidationRule[]`               | No       | -            | Defines tag or input validation rules.                                                                                 |
+| `inlineMessage`         | `Record<string, any>`            | No       | -            | Inline message to show, as `{ description, state }`.                                                                   |
+| `showValidationMessage` | `boolean`                        | No       | `true`       | Controls whether the validation message is displayed.                                                                  |
+| `appearance`            | `"soft" \| "dualTone"`           | No       | `"dualTone"` | Controls the visual appearance of the input.                                                                           |
+| `fullWidth`             | `boolean`                        | No       | -            | Expands the input to the full available width.                                                                         |
 
-| Prop                    | Type                            | Required | Default      | Description                                                                                                                    |
-| ----------------------- | ------------------------------- | -------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------ |
-| `loading`               | `boolean`                       | No       | `false`      | Displays the loading state.                                                                                                    |
-| `allowClear`            | `boolean`                       | No       | `false`      | Allows the user to clear the current input value.                                                                              |
-| `clearIcon`             | `AssetOrNode`                   | No       | `"@close"`   | Icon for the clear button.                                                                                                     |
-| `invalid`               | `boolean`                       | No       | `false`      | Indicates that the input is invalid.                                                                                           |
-| `disabled`              | `boolean`                       | No       | `false`      | Disables interaction with the input.                                                                                           |
-| `readOnly`              | `boolean`                       | No       | `false`      | Prevents the user from modifying tags or input values.                                                                         |
-| `required`              | `boolean`                       | No       | `false`      | Indicates that at least one tag or text value is required.                                                                     |
-| `variant`               | `ExtendedVariant`               | No       | `"outline"`  | Controls the visual variant of the input.                                                                                      |
-| `focusStyle`            | `FocusStyleConfig`              | No       | -            | Configures custom focus styling.                                                                                               |
-| `color`                 | `InputColor`                    | No       | -            | Controls the input color theme. Falls back to the theme's global color.                                                        |
-| `size`                  | `Size`                          | No       | `"base"`     | Controls the input size.                                                                                                       |
-| `radius`                | `ComponentRadius`               | No       | -            | Controls the input border radius.                                                                                              |
-| `spacing`               | `ComponentSpacing`              | No       | -            | Controls the input spacing.                                                                                                    |
-| `font`                  | `ComponentFont`                 | No       | -            | Controls the input font family.                                                                                                |
-| `state`                 | `InputState`                    | No       | -            | Sets the semantic input state.                                                                                                 |
-| `focused`               | `boolean`                       | No       | -            | Applies focused styling.                                                                                                       |
-| `hovered`               | `boolean`                       | No       | -            | Applies hovered styling.                                                                                                       |
-| `selected`              | `boolean`                       | No       | -            | Applies selected styling.                                                                                                      |
-| `cTag`                  | `string`                        | No       | -            | Analytics or configuration tag.                                                                                                |
-| `validationRules`       | `ValidationRule[]`              | No       | -            | Defines tag or input validation rules.                                                                                         |
-| `inlineMessage`         | `Record<string, any>`           | No       | -            | Configures the inline validation or informational message Slot.                                                                |
-| `showValidationMessage` | `boolean`                       | No       | `true`       | Controls whether the validation message is displayed.                                                                          |
-| `infotipProps`          | `Partial<InfotipProps>`         | No       | -            | Configures additional status or contextual information.                                                                        |
-| `appearance`            | `"soft" \| "dualTone"`          | No       | `"dualTone"` | Controls the visual appearance of the input.                                                                                   |
-| `fullWidth`             | `boolean`                       | No       | -            | Expands the input to the full available width.                                                                                 |
-| `floatingLabel`         | `any`                           | No       | -            | Configures floating label behavior.                                                                                            |
-| `counter`               | `any`                           | No       | -            | Counter config merged over `{ type }`, where `type` is `"tags"` when a `minTags`/`maxTags` rule is set and `"char"` otherwise. |
-| `counterPlacement`      | `"inline" \| "top" \| "bottom"` | No       | -            | Shows the counter above (`top`) or below (`bottom`) the field. Any other value shows no counter.                               |
+---
+
+## Tag Items
+
+Tags are `TagItem` objects.
+
+```tsx
+const tags = [
+  { value: "React", color: "green" },
+  { value: "Vue", color: "brand" },
+  { value: "TypeScript", color: "info", disabled: true },
+];
+```
+
+| Field      | Type         | Description                                                                                |
+| ---------- | ------------ | ------------------------------------------------------------------------------------------ |
+| `value`    | `string`     | The tag text.                                                                              |
+| `color`    | `InputColor` | The chip's colour. A `color` on `<TagChip />` wins over it; the default is `cool-neutral`. |
+| `disabled` | `boolean`    | Disables this chip: it cannot be removed or edited.                                        |
+
+---
+
+## Chip Styling
+
+By default each chip is a `TagInput` with `appearance="soft"`, `size="xs"` and `variant="solid"` (`"solid-outline"` when the field's `variant` is `solid`, `solid-outline` or `solid-underline`). Write a `<TagChip />` inside `<TagList>` to change every chip; its props are merged over these defaults.
+
+```tsx
+<InputTag defaultTags={[{ value: "React" }, { value: "Vue" }]}>
+  <TagList>
+    <TagChip appearance="soft" size="xs" color="brand" />
+  </TagList>
+</InputTag>
+```
+
+For props per tag, write a function child:
+
+```tsx
+<TagList>
+  {(tag) => <TagChip color={tag.value === "React" ? "green" : "info"} />}
+</TagList>
+```
+
+The chip's `@close` remove icon is fixed. An `onAction` on `<TagChip />` runs before the built-in removal (`event.preventDefault()` skips it). While a tag is edited, its chip (× included) is replaced by a text input.
+
+---
+
+## Chip Placement
+
+`<TagList placement>` sets where the chips sit.
+
+| `placement` | Result                                           |
+| ----------- | ------------------------------------------------ |
+| `"inline"`  | The input sits alongside the chips (default).    |
+| `"stack"`   | The chips wrap above a full-width input.         |
+| `"top"`     | The chips are drawn outside the field, above it. |
+| `"bottom"`  | The chips are drawn outside the field, below it. |
+
+```tsx
+<InputTag defaultTags={[{ value: "React" }, { value: "TypeScript" }]}>
+  <TagList placement="top" />
+</InputTag>
+```
 
 ---
 
 ## Tag Creation
 
-In the default `tag` mode, users can type a value and press `Enter` to create a tag.
-
-### Example
-
-```tsx
-<InputTag placeholder="Type and press Enter" />
-```
-
-For example:
+In the default `tag` mode, users type a value and press `Enter` or `,` to create a tag.
 
 ```text
-React
+React,   →   [React]
 ```
 
-After pressing `Enter`, the value becomes:
-
-```text
-[React]
-```
-
-The input is then cleared and ready for another tag.
-
----
-
-## Comma Tag Creation
-
-Tags can also be created by pressing the comma key.
-
-```tsx
-<InputTag placeholder="Type tag and press comma" />
-```
-
-For example:
-
-```text
-React,
-```
-
-creates:
-
-```text
-[React]
-```
-
-The comma itself is not included in the created tag.
+The comma itself is not included in the tag. The input is then cleared and ready for another tag.
 
 ---
 
 ## Duplicate Tag Prevention
 
-Tag Input prevents duplicate tags.
-
-Duplicate comparison is case-insensitive.
-
-For example:
-
-```text
-React
-react
-REACT
-```
-
-are considered duplicates.
-
-If a duplicate is entered, the component displays:
+Duplicate comparison is case-insensitive, so `React`, `react` and `REACT` are duplicates. A duplicate is not added and the field shows a `warning`:
 
 ```text
 Duplicate tag not allowed
 ```
 
-and does not add the duplicate tag.
-
 ---
 
 ## Email Tags
 
-Use `tagVariant="email"` when collecting email addresses.
-
-```tsx
-<InputTag tagVariant="email" placeholder="Add email" />
-```
-
-Email values are validated using email-specific validation before they are added.
-
-### Example
+Use `tagType="email"` when collecting email addresses.
 
 ```tsx
 <InputTag
-  tagVariant="email"
+  tagType="email"
   defaultTags={[{ value: "react@company.com" }, { value: "vue@company.com" }]}
   placeholder="Add email"
 />
 ```
 
-Invalid values produce an error message:
+When a tag is committed (`Enter` or `,`), every tag in the list, including the new one, is checked as an email address; the tag is added only if all pass. An invalid value is not added, and the field shows:
 
 ```text
-Please enter a valid email
+Invalid email: not-an-email
 ```
+
+The same check runs when focus leaves the field.
+
+Pasted values are added without validation (duplicates are still filtered). They are checked when focus leaves the field, and an invalid tag stays in the list until the user removes it.
 
 ---
 
 ## Text Mode
 
-Use `mode="text"` when the component should behave as a text input while still using the tag value representation internally.
-
-```tsx
-<InputTag mode="text" placeholder="Enter values" />
-```
-
-In text mode, values are separated using the configured `separator`.
-
-### Example
+Use `mode="text"` when the component should behave as a text input while still using tag values internally.
 
 ```tsx
 <InputTag mode="text" separator="," placeholder="React, Vue, Angular" />
 ```
 
-The input value:
-
-```text
-React, Vue, Angular
-```
-
-is represented internally as:
-
-```text
-React
-Vue
-Angular
-```
-
----
-
-## Separator
-
-The `separator` property controls how values are separated in text mode and pasted content.
-
-The default separator is:
-
-```tsx
-separator = ",";
-```
-
-### Example
-
-```tsx
-<InputTag mode="text" separator="," />
-```
-
-Values can therefore be entered as:
-
-```text
-React, Vue, TypeScript
-```
-
-and converted into separate tag items.
+The input value `React, Vue, Angular` is represented internally as three values.
 
 ---
 
 ## Paste Tags
 
-Tag Input supports pasting multiple values into the input.
-
-Comma-separated, newline-separated, and semicolon-separated values can be converted into individual tags.
-
-### Example
-
-```tsx
-<InputTag
-  placeholder="Paste tags here..."
-  defaultTags={[]}
-  tagInputProps={{
-    cTag: "default-tag-input",
-    appearance: "soft",
-    size: "xs",
-  }}
-/>
-```
-
-For example, pasting:
+Comma-separated (or `separator`-separated), newline-separated and semicolon-separated values are converted into individual tags.
 
 ```text
-React, Chakra UI, TypeScript, Storybook, Tailwind CSS
-```
-
-generates:
-
-```text
-[React] [Chakra UI] [TypeScript] [Storybook] [Tailwind CSS]
+React, Chakra UI, TypeScript   →   [React] [Chakra UI] [TypeScript]
 ```
 
 Pasted duplicate values are filtered before tags are created.
 
 ---
 
-## Email Paste Validation
-
-When `tagVariant="email"` is enabled, pasted values are validated as email addresses.
-
-```tsx
-<InputTag tagVariant="email" placeholder="Paste emails" />
-```
-
-For example:
-
-```text
-john@example.com, sara@example.com
-```
-
-is converted into individual email tags.
-
-Invalid email values prevent the invalid paste operation and display an error message.
-
----
-
 ## Initial Tags
-
-Use `defaultTags` to provide tags when the component is initially rendered.
 
 ```tsx
 <InputTag
@@ -544,115 +347,86 @@ Use `defaultTags` to provide tags when the component is initially rendered.
 />
 ```
 
-Initial tags can also contain tag-specific properties.
-
-```tsx
-<InputTag
-  defaultTags={[
-    { value: "React", color: "green" },
-    { value: "Vue", color: "brand" },
-    { value: "TypeScript", color: "info" },
-  ]}
-/>
-```
-
 ---
 
 ## Editable Tags
-
-Use `editable` when tags should be editable after they have been created.
 
 ```tsx
 <InputTag editable defaultTags={[{ value: "React" }, { value: "Vue" }]} />
 ```
 
-When a tag is selected and `Enter` is pressed, the tag enters edit mode.
-
-The user can then modify the tag value.
-
-Double-click an existing tag to edit it inline or use the arrow keys to navigate between tags.
-
-Press `Enter` again to save the edited tag.
-
-Press `Escape` to cancel editing.
+- Double-click a tag to edit it. From the keyboard, select a tag (`ArrowLeft` or `Backspace` from an empty field) and press `Enter`.
+- Press `Enter`, `,` or move focus away to save. Saving an empty value cancels the edit.
+- Press `Escape` to cancel.
+- Disabled tags, and every tag while the field is `disabled`, `loading` or `readOnly`, cannot be edited.
 
 ---
 
 ## Keyboard Navigation
 
-Tag Input supports keyboard navigation between tags.
+Keyboard handling applies in `mode="tag"` only; in text mode the keys behave as in a normal text field.
 
-### Arrow Left
+| Key          | Behavior                                                                                                    |
+| ------------ | ----------------------------------------------------------------------------------------------------------- |
+| `ArrowLeft`  | At the start of the input, selects the last tag, then each previous tag. Past the first, back to the input. |
+| `ArrowRight` | With a tag selected, selects the next tag. Past the last, back to the input.                                |
+| `Backspace`  | In an empty input, selects the last tag; pressed again, removes the selected tag.                           |
+| `Enter`      | Creates a tag, starts editing a selected tag (with `editable`), or saves an edit.                           |
+| `,`          | Creates a tag, or saves the tag being edited.                                                               |
+| `Escape`     | Cancels editing.                                                                                            |
 
-When the input cursor is at the beginning of the input, `ArrowLeft` moves selection to the previous tag.
+---
 
-### Arrow Right
+## Overflow
 
-When the input cursor is at the end of the input, `ArrowRight` moves selection to the next tag.
+Write `<TagOverflow max />` to show only `max` chips, then a `+N` chip.
 
-### Backspace
+```tsx
+<InputTag
+  defaultTags={[
+    { value: "React" },
+    { value: "Vue" },
+    { value: "Angular" },
+    { value: "Svelte" },
+    { value: "Next.js" },
+  ]}
+>
+  <TagOverflow max={3} appearance="soft" />
+</InputTag>
+```
 
-When the input is empty, `Backspace` selects the last tag.
+```text
+[React] [Vue] [Angular] [+2]
+```
 
-Pressing `Backspace` again removes the selected tag.
-
-### Enter
-
-`Enter` can:
-
-- Create a new tag
-- Enter edit mode for a selected tag
-- Save an edited tag
-
-### Escape
-
-`Escape` cancels the current tag editing operation.
+Clicking the `+N` chip shows every tag and turns it into `−`; clicking it again, or moving focus out of the field, collapses the list. `<TagOverflow />` takes `color`, `variant`, `appearance`, `className` and other chip props. An `onClick` on it runs first; call `event.preventDefault()` to skip the built-in expand/collapse.
 
 ---
 
 ## Required Tag Input
 
-Use `required` when at least one tag must be provided.
-
-```tsx
-<InputTag required defaultTags={[]} />
-```
-
-The validation message can be configured using `validationRules`.
-
 ```tsx
 <InputTag
   required
   validationRules={[
-    {
-      rule: "required",
-      description: "At least one tag is required",
-    },
+    { rule: "required", description: "At least one tag is required" },
   ]}
 />
 ```
 
-For `mode="tag"`, the required validation checks that at least one tag exists.
+- In `mode="tag"`, `required` checks that at least one tag exists (default message: `At least one item is required`).
+- In `mode="text"`, it checks that the text is not empty (default message: `This field is required`).
 
-For `mode="text"`, required validation checks that the text value is not empty.
+Validation runs when a tag is committed and when focus leaves the field, not on every keystroke.
 
 ---
 
 ## Tag Validation
 
-Use `validationRules` for additional tag validation.
+Rules run in order and stop at the first failure, which sets the inline message.
 
-Supported validation rules include:
-
-- `required`
-- `min`
-- `max`
-- `minTags`
-- `maxTags`
-- `pattern`
-- `custom`
-
-### Minimum Characters
+- When a tag is committed, `min`, `max`, `pattern` and `custom` test the new tag's text, and `minTags` / `maxTags` test the list including it. A failing rule rejects the tag.
+- When focus leaves the field, `min`, `max`, `pattern` and `custom` test the text left in the input (often `""`), and `minTags` / `maxTags` test the current list.
 
 ```tsx
 <InputTag
@@ -663,83 +437,18 @@ Supported validation rules include:
       description: "Minimum 3 characters required",
       state: "error",
     },
-  ]}
-/>
-```
-
-### Maximum Characters
-
-```tsx
-<InputTag
-  validationRules={[
     {
       rule: "max",
       value: 12,
       description: "Maximum 12 characters allowed",
       state: "error",
     },
-  ]}
-/>
-```
-
-### Pattern
-
-```tsx
-<InputTag
-  validationRules={[
     {
       rule: "pattern",
       value: "^[A-Za-z]+$",
-      description: "Only alphabetic characters are allowed",
+      description: "Only letters",
       state: "error",
     },
-  ]}
-/>
-```
-
-### Custom Validation
-
-```tsx
-<InputTag
-  validationRules={[
-    {
-      rule: "custom",
-      validator: (value) => value.length > 2,
-      description: "Tag must contain at least 3 characters",
-      state: "error",
-    },
-  ]}
-/>
-```
-
----
-
-## Minimum Tags
-
-Use `minTags` when a minimum number of tags must be provided.
-
-```tsx
-<InputTag
-  validationRules={[
-    {
-      rule: "minTags",
-      value: 2,
-      description: "Minimum 2 tags required",
-      state: "error",
-    },
-  ]}
-/>
-```
-
----
-
-## Maximum Tags
-
-Use `maxTags` when limiting the number of tags.
-
-```tsx
-<InputTag
-  validationRules={[
     {
       rule: "maxTags",
       value: 5,
@@ -750,233 +459,136 @@ Use `maxTags` when limiting the number of tags.
 />
 ```
 
-Once the configured maximum is exceeded, the new tag is not accepted.
+### Minimum Tags
+
+```tsx
+<InputTag
+  validationRules={[
+    { rule: "minTags", value: 2, description: "Minimum 2 tags required" },
+  ]}
+/>
+```
+
+> [!WARNING]
+> `minTags` is also checked when a tag is committed, so a tag typed while the list is still below the minimum is rejected (pasted tags are not). Likewise `min`, `pattern` and `custom` rules see `""` on blur when the input is empty and fail there. Test these rules against your flow before relying on them.
+
+### Maximum Tags
+
+Once `maxTags` would be exceeded, a new typed tag is not accepted. Pasted tags are added without this check; the rule reports the excess when focus leaves the field.
 
 ---
 
-## Maximum Visible Tags
-
-Use `maxVisibleTags` when only a limited number of tags should be displayed.
+## Counter
 
 ```tsx
-<InputTag
-  maxVisibleTags={3}
-  defaultTags={[
-    { value: "React" },
-    { value: "Vue" },
-    { value: "Angular" },
-    { value: "Svelte" },
-    { value: "Next.js" },
-  ]}
-/>
+<InputTag validationRules={[{ rule: "maxTags", value: 5 }]}>
+  <InputCounter showLimit />
+</InputTag>
 ```
 
-When more tags exist than the configured visible limit, the component can display an overflow representation such as:
-
-```text
-[React] [Vue] [Angular] [+2]
-```
-
-The individual tags use the `tagInputProps` Slot, while the overflow representation can use `overflowTagProps`.
+With a `minTags` / `maxTags` rule the counter counts tags; otherwise it counts characters.
 
 ---
 
-## Overflow Tag Slot
+## Prefix and Suffix
 
-Use `overflowTagProps` when customizing the overflow (`+N`) tag.
-
-```tsx
-<InputTag
-  maxVisibleTags={3}
-  tagInputProps={{
-    appearance: "soft",
-    size: "xs",
-  }}
-  overflowTagProps={{
-    appearance: "soft",
-    size: "xs",
-  }}
-  defaultTags={[
-    { value: "React" },
-    { value: "Vue" },
-    { value: "Angular" },
-    { value: "Svelte" },
-    { value: "Next.js" },
-  ]}
-/>
-```
-
-Use `tagInputProps` for the individual visible tags and `overflowTagProps` for the overflow tag.
-
----
-
-## Tag Layout
-
-Tag Input supports four layout configurations:
+Write content around `<InputControl />`: before it is a prefix, after it a suffix.
 
 ```tsx
-layout = "inline";
-layout = "stack";
-layout = "external-top";
-layout = "external-bottom";
-```
-
-### Inline Layout
-
-The input appears alongside the tags.
-
-```tsx
-<InputTag
-  layout="inline"
-  defaultTags={[
-    { value: "React" },
-    { value: "TypeScript" },
-    { value: "Storybook" },
-  ]}
-/>
-```
-
-### Stack Layout
-
-Tags and the input can be displayed in a stacked arrangement.
-
-```tsx
-<InputTag
-  layout="stack"
-  defaultTags={[
-    { value: "React" },
-    { value: "TypeScript" },
-    { value: "Storybook" },
-  ]}
-/>
-```
-
-### External Layout
-
-The tags are rendered outside the field, above it (`external-top`) or below it (`external-bottom`). External layouts render the tags only when `mode="tag"` is set explicitly.
-
-```tsx
-<InputTag
-  mode="tag"
-  layout="external-top"
-  defaultTags={[
-    { value: "React" },
-    { value: "TypeScript" },
-    { value: "Storybook" },
-  ]}
-/>
+<InputTag aria-label="Tags">
+  <Asset value={{ type: "icon", name: "tag" }} />
+  <InputControl />
+  <InputAffix>
+    <InputClear />
+  </InputAffix>
+</InputTag>
 ```
 
 ---
 
-## Colored Tags
-
-Each tag can have its own semantic color.
+## Clear Button
 
 ```tsx
-<InputTag
-  variant="outline"
-  tagInputProps={{
-    cTag: "default-tag-input",
-    appearance: "soft",
-    size: "xs",
-  }}
-  defaultTags={[
-    { value: "React", color: "green" },
-    { value: "Vue", color: "brand" },
-    { value: "JavaScript", color: "info" },
-  ]}
-/>
+<InputTag aria-label="Tags" defaultTags={[{ value: "React" }]}>
+  <InputControl />
+  <InputAffix>
+    <InputClear />
+  </InputAffix>
+</InputTag>
 ```
 
-The `tagInputProps` Slot controls the common visual configuration of individual tags while the `TagItem` can provide tag-specific color information.
+`<InputClear />` shows once the field has text or tags. It empties the input and removes every tag (calling `onTagsChange([])`), and is blocked while `readOnly`, `disabled` or `loading`.
+
+---
+
+## Floating Label
+
+```tsx
+<InputTag variant="outline">
+  <InputLabel float="in">Tags</InputLabel>
+</InputTag>
+```
+
+---
+
+## Infotip
+
+```tsx
+<InputTag aria-label="Skills">
+  <Infotip color="neutral" as="button">
+    <TooltipContent>
+      <TooltipDescription>
+        Press Enter or comma to add a skill.
+      </TooltipDescription>
+    </TooltipContent>
+  </Infotip>
+</InputTag>
+```
 
 ---
 
 ## Controlled Tag Input
 
-Use `tags` together with `onTagsChange` when tags need to be managed externally. `onTagsChange` receives the full new list whenever a tag is added, edited or removed; `onChange` still reports the text typed into the field.
-
-A controlled implementation can manage the tag collection using React state.
-
 ```tsx
 import { useState } from "react";
-import { InputTag } from "@inventive-ui/components";
+import { InputTag, type TagItem } from "@inventive-ui/components";
 
 function ControlledTagInput() {
-  const [tags, setTags] = useState([
+  const [tags, setTags] = useState<TagItem[]>([
     { value: "React" },
     { value: "TypeScript" },
   ]);
 
-  return <InputTag mode="tag" tags={tags} onTagsChange={setTags} />;
+  return <InputTag aria-label="Tags" tags={tags} onTagsChange={setTags} />;
 }
 ```
 
-Use controlled configuration when the parent component needs to manage the tag values.
+`onTagsChange` receives the full new list; `onChange` still reports the text typed into the field.
 
 ---
 
 ## Uncontrolled Tag Input
 
-Use `defaultTags` when the component should initialize with tags without externally controlling the tag collection.
-
 ```tsx
 <InputTag defaultTags={[{ value: "React" }, { value: "Vue" }]} />
 ```
 
-The component then manages tag interaction internally.
-
 ---
 
-## Read-only Tag Input
-
-Use `readOnly` when tags should be displayed but not modified.
+## Read-only, Disabled, Loading, Full Width
 
 ```tsx
-<InputTag readOnly defaultTags={[{ value: "React" }, { value: "Vue" }]} />
-```
-
----
-
-## Disabled Tag Input
-
-Use `disabled` when the entire Tag Input should not be interactive.
-
-```tsx
-<InputTag
-  disabled
-  defaultTags={[{ value: "React" }, { value: "TypeScript" }]}
-/>
-```
-
----
-
-## Loading Tag Input
-
-Use `loading` when the Tag Input is waiting for data or another asynchronous operation.
-
-```tsx
-<InputTag loading defaultTags={[{ value: "React" }, { value: "TypeScript" }]} />
-```
-
----
-
-## Full Width Tag Input
-
-Use `fullWidth` when the Tag Input should occupy the available width.
-
-```tsx
+<InputTag readOnly defaultTags={[{ value: "React" }]} />
+<InputTag disabled defaultTags={[{ value: "React" }]} />
+<InputTag loading defaultTags={[{ value: "React" }]} />
 <InputTag fullWidth placeholder="Add tag" />
 ```
+
+With `readOnly`, the clear button, the chips' remove action and editing are blocked.
 
 ---
 
 ## Colors
-
-The `color` prop controls the semantic color of the Tag Input.
-
-Available colors include:
 
 | Color     | Usage                                             |
 | --------- | ------------------------------------------------- |
@@ -986,358 +598,105 @@ Available colors include:
 | `danger`  | Indicates an error or invalid state.              |
 | `info`    | Indicates informational state.                    |
 
-### Example
-
 ```tsx
 <InputTag color="success" placeholder="Add tag" />
 ```
 
 ---
 
-## Different Sizes
+## Sizes, Appearance, Variants, Radius, Spacing
 
-The `size` prop supports:
-
-| Size   | Usage                        |
-| ------ | ---------------------------- |
-| `xs`   | Extra-small Tag Input.       |
-| `sm`   | Small Tag Input.             |
-| `base` | Default/base Tag Input size. |
-| `lg`   | Large Tag Input.             |
-| `xl`   | Extra-large Tag Input.       |
-
-### Example
-
-```tsx
-<InputTag size="sm" placeholder="Add tag" />
+```text
+size:       xs | sm | base | lg | xl
+appearance: soft | dualTone
+variant:    solid | outline | solid-outline | underline | solid-underline | ghost
+radius:     ComponentRadius
+spacing:    ComponentSpacing
 ```
 
-The configured size also affects the Slot configuration used for individual tags when the Slot is configured accordingly.
-
----
-
-## Appearance
-
-The Tag Input supports:
-
-| Appearance | Usage                                 |
-| ---------- | ------------------------------------- |
-| `soft`     | Uses the soft visual appearance.      |
-| `dualTone` | Uses the dual-tone visual appearance. |
-
-### Example
-
 ```tsx
-<InputTag appearance="soft" placeholder="Add tag" />
+<InputTag size="sm" appearance="soft" variant="outline" placeholder="Add tag" />
 ```
 
 ---
 
-## Variants
-
-The `variant` prop controls the visual style of the Tag Input.
-
-| Variant           | Usage                                    |
-| ----------------- | ---------------------------------------- |
-| `solid`           | Solid input appearance.                  |
-| `outline`         | Outlined input appearance.               |
-| `solid-outline`   | Combined solid and outline appearance.   |
-| `underline`       | Underlined input appearance.             |
-| `solid-underline` | Combined solid and underline appearance. |
-| `ghost`           | Minimal ghost appearance.                |
-
-### Example
+## JSON Configuration
 
 ```tsx
-<InputTag variant="outline" placeholder="Add tag" />
+import type { InputTagProps } from "@inventive-ui/components";
+
+const tagConfig: InputTagProps = {
+  tagType: "email",
+  defaultTags: [{ value: "react@company.com" }],
+  editable: true,
+  size: "base",
+  validationRules: [{ rule: "maxTags", value: 5, description: "Maximum 5" }],
+};
 ```
 
----
-
-## Border Radius
-
-The `radius` prop controls the border-radius configuration of the Tag Input.
-
-It uses the shared `ComponentRadius` values.
-
-Use the radius values according to the visual design system configured for the application.
-
----
-
-## Spacing
-
-The `spacing` prop controls the internal spacing of the Tag Input.
-
-It uses the shared `ComponentSpacing` configuration.
-
-Use the spacing values according to the application's design system.
-
----
-
-## Prefix and Suffix
-
-Tag Input supports both `prefix` and `suffix` for content inside the main input area.
-
-### Prefix
+Usage:
 
 ```tsx
-<InputTag
-  prefix={{
-    type: "icon",
-    name: "tag",
-  }}
-/>
+<InputTag {...tagConfig}>
+  <InputLabel>Recipients</InputLabel>
+  <TagList placement="stack">
+    <TagChip color="brand" />
+  </TagList>
+  <TagOverflow max={3} />
+</InputTag>
 ```
-
-### Suffix
-
-```tsx
-<InputTag
-  suffix={{
-    variant: "ghost",
-    prefix: {
-      type: "icon",
-      name: "close",
-    },
-    className: "p-0",
-    action: "clear",
-  }}
-/>
-```
-
-The suffix can be used for actions such as clearing all tags.
-
----
-
-## Clear Action
-
-A clear action can be supplied through the supported suffix Slot configuration.
-
-```tsx
-<InputTag
-  suffix={{
-    variant: "ghost",
-    prefix: {
-      type: "icon",
-      name: "close",
-    },
-    className: "p-0",
-    action: "clear",
-  }}
-/>
-```
-
-The clear action removes the current tag values.
-
----
-
-## Autofocus
-
-Use the native `autoFocus` property when the Tag Input should receive focus automatically when rendered.
-
-```tsx
-<InputTag autoFocus placeholder="Add tag" />
-```
-
----
-
-## Placeholder
-
-Use `placeholder` to provide instructional text before the user enters a value.
-
-```tsx
-<InputTag placeholder="Add tags..." />
-```
-
-The placeholder is displayed inside the input portion of the Tag Input.
-
-When tags are present, the placeholder remains associated with the input portion according to the active layout and available space.
-
----
-
-## Floating Label
-
-The `floatingLabel` property can be used when floating-label behavior is required.
-
-```tsx
-<InputTag
-  variant="outline"
-  floatingLabel={{
-    label: "Tags",
-    float: "in",
-  }}
-/>
-```
-
-The exact configuration depends on the supported floating-label Slot/configuration.
 
 ---
 
 ## Accessibility
 
-The Tag Input supports standard HTML and ARIA accessibility properties.
+The underlying input is a native text input. Give the field a name: `aria-label`, or an `<InputLabel>` (which the input references with `aria-labelledby`).
 
-The underlying input is rendered as a native text input and supports native input attributes.
+> [!NOTE]
+> The component sets `aria-labelledby`, `aria-describedby`, `aria-required`, `aria-invalid` and `aria-readonly` on the input itself (from the label, the inline message, `required`, the invalid/error state and `readOnly`). Values you pass for these five are overwritten; use `aria-label` for the name.
 
-### Supported Accessibility Properties
-
-Common accessibility properties include:
-
-| Property           | Type                                                      | Description                                          |
-| ------------------ | --------------------------------------------------------- | ---------------------------------------------------- |
-| `aria-atomic`      | `boolean \| "false" \| "true"`                            | Indicates whether the entire region is announced.    |
-| `aria-describedby` | `string`                                                  | References descriptive content for the input.        |
-| `aria-invalid`     | `boolean \| "false" \| "true" \| "grammar" \| "spelling"` | Indicates whether the Tag Input is invalid.          |
-| `aria-label`       | `string`                                                  | Provides an accessible name for the input.           |
-| `aria-labelledby`  | `string`                                                  | References an element providing the accessible name. |
-| `aria-live`        | `"off" \| "assertive" \| "polite"`                        | Controls announcement behavior for updates.          |
-| `aria-required`    | `boolean \| "false" \| "true"`                            | Indicates that the Tag Input is required.            |
-| `aria-readonly`    | `boolean \| "false" \| "true"`                            | Indicates that the input is read-only.               |
-| `role`             | `React.AriaRole`                                          | Defines the semantic role of the input.              |
-
-### Accessibility Example
+| Property      | Type                               | Description                                |
+| ------------- | ---------------------------------- | ------------------------------------------ |
+| `aria-label`  | `string`                           | Provides an accessible name for the input. |
+| `aria-atomic` | `boolean \| "false" \| "true"`     | Whether the entire region is announced.    |
+| `aria-live`   | `"off" \| "assertive" \| "polite"` | Announcement behavior for updates.         |
+| `role`        | `React.AriaRole`                   | The semantic role of the input.            |
 
 ```tsx
-<InputTag
-  id="tags"
-  name="tags"
-  aria-label="Tags"
-  aria-required="true"
-  aria-describedby="tags-message"
-  required
-/>
+<InputTag id="tags" name="tags" aria-label="Tags" required />
 ```
-
-The component also provides:
-
-```tsx
-aria-invalid="true"
-```
-
-when the `invalid` property is enabled.
-
-The Tag Input also associates the input with the corresponding label and validation message when an `inputId` is available.
-
----
-
-## Dependent Slots
-
-Some Tag Input features depend on Slot-based configurations.
-
-| Prop               | Type                     | Dependency                                                     |
-| ------------------ | ------------------------ | -------------------------------------------------------------- |
-| `tagInputProps`    | `Partial<TagInputProps>` | Defines the rendering configuration for individual tags/chips. |
-| `overflowTagProps` | `Record<string, any>`    | Defines the props of the overflow (`+N`) tag.                  |
-| `infotipProps`     | `Partial<InfotipProps>`  | Configuration depends on the supplied control-status Slot.     |
-| `inlineMessage`    | `Record<string, any>`    | Configuration depends on the supplied message Slot.            |
-| `floatingLabel`    | `any`                    | Configuration depends on the supported floating-label Slot.    |
-| `prefix`           | `InputAffix`             | Supports the shared input affix configuration.                 |
-| `suffix`           | `InputAffix`             | Supports the shared input affix configuration.                 |
-
-### Tag Slot Dependency
-
-The `tagInputProps` Slot is used when individual tag rendering is required.
-
-```tsx
-tagInputProps={{
-  cTag: "default-tag-input",
-  appearance: "soft",
-  size: "xs",
-}}
-```
-
-`overflowTagProps` is intended for the overflow (`+N`) tag.
-
-```tsx
-overflowTagProps={{
-  appearance: "soft",
-  size: "xs",
-}}
-```
-
-### Important
-
-The two properties have different responsibilities:
-
-```text
-tagInputProps → individual tags
-overflowTagProps → overflow (+N) tag
-tags     → tag item collection
-defaultTags → initial tag item collection
-```
-
-Do not use `overflowTagProps` as a replacement for `tagInputProps` when configuring individual tag appearance.
 
 ---
 
 ## Dependencies
 
-The Tag Input uses the following shared types and functionality:
-
-- `TextInputProps` — Provides the base Text Input properties and native input behavior.
-- `TagItem` — Defines the structure of individual tag items.
-- `Slot` — Provides configurable tag, message, status, and affix content.
-- `ValidationRule` — Provides configurable validation behavior.
-- `InputAffix` — Provides input prefix and suffix configuration.
-- `InputColor` — Provides input color configuration.
-- `Size` — Provides supported input sizes.
-- `InputState` — Provides semantic input states.
-- `Tag` — Provides individual tag rendering.
-- `mergeRefs` — Combines the internal input reference with the forwarded input reference.
-- `useInputContext` — Provides tag state, editing state, focus state, tag references, and input state management.
+- `InputTagProps` — The Tag Input props.
+- `TagItem` — The structure of a tag item.
+- `TagList`, `TagChip`, `TagOverflow` — The tag parts.
+- `InputControl`, `InputAffix`, `InputLabel`, `InputClear`, `InputCounter` — The shared Input parts.
+- `TagInput` and `Tag` (from the Tag component) — Draw the chips and the overflow chip.
+- `Asset` / `Text` — Affix content.
+- `ValidationRule` — Configurable validation behavior.
+- `InputColor`, `Size`, `InputState` — Colour, size and state types.
+- `useInputContext` — Tag state, editing state, focus state and input state.
 
 ---
 
 ## Implementation Notes
 
 - Use `InputTag` for collecting multiple values as tags.
-- The default `mode` is `tag`.
-- Use `mode="tag"` for chip/tag-based input behavior.
-- Use `mode="text"` for text-oriented separated input behavior.
-- Use `tagVariant="email"` when tags represent email addresses.
-- Use `tagInputProps` for **individual tag/chip rendering**.
-- Use `overflowTagProps` for the **overflow (`+N`) tag**.
-- Use `tags` for the collection of tag items.
-- Use `defaultTags` to provide the initial tag collection.
-- A `TagItem` represents an individual tag value.
-- Press `Enter` to create a tag.
-- Press `,` to create a tag.
-- Duplicate tags are prevented using case-insensitive comparison.
-- Email tags are validated before they are added.
-- Use `separator` to configure text-mode value separation.
-- Pasted values can be converted into multiple tags.
-- Pasted values can be separated by commas, new lines, or semicolons.
-- Duplicate pasted values are filtered.
-- Use `editable` to enable inline tag editing.
-- Use `ArrowLeft` and `ArrowRight` to navigate between tags.
-- Use `Backspace` to select and remove tags.
-- Use `Escape` to cancel tag editing.
-- Use `maxVisibleTags` to limit the number of visible tags.
-- Use `overflowTagProps` to customize the overflow tag.
-- Use `validationRules` for additional tag validation.
-- Supported validation rules include `required`, `min`, `max`, `minTags`, `maxTags`, `pattern`, and `custom`.
-- Use `required` when at least one tag or text value is mandatory.
-- `required` validation behaves differently depending on the active `mode`.
-- In `tag` mode, required validation checks the tag collection.
-- In `text` mode, required validation checks the text value.
-- Use `minTags` to require a minimum number of tags.
-- Use `maxTags` to limit the number of tags.
-- Use `min` and `max` for character-length validation.
-- Use `pattern` for regular-expression validation.
-- Use `custom` for application-specific validation.
-- Use `color` for semantic Tag Input styling.
-- Use `size`, `radius`, `spacing`, `appearance`, and `variant` for visual configuration.
-- Use `layout="inline"` for inline tag and input rendering.
-- Use `layout="stack"` for stacked tag and input rendering.
-- Use `layout="external-top"` or `layout="external-bottom"` (with `mode="tag"`) to render the tags outside the field.
-- Use `prefix` and `suffix` for supported input-affix content.
-- Use `suffix` with the clear action when all tags need to be removed.
-- Use `autoFocus` when the input should receive focus automatically.
-- Use `fullWidth` when the Tag Input should occupy the available width.
-- Use `floatingLabel` when floating-label behavior is required.
-- Use `showValidationMessage` when validation feedback should be displayed.
-- Native HTML properties such as `id`, `name`, `placeholder`, `required`, `autoComplete`, and event handlers can be passed directly.
-- The component internally renders a native `input` element.
-- The underlying input uses `type="text"`.
-- The component exposes accessibility attributes including `aria-label`, `aria-labelledby`, `aria-describedby`, `aria-required`, `aria-invalid`, and `aria-readonly`.
-- The internal input reference is merged with the forwarded component ref.
+- `mode` defaults to `"tag"`; use `mode="text"` for separated text.
+- Use `tagType="email"` when tags are email addresses.
+- Use `tags` + `onTagsChange` for controlled tags, `defaultTags` for initial ones.
+- Write `<TagList placement>` for chip placement: `inline`, `stack`, `top`, `bottom`.
+- Write `<TagChip … />` inside `<TagList>` for every chip, or a `(tag, index) => <TagChip />` function for per-tag props.
+- Write `<TagOverflow max />` to limit visible chips with a `+N` chip.
+- `Enter` or `,` creates a tag; duplicates are prevented case-insensitively.
+- Typed email tags are validated before they are added; pasted ones when focus leaves the field.
+- Pasted values are split on the `separator`, new lines and semicolons.
+- Use `editable` for inline editing; `Escape` cancels.
+- Use `validationRules` for `required`, `min`, `max`, `minTags`, `maxTags`, `pattern` and `custom`.
+- Use `<InputAffix><InputClear /></InputAffix>` to clear the text and all tags.
+- Use `<InputCounter />` for a tag or character counter.
+- Use `<InputLabel>` for a floating label and an `<Infotip>` child for help.
+- The component sets `aria-labelledby`, `aria-describedby`, `aria-required`, `aria-invalid` and `aria-readonly` itself; name the field with `aria-label` or an `<InputLabel>`.

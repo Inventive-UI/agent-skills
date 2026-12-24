@@ -8,6 +8,7 @@ A key cap for keyboard shortcuts in prose, menus and tooltips: one key with `Kbd
 
 - [Which API do I use?](#which-api-do-i-use)
 - [Import & setup](#import--setup)
+- [Composition](#composition)
 - [Quick usage](#quick-usage)
 - [What the cap shows](#what-the-cap-shows)
 - [Props reference](#props-reference)
@@ -26,9 +27,9 @@ A key cap for keyboard shortcuts in prose, menus and tooltips: one key with `Kbd
 | ----------------------------------------- | -------------------------------------- |
 | One key (`Esc`, `⌘`, `F5`)                | `<Kbd keys="escape" />`                |
 | A shortcut (`⌘ + K`)                      | `<KbdGroup keys={["command", "k"]} />` |
-| A key with custom content (an icon, text) | `<Kbd>…</Kbd>` or `<Kbd label={…} />`  |
+| A key with custom content (an icon, text) | `<Kbd>…</Kbd>`                         |
 
-`KbdGroup` is also exported as the named `KbdGroup`.
+Both are named exports; there is no dot syntax (`Kbd.Group` does not exist).
 
 ## Import & setup
 
@@ -38,6 +39,33 @@ import { Kbd, KbdGroup } from "@inventive-ui/components/Kbd";
 
 > [!NOTE]
 > Colors, radius, spacing and typography come from `theme.config.ts`, applied by the bootstrap that `iui init` wires into the app entry. No per-component setup call is needed. See the `iui-setup` and `iui-config` skills.
+
+## Composition
+
+A key is one `Kbd`: a known key name in `keys`, or its content as children. A shortcut is a `KbdGroup`, given either an array of key names (`keys`) or its caps written as `Kbd` children, with a `KbdSeparator` where the joiner differs.
+
+```text
+KbdGroup                        optional: a whole shortcut
+├── Kbd                         one cap per entry of keys=, or written as children
+└── KbdSeparator                between two caps; elsewhere separator= is drawn for you
+```
+
+| Piece       | What it is                                                               | How you write it                                                                                                     |
+| ----------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| Cap         | One key, rendered as a `<kbd>` (or `span` / `abbr` with `as`)            | `<Kbd />`                                                                                                            |
+| Cap content | A glyph for a known key name, otherwise text or any node                 | `keys="command"`, else children                                                                                      |
+| Group       | A `<span role="group">` of caps with one accessible name                 | `<KbdGroup keys={["command", "k"]} />`, or `Kbd` children                                                            |
+| Separator   | The `+` between caps, sized to match them and hidden from screen readers | Drawn for you; change it with `separator` (`""` for none), or write `<KbdSeparator>then</KbdSeparator>` between caps |
+| Raised edge | A thicker bottom edge so the cap reads as raised                         | `raised`                                                                                                             |
+
+```tsx
+<p>
+  Press <Kbd keys="escape" /> to close, or{" "}
+  <KbdGroup keys={["command", "k"]} size="sm" raised /> to search.
+</p>
+```
+
+Internally each cap in a `KbdGroup` is a `Kbd` marked `aria-hidden`; the group passes its appearance props (`variant`, `appearance`, `color`, `size`, `radius`, `spacing`, `raised`) to every cap, so set them once on the group.
 
 ## Quick usage
 
@@ -55,12 +83,10 @@ Renders a `<kbd>` with the glyph `⎋`, then a group of two caps, `⌘` and `K`,
 ```mermaid
 flowchart LR
     Keys{"keys set<br/>and not blank?"} -->|yes| Glyph["glyph for the name<br/>'command' → ⌘"]
-    Keys -->|no| Label{"label set?"}
-    Label -->|yes| L["label"]
-    Label -->|no| C["children"]
+    Keys -->|no| C["children"]
 ```
 
-A name `Kbd` doesn't know is printed as typed, so `keys="F5"` shows `F5`. A blank `keys` (`""`) counts as unset, so a cleared text field falls through to `label` / `children`.
+A name `Kbd` doesn't know is printed as typed, so `keys="F5"` shows `F5`. A blank `keys` (`""`) counts as unset, so a cleared text field falls through to `children`.
 
 ## Props reference
 
@@ -70,9 +96,8 @@ A name `Kbd` doesn't know is printed as typed, so `keys="F5"` shows `F5`. A blan
 
 | Prop         | Type              | Required | Default                | Description                                                                                                                                                                                                                                               |
 | ------------ | ----------------- | -------- | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `keys`       | `string`          | No       | —                      | A key name rendered as its glyph (see [Key names](#key-names)). Wins over `label` and `children`.                                                                                                                                                         |
-| `label`      | `React.ReactNode` | No       | —                      | Content of the cap. Used when `keys` is unset.                                                                                                                                                                                                            |
-| `children`   | `React.ReactNode` | No       | —                      | Content of the cap when neither `keys` nor `label` is set.                                                                                                                                                                                                |
+| `keys`       | `string`          | No       | —                      | A key name rendered as its glyph (see [Key names](#key-names)). Wins over `children`.                                                                                                                                                                     |
+| `children`   | `React.ReactNode` | No       | —                      | Content of the cap (text, an `<Asset>`, any node) when `keys` is unset.                                                                                                                                                                                   |
 | `aria-label` | `string`          | No       | spoken form of a glyph | What a screen reader says. Defaults to the words for any glyph in the content (`⌘` → "Command"); plain text keeps no override. Rendered as visually hidden text, not an `aria-label` attribute: `<kbd>` has no role, so screen readers drop a name on it. |
 
 ### Appearance
@@ -101,13 +126,14 @@ A name `Kbd` doesn't know is printed as typed, so `keys="F5"` shows `F5`. A blan
 
 `KbdGroup` takes every [appearance prop](#appearance) above except `fullWidth` and passes it to each cap, so all keys in a shortcut match. It always renders a `<span>` (no `as`); `ref` is forwarded to it.
 
-| Prop         | Type              | Required | Default         | Description                                                                                |
-| ------------ | ----------------- | -------- | --------------- | ------------------------------------------------------------------------------------------ |
-| `keys`       | `string[]`        | **Yes**  | —               | The keys in press order. Each name resolves to a glyph the same way as `Kbd`'s `keys`.     |
-| `separator`  | `React.ReactNode` | No       | `"+"`           | Drawn between caps, sized to match them, hidden from screen readers. `""` for none.        |
-| `aria-label` | `string`          | No       | spoken shortcut | Name of the whole shortcut. Defaults to the spoken keys: `["command", "k"]` → "Command K". |
-| `cTag`       | `string`          | No       | —               | Merges `componentConfig.KbdGroup[cTag]` (note: `KbdGroup`, not `Kbd`).                     |
-| `className`  | `string`          | No       | —               | Classes for the wrapping `<span role="group">`.                                            |
+| Prop         | Type              | Required | Default         | Description                                                                                                                  |
+| ------------ | ----------------- | -------- | --------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `keys`       | `string[]`        | No       | —               | The keys in press order (data). Each name resolves to a glyph the same way as `Kbd`'s `keys`. Ignored when caps are written. |
+| `children`   | `React.ReactNode` | No       | —               | The caps written as `Kbd`s (each takes the group's look unless it sets its own) and `KbdSeparator`s.                         |
+| `separator`  | `React.ReactNode` | No       | `"+"`           | Drawn between caps (unless a `KbdSeparator` is written), sized to match them, hidden from screen readers. `""` for none.     |
+| `aria-label` | `string`          | No       | spoken shortcut | Name of the whole shortcut. Defaults to the spoken keys: `["command", "k"]` → "Command K".                                   |
+| `cTag`       | `string`          | No       | —               | Merges `componentConfig.KbdGroup[cTag]` (note: `KbdGroup`, not `Kbd`).                                                       |
+| `className`  | `string`          | No       | —               | Classes for the wrapping `<span role="group">`. Other HTML attributes land on it too.                                        |
 
 The gap between caps follows the resolved density: `gap-1` compact, `gap-1.5` standard, `gap-2` spacious.
 
@@ -136,7 +162,7 @@ Glyphs you type directly (`<Kbd>⌘</Kbd>`) are announced the same way.
 
 ## Sample JSON configuration
 
-Every prop except `as`, `label`/`children` nodes and `ref` is JSON-serialisable:
+Every prop except `as`, `children` nodes and `ref` is JSON-serialisable:
 
 ```json
 {
@@ -186,8 +212,12 @@ export const componentConfig = {
   <Kbd key={size} size={size} keys="command" />
 ))}
 
-// A shortcut with words instead of glyphs, and no separator
+// No separator. Known names become glyphs whatever their case ("Ctrl" → ⌃, "Alt" → ⌥);
+// unknown ones print as typed ("Del")
 <KbdGroup keys={["Ctrl", "Alt", "Del"]} separator="" />
+
+// Words on the cap: write them as content — only `keys` is turned into a glyph
+<Kbd>Ctrl</Kbd>
 
 // Custom content needs its own accessible name
 <Kbd aria-label="Function key">fn</Kbd>
@@ -219,6 +249,22 @@ A `Kbd` is a label, not a control: it has no hover, focus or disabled state and 
 
 ## Changes in this version
 
+### `cTag` on `KbdSeparator`
+
+`KbdSeparator` takes a `cTag`: the group merges `componentConfig.KbdSeparator[cTag]` (its
+`children`, `className`, `style`) under the separator's own props, as every other part does.
+
+### Parts
+
+| Before                                       | After                                                                               |
+| -------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `<Kbd label="Esc" />`                        | `<Kbd>Esc</Kbd>` (`label` is removed)                                               |
+| `KbdGroup` needed `keys`                     | `keys` is optional; the caps can be written as `Kbd` children instead               |
+| One joiner for the whole group (`separator`) | Still the default; a written `<KbdSeparator>` sets it between two caps              |
+| Unknown props filtered by a blocklist        | Each part destructures its own props; anything else lands on the element as written |
+
+`KbdGroup`'s body, `utils.ts` and `constants.ts` moved into `core/`, and `test/` is now `tests/`.
+
 ### Colour system
 
 Kbd now takes its surface from the shared colour rules in `src/styles/color` (see `docs/COLOR-SYSTEM-MIGRATION.md`), using rest colours only. A key and a button of the same colour, variant and appearance now match token for token.
@@ -228,8 +274,8 @@ Kbd now takes its surface from the shared colour rules in `src/styles/color` (se
 | `adaptive` prop on `Kbd` and `KbdGroup`. `adaptive={false}` kept a strong key light-only | Removed. Light and dark classes are always emitted.                                 |
 | Theme spacing aliases (`tight`, `normal`, `relaxed`, `xs`…`xl`) folded onto a density    | Removed. Only `compact` / `standard` / `spacious`; anything else renders `standard` |
 | Strong surface: `bg-palette-500 text-white`, dark `bg-palette-400 text-neutral-950`      | `bg-palette-fill text-palette-on-fill` in both modes                                |
-| Outline strong: text and ring at shade 500                                               | Text 700 in both modes (the shared outline cell), ring 600 / 400                    |
-| Ghost: soft 600 / 400, strong 800 / 200                                                  | The shared ghost rest: soft 700 / 300, strong 700 in both modes                     |
+| Outline strong: text and ring at shade 500                                               | Text `palette-fg` in both modes (the shared outline cell), ring 600 / 400           |
+| Ghost: soft 600 / 400, strong 800 / 200                                                  | The shared ghost rest: soft 700 / 300, strong `palette-fg` in both modes            |
 | Strong solid-outline ring: dark `border-palette-200`                                     | `border-palette-800` in both modes, because the fill is the same in both            |
 | `KbdGroup` separator: dark class only with `adaptive`                                    | Always `text-neutral-500 dark:text-neutral-400`                                     |
 
@@ -241,3 +287,17 @@ The ring and the raised edge stay borders. A raised cap thickens its bottom edge
 ## Related docs
 
 - `README.md` — repo setup, `theme.config.ts` theme configuration.
+
+### `KbdSeparator`
+
+Written between two `Kbd` caps of a composed `KbdGroup`. Its children are what is drawn (default: the group's `separator`); it takes a `className`, a `style` and a `cTag` (`componentConfig.KbdSeparator[cTag]`, merged under its props by the group). Hidden from screen readers. Outside a group it draws nothing, with a development warning.
+
+```tsx
+<KbdGroup>
+  <Kbd keys="control" />
+  <Kbd>K</Kbd>
+  <KbdSeparator>then</KbdSeparator>
+  <Kbd keys="control" />
+  <Kbd>S</Kbd>
+</KbdGroup>
+```

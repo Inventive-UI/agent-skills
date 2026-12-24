@@ -7,49 +7,92 @@
 
 - [Overview](#overview)
 - [Import](#import)
+- [Composition](#composition)
 - [Props](#props)
   - [Label Props](#label-props)
-- [Basic Usage](#basic-usage)
-- [Label Associated with Input](#label-associated-with-input)
-- [Required & Optional Labels](#required--optional-labels)
-- [Label with Description](#label-with-description)
-- [Label with Infotip](#label-with-infotip)
-- [Label with Colon](#label-with-colon)
-- [Disabled Label](#disabled-label)
-- [Invalid Label](#invalid-label)
-- [Custom Element Rendering](#custom-element-rendering)
-- [LabelFloat](#labelfloat)
-  - [Features](#features)
-  - [Example](#example)
-- [JSON Configuration Example](#json-configuration-example)
+  - [LabelFloat Props](#labelfloat-props)
+  - [LabelDescription Props](#labeldescription-props)
+  - [LabelIndicator Props](#labelindicator-props)
+- [Examples](#examples)
+  - [Required and optional](#required-and-optional)
+  - [Infotip before or after the text](#infotip-before-or-after-the-text)
+  - [Colon, states and element](#colon-states-and-element)
+  - [LabelFloat](#labelfloat)
+  - [Label with input and validation](#label-with-input-and-validation)
   - [Dependencies](#dependencies)
 - [Accessibility](#accessibility)
-- [Notes](#notes)
 - [Changes in this version](#changes-in-this-version)
+  - [A disabled label shows the not-allowed cursor over its text](#a-disabled-label-shows-the-not-allowed-cursor-over-its-text)
+  - [Parts](#parts)
+  - [LabelDescription takes Text's props](#labeldescription-takes-texts-props)
   - [Colour System migration](#colour-system-migration)
 <!-- toc:end -->
 
 ## Overview
 
-The `Label` component is used to display accessible form labels with support for:
-
-- Required and optional indicators
-- Descriptions/helper text
-- Infotip tooltips
-- Floating label variant (`LabelFloat`)
-- Prefix icons (`LabelFloat`)
-- Accessibility attributes
-- Custom styling and configuration
-
-The component automatically handles accessibility features such as label association, description linking, and screen-reader support.
+`Label` displays a label for a form control: its text, a required or optional mark, an optional
+Infotip, a glyph and a description, drawn in the order you write them. It supports palette
+colours, sizes, alignment, a colon and disabled / invalid states. `LabelFloat` is the slimmer
+variant used inside floating-label inputs.
 
 ---
 
 ## Import
 
 ```tsx
-import { Label } from "@inventive-ui/components";
+import {
+  Label,
+  LabelFloat,
+  LabelDescription,
+  LabelIndicator,
+} from "@inventive-ui/components";
+import type { LabelProps } from "@inventive-ui/components";
 ```
+
+---
+
+## Composition
+
+A label is one element whose children are its text and parts, drawn in written order.
+
+```text
+Label
+├── row                         in written order:
+│   ├── text                    loose children, gathered into the <label> where first written
+│   ├── LabelIndicator          the required mark (* by default) / with optional, the optional mark
+│   ├── Infotip                 contextual help, named after the label
+│   └── <Asset>                 a glyph
+└── LabelDescription            below the row
+```
+
+| Piece                    | What it is                                                                  | How you write it                                                                    |
+| ------------------------ | --------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Text                     | The `<label>` (or `as`) element, with "(required)" for screen readers       | Loose children; gathered where the first piece is written                           |
+| Required / optional mark | `*` (or your own) while `required`; the optional mark while not             | `<LabelIndicator>` / `<LabelIndicator optional>`; a `*` follows the text by default |
+| Infotip                  | A help button, named "More information about" + the label                   | An `<Infotip>` child, where you want it                                             |
+| Glyph                    | An icon or element in the row; a plain icon descriptor defaults to unfilled | An `<Asset>` child                                                                  |
+| Description              | Text below the row; the first gets id `<label id>-description`              | `<LabelDescription>`                                                                |
+
+```tsx
+<Label htmlFor="email" required colon>
+  Email
+  <Infotip aria-label="Why we ask for your email">
+    <TooltipContent>
+      <TooltipTitle>Why we ask</TooltipTitle>
+    </TooltipContent>
+  </Infotip>
+  <LabelDescription>We never share it.</LabelDescription>
+</Label>
+```
+
+> [!IMPORTANT]
+> **Parts must be written directly.** Label finds `LabelDescription`, `LabelIndicator`, an
+> `Infotip` and an `<Asset>` among its own children (fragments are opened). Inside a component of
+> your own they are drawn as part of the text. Build optional parts with a plain function call
+> (`{parts()}`), not a component (`<Parts />`).
+
+Around the label: **`LabelFloat`** is the floating-input variant (no `colon` or `align`).
+`Field`'s `FieldLabel` is a `Label` wired to the field's control: write the same children in it.
 
 ---
 
@@ -57,303 +100,192 @@ import { Label } from "@inventive-ui/components";
 
 ### Label Props
 
-| Prop                   | Type                                     | Required | Default                                  | Description                                                                                                                                                                                                                                                                               |
-| ---------------------- | ---------------------------------------- | -------- | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `label`                | `React.ReactNode`                        | No       | —                                        | Content displayed as the label.                                                                                                                                                                                                                                                           |
-| `children`             | `React.ReactNode`                        | No       | —                                        | Content rendered in place of `label` when provided.                                                                                                                                                                                                                                       |
-| `description`          | `React.ReactNode`                        | No       | —                                        | Helper text displayed below the label.                                                                                                                                                                                                                                                    |
-| `descriptionId`        | `string`                                 | No       | Auto-generated when a description exists | Sets the description element's ID so an associated input can reference it with `aria-describedby`.                                                                                                                                                                                        |
-| `required`             | `boolean`                                | No       | `false`                                  | Displays the required indicator and screen-reader text.                                                                                                                                                                                                                                   |
-| `requiredIndicator`    | `React.ReactNode`                        | No       | `"*"`                                    | Custom text or symbol displayed for required fields.                                                                                                                                                                                                                                      |
-| `optionalIndicator`    | `React.ReactNode`                        | No       | —                                        | Shown when the field is not `required`.                                                                                                                                                                                                                                                   |
-| `indicatorPlacement`   | `"start" \| "end"`                       | No       | `"end"`                                  | Side of the label the required/optional indicator sits on.                                                                                                                                                                                                                                |
-| `htmlFor`              | `string`                                 | No       | —                                        | Associates a native label with a form control ID. With another `as`, the label names the control through its `aria-labelledby` (unless the control has its own `aria-label` / `aria-labelledby`) and a click focuses it. The label is never a Tab stop: keyboard users reach the control. |
-| `id`                   | `string`                                 | No       | `label-${useId}`                         | Sets the ID of the rendered label element.                                                                                                                                                                                                                                                |
-| `as`                   | `"label" \| "span" \| "p" \| "div"`      | No       | `"label"`                                | Specifies the underlying rendered element.                                                                                                                                                                                                                                                |
-| `visuallyHidden`       | `boolean`                                | No       | `false`                                  | Visually hides the label while keeping it available to screen readers.                                                                                                                                                                                                                    |
-| `disabled`             | `boolean`                                | No       | `false`                                  | Applies disabled-state styling.                                                                                                                                                                                                                                                           |
-| `invalid`              | `boolean`                                | No       | `false`                                  | Applies invalid or error-state styling.                                                                                                                                                                                                                                                   |
-| `size`                 | `"xs" \| "sm" \| "base" \| "lg" \| "xl"` | No       | `"base"`                                 | Controls the label size.                                                                                                                                                                                                                                                                  |
-| `color`                | `LabelColor` (`PaletteName`)             | No       | —                                        | Palette for the label text. Unset, the label uses the neutral gray text.                                                                                                                                                                                                                  |
-| `align`                | `"start" \| "end"`                       | No       | `"start"`                                | Controls label alignment.                                                                                                                                                                                                                                                                 |
-| `spacing`              | `"compact" \| "standard" \| "spacious"`  | No       | theme `globalSpacing`                    | Gap between the label's parts.                                                                                                                                                                                                                                                            |
-| `colon`                | `boolean`                                | No       | `false`                                  | Appends a colon (`:`) after the label content.                                                                                                                                                                                                                                            |
-| `infotip`              | `InfoConfig`                             | No       | —                                        | Displays an Infotip beside the label: `Partial<InfotipProps>` plus `placement` (`"start"` \| `"end"`, default `"start"`). The button is named after the label it explains ("More information about Email"); an `aria-label` or `aria-labelledby` in it replaces that name.                |
-| `prefix`               | `AssetOrNode`                            | No       | —                                        | Prefix content. Rendered only by `LabelFloat`.                                                                                                                                                                                                                                            |
-| `onClick`              | `React.MouseEventHandler<HTMLElement>`   | No       | —                                        | Click handler on the rendered label element.                                                                                                                                                                                                                                              |
-| `className`            | `string`                                 | No       | —                                        | Custom class name applied to the rendered label element.                                                                                                                                                                                                                                  |
-| `descriptionClassName` | `string`                                 | No       | —                                        | Custom class name applied to the description element.                                                                                                                                                                                                                                     |
-| `style`                | `React.CSSProperties`                    | No       | —                                        | Custom inline styles applied to the rendered label element.                                                                                                                                                                                                                               |
-| `cTag`                 | `string`                                 | No       | —                                        | Applies component configuration from the design-system configuration.                                                                                                                                                                                                                     |
+| Prop             | Type                                          | Required | Default               | Description                                                                                                                                                                                                                                                                               |
+| ---------------- | --------------------------------------------- | -------- | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `label`          | `React.ReactNode`                             | No       | —                     | Content displayed as the label.                                                                                                                                                                                                                                                           |
+| `children`       | `React.ReactNode`                             | No       | —                     | The text and the parts, in written order: text is gathered into the label element where it first appears; `LabelIndicator`, an `Infotip` and an `<Asset>` sit where written; `LabelDescription` goes below the row.                                                                       |
+| `required`       | `boolean`                                     | No       | `false`               | Shows the required mark (a `*` after the text unless a `LabelIndicator` is written) and screen-reader text "(required)".                                                                                                                                                                  |
+| `htmlFor`        | `string`                                      | No       | —                     | Associates a native label with a form control ID. With another `as`, the label names the control through its `aria-labelledby` (unless the control has its own `aria-label` / `aria-labelledby`) and a click focuses it. The label is never a Tab stop: keyboard users reach the control. |
+| `id`             | `string`                                      | No       | `label-${useId}`      | Sets the ID of the rendered label element.                                                                                                                                                                                                                                                |
+| `as`             | `"label" \| "span" \| "p" \| "div"`           | No       | `"label"`             | Specifies the underlying rendered element.                                                                                                                                                                                                                                                |
+| `visuallyHidden` | `boolean`                                     | No       | `false`               | Visually hides the label while keeping it available to screen readers.                                                                                                                                                                                                                    |
+| `disabled`       | `boolean`                                     | No       | `false`               | Applies disabled-state styling (`data-disabled` on the wrapper) and cancels clicks on the label, so it does not focus the control.                                                                                                                                                        |
+| `invalid`        | `boolean`                                     | No       | `false`               | Applies invalid or error-state styling.                                                                                                                                                                                                                                                   |
+| `size`           | `"xs" \| "sm" \| "base" \| "lg" \| "xl"`      | No       | `"base"`              | Controls the label size.                                                                                                                                                                                                                                                                  |
+| `color`          | `LabelColor` (`SemanticColor \| PaletteName`) | No       | —                     | Palette for the label text. Unset, the label uses the neutral gray text.                                                                                                                                                                                                                  |
+| `align`          | `"start" \| "end"`                            | No       | `"start"`             | Controls label alignment.                                                                                                                                                                                                                                                                 |
+| `spacing`        | `"compact" \| "standard" \| "spacious"`       | No       | theme `globalSpacing` | Gap between the label's parts.                                                                                                                                                                                                                                                            |
+| `colon`          | `boolean`                                     | No       | `false`               | Appends a colon (`:`) after the label content.                                                                                                                                                                                                                                            |
+| `onClick`        | `React.MouseEventHandler<HTMLElement>`        | No       | —                     | Click handler on the rendered label element.                                                                                                                                                                                                                                              |
+| `className`      | `string`                                      | No       | —                     | Custom class name applied to the rendered label element.                                                                                                                                                                                                                                  |
+| `style`          | `React.CSSProperties`                         | No       | —                     | Custom inline styles applied to the rendered label element.                                                                                                                                                                                                                               |
+| `cTag`           | `string`                                      | No       | —                     | Merges `componentConfig.Label[cTag]` (`LabelFloat`: `componentConfig.LabelFloat[cTag]`) under the props.                                                                                                                                                                                  |
+
+Other attributes of the rendered element (`label`, `span`, `p` or `div`, per `as`) go on it.
+
+### LabelFloat Props
+
+`LabelFloat` takes the same props except `colon` and `align`.
+
+### LabelDescription Props
+
+`LabelDescription` takes [Text's props](Text.md) (`as`, `size`, `weight`,
+`align`, `overflow`, `color`, `italic`, `lineHeight`, … and any HTML attribute) and
+draws a `Text`. A prop left unset keeps the description's own look:
+
+| Prop                 | Default                                                                                  |
+| -------------------- | ---------------------------------------------------------------------------------------- |
+| `as`                 | `"div"`                                                                                  |
+| `size`               | The label's description size (`xs` → `2xs` … `xl` → `lg`)                                |
+| `weight`             | Normal                                                                                   |
+| `align`, `overflow`  | None of its own (inherits)                                                               |
+| `color`              | The description shade (gray-30 / gray-60, or the label's colour; danger while `invalid`) |
+| `id`                 | `<label id>-description`; a `Field` describes its control by the first one's id          |
+| `children`           | The description. Nothing is drawn when empty.                                            |
+| `className`, `style` | After its own classes; merged over its own styles                                        |
+| `cTag`               | Merges `componentConfig.LabelDescription[cTag]` under the props (Text props included)    |
+
+A Text prop you set replaces the description's own class for it: `size="lg"` drops its size,
+`color="danger"` its shade.
+
+### LabelIndicator Props
+
+| Prop        | Type                  | Default               | Description                                                            |
+| ----------- | --------------------- | --------------------- | ---------------------------------------------------------------------- |
+| `children`  | `ReactNode`           | `"*"` (required mark) | The mark. The optional mark has no default.                            |
+| `optional`  | `boolean`             | `false`               | Mark the optional state: shown only while the label is not `required`. |
+| `className` | `string`              | —                     | Classes after its own.                                                 |
+| `style`     | `React.CSSProperties` | —                     | Inline styles, merged over its own.                                    |
+| `cTag`      | `string`              | —                     | Merges `componentConfig.LabelIndicator[cTag]` under the props.         |
 
 ---
 
-## Basic Usage
+## Examples
+
+### Required and optional
 
 ```tsx
-import { Label } from "@inventive-ui/components";
+<Label required>Username</Label>
 
-function BasicLabel() {
-  return (
-    <Label
-      label="Email Address"
-      description="We will never share your email."
-    />
-  );
-}
+<Label required>
+  <LabelIndicator />
+  Username
+</Label>
+
+<Label>
+  Phone Number
+  <LabelIndicator optional>(optional)</LabelIndicator>
+</Label>
+
+<Label required>
+  Email
+  <LabelIndicator>required</LabelIndicator>
+</Label>
 ```
 
----
-
-## Label Associated with Input
+### Infotip before or after the text
 
 ```tsx
-function EmailField() {
-  return (
-    <>
-      <Label htmlFor="email" label="Email Address" />
-
-      <input id="email" type="email" />
-    </>
-  );
-}
+<Label>
+  <Infotip>
+    <TooltipContent>
+      <TooltipDescription>Shown on your profile.</TooltipDescription>
+    </TooltipContent>
+  </Infotip>
+  Display name
+</Label>
 ```
 
----
-
-## Required & Optional Labels
+### Colon, states and element
 
 ```tsx
-function FormLabels() {
-  return (
-    <>
-      <Label label="Username" required />
-
-      <Label
-        label="Phone Number"
-        required={false}
-        optionalIndicator="(optional)"
-      />
-    </>
-  );
-}
+<Label colon>Name</Label>
+<Label disabled>Disabled label</Label>
+<Label invalid>Invalid label</Label>
+<Label as="span">Rendered as span</Label>
 ```
 
----
-
-## Label with Description
+### LabelFloat
 
 ```tsx
-function LabelWithDescription() {
-  return (
-    <Label
-      label="Password"
-      description="Password must contain at least 8 characters."
-    />
-  );
-}
+<LabelFloat htmlFor="email" required>
+  <Asset value={{ type: "icon", name: "@info" }} />
+  Email
+</LabelFloat>
 ```
 
----
-
-## Label with Infotip
+### Label with input and validation
 
 ```tsx
-function LabelWithInfotip() {
-  return (
-    <Label
-      label="Password"
-      required
-      infotip={{
-        icon: "@info",
-        tooltip: {
-          title: "Password Rules",
-          description:
-            "Must contain at least 8 characters, including a number and symbol.",
-          trigger: "hover",
-          placement: "top",
-        },
-      }}
-    />
-  );
-}
+<>
+  <Label htmlFor="pw" id="pw-label" invalid required>
+    Password
+    <LabelDescription>At least 8 characters.</LabelDescription>
+  </Label>
+  <input
+    id="pw"
+    type="password"
+    aria-invalid="true"
+    aria-describedby="pw-label-description"
+  />
+</>
 ```
 
----
-
-## Label with Colon
-
-```tsx
-function LabelWithColon() {
-  return <Label label="First Name" colon />;
-}
-```
-
-Output:
-
-```text
-First Name:
-```
-
----
-
-## Disabled Label
-
-```tsx
-function DisabledLabel() {
-  return <Label label="Account Number" disabled />;
-}
-```
-
----
-
-## Invalid Label
-
-```tsx
-function InvalidLabel() {
-  return <Label label="Email Address" invalid />;
-}
-```
-
----
-
-## Custom Element Rendering
-
-```tsx
-function CustomLabelElement() {
-  return <Label as="span" label="Custom Label" />;
-}
-```
-
----
-
-## LabelFloat
-
-`LabelFloat` is a simplified label variant designed for floating input layouts. It is a separate export:
-
-```tsx
-import { LabelFloat } from "@inventive-ui/components";
-```
-
-### Features
-
-- Supports required and optional indicators
-- Supports Floating label variants with prefix icons
-- Does not accept `description`, `descriptionClassName`, `colon`, `align` or `infotip`
-- Intended for floating form controls
-
-### Example
-
-```tsx
-function FloatingLabelExample() {
-  return (
-    <LabelFloat
-      label="Email"
-      prefix={{
-        type: "icon",
-        name: "@info",
-      }}
-    />
-  );
-}
-```
-
----
-
-## JSON Configuration Example
-
-```tsx
-const labelConfig = {
-  label: "Password",
-  description: "Must contain at least 8 characters",
-  required: true,
-  infotip: {
-    icon: "@info",
-    tooltip: {
-      title: "Password Rules",
-      description:
-        "Must contain at least 8 characters, including a number and symbol.",
-    },
-  },
-};
-```
-
-Usage:
-
-```tsx
-<Label {...labelConfig} />
-```
-
----
-
-#### Label with input and validation
-
-```tsx
-function EmailFieldExample() {
-  return (
-    <div>
-      <Label
-        label="Email Address"
-        htmlFor="email"
-        required
-        invalid
-        description="Please enter a valid email address."
-        descriptionId="email-description"
-      />
-
-      <input
-        id="email"
-        type="email"
-        aria-invalid="true"
-        aria-describedby="email-description"
-      />
-    </div>
-  );
-}
-```
-
-**Accessibility notes:**
-
-- `htmlFor` associates the label with the input.
-- `descriptionId` sets the ID of the description element.
-- `aria-describedby` connects the input to that description.
-- `aria-invalid` communicates the input's invalid state to assistive technologies.
-
-The input's ARIA attributes should be managed by the input or field component.
+Inside a `Field`, the control is described by the label's description for you.
 
 ---
 
 ### Dependencies
 
-| Component | Prop / Slot           | Purpose                                              |
-| --------- | --------------------- | ---------------------------------------------------- |
-| `Infotip` | `infotip`             | Displays contextual help information with a tooltip. |
-| `Asset`   | `LabelFloat` `prefix` | Displays a prefix icon in the floating label.        |
+| Component | Usage              | Purpose                                                              |
+| --------- | ------------------ | -------------------------------------------------------------------- |
+| `Infotip` | Written as a child | Contextual help; recognised by its brand (Label imports no Infotip). |
+| `Asset`   | Written as a child | A glyph in the row.                                                  |
 
 ---
 
 ## Accessibility
 
-- Generates an ID for the label when one is not provided.
-- Supports native label-to-control association through `htmlFor` when rendered as a `<label>`.
-- Supports a description element with an automatically generated ID or a custom `descriptionId`.
-- The associated input or field component should set `aria-describedby` to reference the description ID.
-- The associated input or field component should set `aria-invalid` when the field is invalid.
-- Supports required indicators and screen-reader-only required text.
-- Supports visually hidden labels through `visuallyHidden`.
+- Associate labels with form controls using `htmlFor` and matching control IDs.
+- The marks are hidden from assistive technology; a required label says "(required)".
+- A written Infotip is named "More information about" + the label unless it has its own
+  `aria-label` / `aria-labelledby`.
+- The first `LabelDescription` has the id `<label id>-description`; reference it from the
+  control's `aria-describedby` (a `Field` does this for you).
+- `invalid` only styles the label: set `aria-invalid` on the control.
 
 ---
 
-## Notes
-
-- `children` takes precedence over the `label` prop.
-- Description is not supported in `LabelFloat`.
-- When `colon` is enabled, a `:` is appended after the label content.
-- Use `htmlFor` whenever the label is associated with a form control.
-- Use `infotip` to provide contextual help without cluttering the UI.
-- Component styling can be customized using design-system configuration through `cTag`.
-
 ## Changes in this version
+
+### A disabled label shows the not-allowed cursor over its text
+
+A native `<label>` resets the cursor to the arrow (the browser's own style), and `LabelDescription` set `cursor-default`, so a disabled label (on its own or in a disabled `Field`) showed the arrow over its text instead of the `not-allowed` cursor its box gets from the states layer. Disabled, both now inherit the box's cursor. Enabled, nothing changes.
+
+### Parts
+
+| Before                                          | After                                                                  |
+| ----------------------------------------------- | ---------------------------------------------------------------------- |
+| `label="Email"`                                 | `Email` as children                                                    |
+| `description="…"`                               | `<LabelDescription>…</LabelDescription>`                               |
+| `requiredIndicator="!"`                         | `<LabelIndicator>!</LabelIndicator>`                                   |
+| `optionalIndicator="(optional)"`                | `<LabelIndicator optional>(optional)</LabelIndicator>`                 |
+| `indicatorPlacement="start"`                    | Write the `LabelIndicator` before the text                             |
+| `infotip={{ placement, …props, children }}`     | `<Infotip {...props}>{children}</Infotip>` written where it should sit |
+| `LabelFloat prefix="@info"`                     | `<Asset value={{ type: "icon", name: "@info" }} />` child              |
+| The description had no id                       | `<label id>-description`, so `Field`'s `aria-describedby` resolves     |
+| An old `infotipProps` still configured the icon | Not read                                                               |
+
+No warnings remain for the removed props. The bodies moved to `core/`, `Label` and
+`LabelFloat` are also named exports, and `componentConfig.Label[cTag]` presets give the text as
+`children`.
+
+### LabelDescription takes Text's props
+
+`LabelDescription` now draws a [`Text`](Text.md) and takes its props
+(`size`, `weight`, `color`, `as`, `italic`, …), like `AccordionTitle` / `AccordionDescription`.
+With none set it is the same `<div>` with the same classes as before (plus `text-inherit`,
+which its own shade overrides). No prop was removed.
 
 ### Colour System migration
 

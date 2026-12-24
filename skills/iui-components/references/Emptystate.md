@@ -2,18 +2,18 @@
 
 # EmptyState — Component Usage
 
-A placeholder layout for empty/zero-data states: illustration, title, description, and up to three actions (primary/secondary/tertiary), built from `Text`, `Button` and the framework `Asset`.
+A placeholder layout for empty/zero-data states: a graphic, a title, a description and actions, written as parts. Built from `Text` and the framework `Asset`.
 
 ## Table of contents
 
 - [Import & setup](#import--setup)
+- [Composition](#composition)
 - [Quick usage](#quick-usage)
+- [Layout: the order you write](#layout-the-order-you-write)
 - [Props reference](#props-reference)
-- [`title` and `description` shapes](#title-and-description-shapes)
-- [Action & illustration slots](#action--illustration-slots)
-- [Layout combinations](#layout-combinations)
-- [Sample JSON configuration](#sample-json-configuration)
-- [Usage examples for every type](#usage-examples-for-every-type)
+- [Parts reference](#parts-reference)
+- [Empty states from data](#empty-states-from-data)
+- [Usage examples](#usage-examples)
 - [Special configuration & gotchas](#special-configuration--gotchas)
 - [Changes in this version](#changes-in-this-version)
 - [Related docs](#related-docs)
@@ -21,226 +21,190 @@ A placeholder layout for empty/zero-data states: illustration, title, descriptio
 ## Import & setup
 
 ```tsx
-import { Emptystate } from "@inventive-ui/components/Emptystate";
+import {
+  Emptystate,
+  EmptystateLabel,
+  EmptystateDescription,
+  EmptystateActions,
+} from "@inventive-ui/components/Emptystate";
+import { Addon, Asset, Button } from "@inventive-ui/components";
 import { Link } from "@inventive-ui/components/Link"; // for link actions
 ```
 
 > [!NOTE]
 > Colors, radius, spacing and typography come from `theme.config.ts`, applied by the bootstrap that `iui init` wires into the app entry. No per-component setup call is needed. See the `iui-setup` and `iui-config` skills.
 
-> [!NOTE]
-> No compound sub-components here (no `Emptystate.X`) — everything is configured through props and plain config objects on a single component.
+## Composition
+
+An empty state is written as parts, direct children of `Emptystate` (or in a fragment), read in the order written. The empty state wraps them in its own layout boxes, so you never write a wrapper.
+
+```text
+Emptystate                      root: role="status", named by the label, described by the description
+├── Asset                       the illustration (Addon for your own element), where written
+├── EmptystateLabel             the title, an h2
+├── EmptystateDescription       the supporting text
+└── EmptystateActions           a role="group" of your Buttons / Links
+```
+
+| Piece                   | What it is                                                  | How you write it                                             |
+| ----------------------- | ----------------------------------------------------------- | ------------------------------------------------------------ |
+| `Asset`                 | The illustration: decorative, or an image with `aria-label` | `<Asset value={{ type: "icon", name, size: "3xl" }} />`      |
+| `Addon`                 | Your own element as the illustration (`<img>`, an SVG)      | `<Addon><img … /></Addon>`                                   |
+| `EmptystateLabel`       | The title, an `h2`; names the empty state                   | `<EmptystateLabel>No results</EmptystateLabel>`              |
+| `EmptystateDescription` | The supporting text; describes the empty state              | `<EmptystateDescription>…</EmptystateDescription>` (JSX too) |
+| `EmptystateActions`     | A `role="group"` of buttons or links, each its own tab stop | `<EmptystateActions><Button … /></EmptystateActions>`        |
+
+Parts throw outside an `Emptystate`.
 
 ## Quick usage
 
 ```tsx
-<Emptystate
-  cTag="no-results"
-  title="No results found"
-  description="We couldn't find anything matching your search. Try adjusting your filters."
-  color="brand"
-  column="single"
-  illustrationPosition="aboveText"
-  align="center"
-  illustration={{ type: "icon", name: "@placeholder" }}
-  primaryAction={{
-    label: "Clear search",
-    variant: "solid",
-    appearance: "strong",
-    size: "base",
-  }}
-  secondaryAction={{
-    label: "Try again",
-    variant: "outline",
-    appearance: "strong",
-    size: "base",
-  }}
-  tertiaryAction={
-    <Link
-      href="#"
-      variant="underline"
-      appearance="strong"
-      size="base"
-      suffix={{ type: "icon", name: "arrow_forward_ios", size: "md" }}
-    >
-      Learn more
-    </Link>
-  }
-/>
+<Emptystate align="center" color="brand">
+  <Asset value={{ type: "icon", name: "@placeholder", size: "3xl" }} />
+  <EmptystateLabel>No results found</EmptystateLabel>
+  <EmptystateDescription>
+    We couldn't find anything matching your search. Try adjusting your filters.
+  </EmptystateDescription>
+  <EmptystateActions>
+    <Button label="Clear search" />
+    <Button label="Try again" variant="outline" />
+    <Link href="/help">Get help</Link>
+  </EmptystateActions>
+</Emptystate>
 ```
+
+## Layout: the order you write
+
+The empty state is a column. A `className` with `flex-row` lays the illustration beside the content instead (a breakpoint variant such as `md:flex-row` works too: column on small screens, row from `md`).
+
+| Written order                      | Column (default)                      | `className="flex-row"` |
+| ---------------------------------- | ------------------------------------- | ---------------------- |
+| Asset, Label, Description, Actions | above the text                        | at the start side      |
+| Label, Asset, Description, Actions | between the title and the description | between them           |
+| Label, Description, Asset, Actions | below the text, before the actions    | below the text         |
+| Label, Description, Actions, Asset | after the content                     | at the end side        |
+
+The label and description sit together in a text block (its tighter gap); that block and the actions sit in the content column.
 
 ## Props reference
 
-`EmptystateProps` extends native `<div>` attributes (minus `title`, which is redefined below).
+`EmptystateProps` extends native `<div>` attributes, minus `title` (an empty state's title is an `EmptystateLabel`).
 
-### Content
+| Prop                                   | Type                                               | Default       | Description                                                                                                                                    |
+| -------------------------------------- | -------------------------------------------------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `children`                             | `React.ReactNode`                                  | —             | The parts, in the order written. See [Layout](#layout-the-order-you-write).                                                                    |
+| `align`                                | `"center" \| "start" \| "end"`                     | `"center"`    | Alignment of the illustration, text and actions.                                                                                               |
+| `fullWidth`                            | `boolean`                                          | `false`       | `false`: fixed max-width container (`30rem`). `true`: fills its parent's width.                                                                |
+| `color`                                | `PaletteName`                                      | `"brand"`     | The illustration's palette (unless the asset sets its own colour) and the focus ring's.                                                        |
+| `spacing`                              | `"compact" \| "standard" \| "spacious"`            | theme spacing | Density preset, overriding the theme's global spacing. Moves all three gaps together — container, heading↔description, and the action row.     |
+| `as`                                   | `EmptystateAs` (`"div" \| "section" \| "article"`) | `"div"`       | Root element. Any other tag falls back to `div` with a development warning (the title is a heading, so phrasing or interactive roots are out). |
+| `className` / `style`                  | `string` / `React.CSSProperties`                   | —             | Extra classes / inline style. A `flex-row` class makes the layout a row.                                                                       |
+| `role`                                 | `React.AriaRole`                                   | `"status"`    | ARIA role of the root. There is **no automatic switch to `"alert"`**; set it for an error that must interrupt.                                 |
+| `aria-live`                            | `string`                                           | from `role`   | `"assertive"` with `role="alert"`, else `"polite"`, unless you pass it.                                                                        |
+| `aria-labelledby` / `aria-describedby` | `string`                                           | the parts     | Point at the `EmptystateLabel` / `EmptystateDescription` when written; pass to override.                                                       |
+| `cTag`                                 | `string`                                           | —             | Merges `componentConfig.Emptystate[cTag]` under the props.                                                                                     |
 
-| Prop                                                   | Type                             | Required | Default | Description                                                                                                                                                                                                                          |
-| ------------------------------------------------------ | -------------------------------- | -------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `title`                                                | `string \| React.ReactNode`      | No\*     | —       | Heading, rendered as an `<h2>` (bold, size xl). A string or JSX; change its level or styling through `componentConfig.Text["empty-state-heading"]`. See [shapes](#title-and-description-shapes).                                     |
-| `description`                                          | `string \| React.ReactNode`      | No\*     | —       | Body copy under the title: a plain string or JSX (e.g. with an inline `Link`). Styled through `componentConfig.Text["empty-state-description"]`.                                                                                     |
-| `children`                                             | `React.ReactNode`                | No       | —       | Extra custom content rendered after the actions row.                                                                                                                                                                                 |
-| `illustration`                                         | `AssetOrNode`                    | No       | —       | The illustration/graphic: an asset alias (`"@name"`), an asset descriptor (e.g. `{ type: "icon", name }`), or your own element. Descriptors paint in `currentColor` (the `color` palette) unless they set their own `color`.         |
-| `primaryAction` / `secondaryAction` / `tertiaryAction` | `ButtonProps \| React.ReactNode` | No       | —       | Up to three actions, rendered left-to-right (or stacked, per your layout): a Button config (defaults `size="base"` and the Emptystate `color`), or your own element such as `<Link>`.                                                |
+## Parts reference
 
-\* **At least one of `title` or `description` is required by accessibility policy** — see [gotchas](#special-configuration--gotchas).
+| Part                    | Renders                                                                                                                                    | Props                                                                     |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------- |
+| `Asset`                 | The illustration, in the `color` palette: `aria-hidden`, or with `aria-label` a `role="img"` named by it.                                  | `value` (a descriptor object); `size`, `className`, `aria-label`          |
+| `Addon`                 | Any other element as the illustration, drawn as given.                                                                                     | `children`; `className`                                                   |
+| `EmptystateLabel`       | `Text` as an `h2` (bold, xl) with the title id.                                                                                            | Text's props (below)                                                      |
+| `EmptystateDescription` | `Text` as a `p` (sm) with the description id.                                                                                              | Text's props (below)                                                      |
+| `EmptystateActions`     | A `role="group"` named "Actions" (or your `aria-label` / `aria-labelledby`); each control is its own tab stop. Renders nothing when empty. | `children`, `className`, `style`, `cTag`, `aria-label`, `aria-labelledby` |
 
-### Layout
+A part's `cTag` preset can give its `children` too: `componentConfig.EmptystateLabel = { "no-results": { children: "No results" } }` then `<EmptystateLabel cTag="no-results" />`.
 
-| Prop                   | Type                                               | Required | Default       | Description                                                                                                                                                                                                                               |
-| ---------------------- | -------------------------------------------------- | -------- | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `column`               | `"single" \| "double"`                             | No       | `"single"`    | `single`: illustration and text stack in one column, positioned per `illustrationPosition`. `double`: illustration sits beside the text block — see [note](#layout-combinations) about `illustrationPosition` being ignored in this mode. |
-| `illustrationPosition` | `"aboveText" \| "betweenText" \| "belowText"`      | No       | `"aboveText"` | Where the illustration sits relative to the title/description. **Only applies when `column="single"`.**                                                                                                                                   |
-| `align`                | `"center" \| "start" \| "end"`                     | No       | `"center"`    | Text alignment.                                                                                                                                                                                                                           |
-| `fullWidth`            | `boolean`                                          | No       | `false`       | `false`: fixed max-width container (`30rem`). `true`: fills its parent's width.                                                                                                                                                           |
-| `as`                   | `EmptystateAs` (`"div" \| "section" \| "article"`) | No       | `"div"`       | Root element. Any other tag falls back to `div` with a development warning (the title is a heading, so phrasing or interactive roots are out).                                                                                            |
-| `className` / `style`  | `string` / `React.CSSProperties`                   | No       | —             | Extra classes / inline style overrides.                                                                                                                                                                                                   |
+### `EmptystateLabel` and `EmptystateDescription` props
 
-### Appearance
+Both render a [`Text`](Text.md) and take Text's props (`EmptystateLabelProps` / `EmptystateDescriptionProps`, Text's props without `htmlFor`). Defaults are label / description:
 
-| Prop      | Type                                    | Required | Default       | Description                                                                                                                                |
-| --------- | --------------------------------------- | -------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `color`   | `PaletteName`                           | No       | `"brand"`     | Applied to the illustration (unless overridden on the slot) and used to resolve the focus-ring color via the states config.                |
-| `spacing` | `"compact" \| "standard" \| "spacious"` | No       | theme spacing | Density preset, overriding the theme's global spacing. Moves all three gaps together — container, heading↔description, and the action row. |
+| Prop                                            | Type                                                                                  | Default                      | Description                                                                                     |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------- | ---------------------------- | ----------------------------------------------------------------------------------------------- |
+| `children`                                      | `React.ReactNode`                                                                     | —                            | The text.                                                                                       |
+| `as`                                            | `"span" \| "p" \| "div" \| "strong" \| "h1"` … `"h6"` and Text's other elements       | `"h2"` / `"p"`               | Element rendered.                                                                               |
+| `size`                                          | `"2xs"` … `"9xl"`                                                                     | `"xl"` / `"sm"`              | Text size.                                                                                      |
+| `weight`                                        | `"thin"` … `"black"`                                                                  | `"bold"` / `"regular"`       | Font weight.                                                                                    |
+| `align`                                         | `"start" \| "center" \| "end" \| "justify"`                                           | the empty state's `align`    | Horizontal alignment.                                                                           |
+| `overflow`                                      | `"wrap" \| "nowrap" \| "preserve" \| "truncate" \| "line-clamp-1"` … `"line-clamp-6"` | `"wrap"`                     | How long text wraps, truncates or clamps.                                                       |
+| `color`                                         | `PaletteName \| "inherit" \| "current" \| "transparent"` or a CSS colour              | the title / description grey | Colour.                                                                                         |
+| `lineHeight`                                    | `"none" \| "tight" \| "snug" \| "normal" \| "relaxed" \| "loose"`                     | —                            | Line height.                                                                                    |
+| `fontFamily`                                    | `"inter" \| "arial" \| "mono" \| "sans" \| "serif"`                                   | the theme font               | Font family.                                                                                    |
+| `letterSpacing`, `textTransform`                | Text's values                                                                         | —                            | Letter spacing, casing.                                                                         |
+| `italic`, `underline`, `strikethrough`, `block` | `boolean`                                                                             | `false`                      | Italic, underlined, struck through, block.                                                      |
+| `cTag`                                          | `string`                                                                              | —                            | Merges `componentConfig.EmptystateLabel[cTag]` / `componentConfig.EmptystateDescription[cTag]`. |
+| `id`, `className`, `style`, HTML attributes     | —                                                                                     | —                            | On the rendered element; `className` after the part's own classes.                              |
 
-### Accessibility
+A `color` or `fontFamily` replaces the empty state's own. The `id` is always the generated one the root's `aria-labelledby` / `aria-describedby` point at; to use your own ids, pass those to the root.
 
-| Prop                                   | Type             | Required | Default                                           | Description                                                                                                                                                                                             |
-| -------------------------------------- | ---------------- | -------- | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `role`                                 | `React.AriaRole` | No       | `"status"`                                        | ARIA role of the root element. See the [gotcha](#special-configuration--gotchas) — despite what the type's JSDoc says, there's **no automatic switch to `"alert"`**; set it explicitly if you need one. |
-| `aria-live`                            | `string`         | No       | `"assertive"` if `role="alert"`, else `"polite"`  | Auto-derived from `role` unless you pass it explicitly.                                                                                                                                                 |
-| `aria-labelledby` / `aria-describedby` | `string`         | No       | auto-linked to the rendered title/description IDs | Auto-set when `title`/`description` are provided; pass explicitly to override.                                                                                                                          |
-| `aria-busy`                            | `boolean`        | No       | —                                                 | Passed straight through if set.                                                                                                                                                                         |
+## Empty states from data
 
-### Others
-
-| Prop   | Type     | Required | Default | Description                                                                             |
-| ------ | -------- | -------- | ------- | --------------------------------------------------------------------------------------- |
-| `cTag` | `string` | No       | —       | Component-config lookup key: merges `componentConfig.Emptystate[cTag]` under the props. |
-
-## `title` and `description` shapes
-
-```tsx
-// title: plain string — rendered as an <h2>, bold, size xl
-<Emptystate cTag="x" title="Nothing here yet" />
-
-// title: JSX — rendered inside the <h2>
-<Emptystate cTag="x" title={<>Nothing in <em>Drafts</em></>} />
-
-// description: plain string
-<Emptystate cTag="x" title="..." description="Try creating your first item." />
-
-// description: JSX with an inline link
-<Emptystate
-  cTag="x"
-  title="..."
-  description={<>No items yet. <a href="/docs">Learn how to add one</a>.</>}
-/>
-
-// description: JSX with an inline Link
-<Emptystate
-  cTag="x"
-  title="..."
-  description={
-    <>
-      No items yet. <Link href="/docs">Learn more</Link>
-    </>
-  }
-/>
-```
-
-## Action & illustration slots
-
-`illustration` is rendered through the framework `Asset` — pass an alias string, an asset descriptor object, or your own element. Action objects are rendered as `Button` — pass Button props directly (no `type` discriminator).
-
-| Prop                                                   | Accepts                         | Key fields                                                                                                                                            |
-| ------------------------------------------------------ | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `illustration`                                         | `"@alias"`, descriptor, element | descriptor: `type` (e.g. `"icon"`), `name`, `color`, `size`, `className`                                                                              |
-| `primaryAction` / `secondaryAction` / `tertiaryAction` | `ButtonProps` object, element   | `label`, `variant` (`solid \| outline \| solid-outline \| ghost`), `appearance`, `color`, `size`, `disabled`, `loading`, `prefix`/`suffix`, `onClick` |
-
-A link action is an element: pass `<Link href="/docs">Learn more</Link>` (from `@/components/Link`) as any action. An action object is always read as Button props; `type: "link"` objects are no longer special.
-
-The action row (when any action is present) is a `role="group"` container with built-in **arrow-key navigation** across whatever's focusable inside it (buttons, links, inputs) — no extra wiring needed.
-
-## Layout combinations
-
-```mermaid
-flowchart TD
-    A["column?"] -->|single| B["illustrationPosition applies"]
-    A -->|double| C["illustration always beside text — illustrationPosition ignored"]
-    B --> D["aboveText"]
-    B --> E["betweenText — between title and description"]
-    B --> F["belowText — after description, before actions"]
-```
-
-## Sample JSON configuration
-
-Every prop here is a plain JSON-serializable value (actions as Button props, the illustration as an asset descriptor), so a whole empty-state config can be stored/fetched as JSON directly:
-
-```json
-{
-  "cTag": "no-results",
-  "title": "No results found",
-  "description": "We couldn't find anything matching your search.",
-  "color": "brand",
-  "column": "single",
-  "illustrationPosition": "aboveText",
-  "illustration": { "type": "icon", "name": "@placeholder" },
-  "primaryAction": {
-    "label": "Clear search",
-    "variant": "solid",
-    "appearance": "strong"
-  },
-  "secondaryAction": {
-    "label": "Try again",
-    "variant": "outline",
-    "appearance": "strong"
-  }
-}
-```
+`Emptystate` has no data props: map your data to parts. For example, from a stored config:
 
 ```tsx
-import config from "@inventive-ui/components";
+const config = {
+  title: "No results found",
+  description: "Try adjusting your filters.",
+  illustration: { type: "icon", name: "@placeholder", size: "3xl" },
+  actions: [
+    { label: "Clear search" },
+    { label: "Try again", variant: "outline" },
+  ],
+};
 
-<Emptystate {...config} />;
+<Emptystate>
+  <Asset value={config.illustration} />
+  <EmptystateLabel>{config.title}</EmptystateLabel>
+  <EmptystateDescription>{config.description}</EmptystateDescription>
+  <EmptystateActions>
+    {config.actions.map((action) => (
+      <Button key={action.label} {...action} />
+    ))}
+  </EmptystateActions>
+</Emptystate>;
 ```
 
-## Usage examples for every type
+`Listbox`'s `emptyContent` still takes a `{ title, description, illustration, cTag, className }` config and writes it out as these parts.
+
+## Usage examples
 
 ```tsx
-// Column layouts
-<Emptystate cTag="x" title="Single column" column="single" illustration={{ type: "icon", name: "@placeholder" }} />
-<Emptystate cTag="x" title="Double column" column="double" illustration={{ type: "icon", name: "@placeholder" }} />
+// Illustration beside the content, start aligned
+<Emptystate className="flex-row" align="start">
+  <Asset value={{ type: "icon", name: "@placeholder", size: "3xl" }} />
+  <EmptystateLabel>Double column</EmptystateLabel>
+  <EmptystateDescription>The illustration sits at the start side.</EmptystateDescription>
+</Emptystate>
 
-// Illustration position (single column only)
-<Emptystate cTag="x" title="Above" illustrationPosition="aboveText" illustration={{ type: "icon", name: "@placeholder" }} />
-<Emptystate cTag="x" title="Between" description="..." illustrationPosition="betweenText" illustration={{ type: "icon", name: "@placeholder" }} />
-<Emptystate cTag="x" title="Below" description="..." illustrationPosition="belowText" illustration={{ type: "icon", name: "@placeholder" }} />
+// Illustration between the title and the description
+<Emptystate>
+  <EmptystateLabel>Between</EmptystateLabel>
+  <Asset value={{ type: "icon", name: "@placeholder", size: "3xl" }} />
+  <EmptystateDescription>…</EmptystateDescription>
+</Emptystate>
 
-// Alignment
-<Emptystate cTag="x" title="Centered" align="center" />
-<Emptystate cTag="x" title="Start aligned" align="start" />
+// Title only
+<Emptystate>
+  <EmptystateLabel>Nothing to show</EmptystateLabel>
+</Emptystate>
 
-// No illustration, title only
-<Emptystate cTag="x" title="Nothing to show" />
+// A description with a link
+<Emptystate>
+  <EmptystateDescription>
+    No items yet. <a href="/docs">Learn how to add one</a>.
+  </EmptystateDescription>
+</Emptystate>
 
-// Single action
-<Emptystate cTag="x" title="Empty cart" primaryAction={{ label: "Start shopping", variant: "solid" }} />
+// Error: full width, danger colour, announced assertively
+<Emptystate color="danger" fullWidth role="alert">
+  <EmptystateLabel>Error loading data</EmptystateLabel>
+</Emptystate>
 
-// All three actions
-<Emptystate
-  cTag="x"
-  title="No results"
-  primaryAction={{ label: "Clear filters", variant: "solid" }}
-  secondaryAction={{ label: "Retry", variant: "outline" }}
-  tertiaryAction={<Link href="/support">Contact support</Link>}
-/>
-
-// Full width, custom color
-<Emptystate cTag="x" title="Error loading data" color="danger" fullWidth role="alert" />
-
-// Custom element
-<Emptystate as="section" cTag="x" title="Inline empty state" />
+// Another root element
+<Emptystate as="section">
+  <EmptystateLabel>Inline empty state</EmptystateLabel>
+</Emptystate>
 ```
 
 ## Special configuration & gotchas
@@ -249,38 +213,74 @@ import config from "@inventive-ui/components";
 > **`cTag` resolves config as `componentConfig?.Emptystate?.[cTag]`.** Register overrides as an object keyed by cTag (e.g. `componentConfig.Emptystate = { "my-tag": { spacing: "compact" } }`); props passed directly always win over config values. See `CONFIG-TIER-GUIDE.md`.
 
 > [!WARNING]
-> **The `role` prop's JSDoc describes a `state="error"` → `role="alert"` auto-switch that doesn't exist.** There is no `state` prop on `EmptystateProps` at all. In the actual implementation, `role` always defaults to `"status"` (with `aria-live="polite"`) unless you pass `role` explicitly — set `role="alert"` yourself for error/critical empty states if you want assertive announcement.
+> **There is no error state that switches the role for you.** `role` always defaults to `"status"` (with `aria-live="polite"`) unless you pass it — set `role="alert"` yourself for an error/critical empty state that must be announced assertively (`aria-live` then defaults to `"assertive"`).
 
 > [!NOTE]
-> **`illustrationPosition` only applies when `column="single"`.** In `column="double"` mode, the illustration is always placed beside the text block regardless of `illustrationPosition`'s value.
+> **It never moves focus on its own.** An empty state often appears while the user is typing (a search with no results); taking focus there would break their input. The root is a polite `role="status"`, so the change is announced in place. When focus _was_ lost — the user deleted the last row and its button is gone — move it yourself: the root forwards `ref` and takes `tabIndex`.
+>
+> ```tsx
+> const ref = useRef<HTMLDivElement>(null);
+> useEffect(() => {
+>   if (lostFocus) ref.current?.focus();
+> }, [lostFocus]);
+> <Emptystate ref={ref} tabIndex={-1}>
+>   …
+> </Emptystate>;
+> ```
 
 > [!NOTE]
-> **At least one of `title` or `description` should be set.** Omitting both fires a dev-mode `console.warn` (an IUI accessibility-policy violation) — the component still renders, but with no accessible name/description for assistive technology.
+> **Write an `EmptystateLabel` or an `EmptystateDescription`.** Omitting both fires a dev-mode `console.warn` (an IUI accessibility-policy violation) — the component still renders, but with no accessible name/description for assistive technology.
 
 > [!NOTE]
 > **The illustration's colour paints through a palette scope.** Its wrapper carries `palette-<color>` and the literal classes `text-palette-600 dark:text-palette-400` (the shared 3:1 graphic shades), so any palette configured in `theme.config.ts` works, your own accents included. `white` and `black` have no shade ramp and take plain `text-white` / `text-black`. A name the theme doesn't define sets no colour, so the illustration inherits its parent's.
 
-- **This component renders `Button` and `Text` directly**: action configs render as `Button`, the title and description as `Text`. A link action is a `<Link>` element you pass.
-- **`fullWidth` default is `false`**, which caps the container at a fixed max-width (`30rem` / `w-120`) rather than filling its parent — set `fullWidth` if you want it to stretch.
-- **The actions row supports arrow-key navigation** between its focusable children automatically (`role="group"` + a generic focus-cycling keydown handler) — no extra setup required.
+- **Direction is your `className`.** Without a direction class the root adds `flex-col`; with an unprefixed `flex-row` / `flex-col` of yours it adds none (the two would otherwise both apply and the CSS order would pick one).
+- **`fullWidth` default is `false`**, which caps the container at a fixed max-width (`30rem` / `w-120`) rather than filling its parent — set `fullWidth` if you want it to stretch. In a row, that width is shared by the illustration and the content, so the actions may wrap.
+- **The actions row is a plain group** (`role="group"`, named "Actions"): each control is its own tab stop, and the arrow keys are left to the page.
+- **Parts are recognised by a brand** (`Symbol.for("iui.EmptystateLabel")`, …), so they still count when two copies of the package are loaded.
 
 ## Changes in this version
 
-### Colour System migration
+- **Named actions and meaningful illustrations.** `EmptystateActions` takes `aria-label` / `aria-labelledby` (default name "Actions"). An `<Asset>` written with `aria-label` is exposed as an image with that text alternative; without one it stays decorative.
+- **No arrow-key navigation in `EmptystateActions`.** It used to move focus between the controls with the arrow keys and cancel them, which blocked page scrolling and skipped controls its selector missed. A group is not a composite widget, so the arrows now do nothing special; `Tab` reaches every control as before.
 
-| Before                                                                             | After                                                                                          |
+### `EmptystateLabel` and `EmptystateDescription` take Text's props
+
+| Before                                                                                       | After                                                                                     |
+| -------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Took only `children`, `className`, `style`, `cTag`                                           | Take all of Text's props (`as`, `size`, `weight`, `color`, `overflow`…)                   |
+| Styled through `componentConfig.Text["empty-state-heading"]` / `["empty-state-description"]` | Presets go in `componentConfig.EmptystateLabel` / `componentConfig.EmptystateDescription` |
+
+Unset, they look as before (`<h2>` bold xl, `<p>` sm).
+
+### Parts only
+
+The props API is removed: an empty state is written as parts. These are hard removals with no warning; an untyped caller's leftover `description`, `illustration`, `*Action`, `illustrationPosition` or `column` now reaches the root element as an attribute (`title` stays a type error, since the native `title` attribute is excluded).
+
+| Before                                                                                                 | After                                                                          |
+| ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------ |
+| `title="No results"`                                                                                   | `<EmptystateLabel>No results</EmptystateLabel>`                                |
+| `description="…"`                                                                                      | `<EmptystateDescription>…</EmptystateDescription>`                             |
+| `illustration={x}`                                                                                     | `<Asset value={x} />` (or `<Addon>` for your own element)                      |
+| `primaryAction={{ label }}` / `secondaryAction` / `tertiaryAction`                                     | `<EmptystateActions><Button label=… /> …</EmptystateActions>`                  |
+| `illustrationPosition="aboveText" \| "betweenText" \| "belowText"` (and the PascalCase values)         | write the `<Asset>` before, between or after the label and description         |
+| `column="single"`                                                                                      | the default                                                                    |
+| `column="double"`                                                                                      | `className="flex-row"`                                                         |
+| `title={{ content, … }}` / `description={{ children, … }}` objects (still read before, with a warning) | parts with JSX children; style through `componentConfig.Text`                  |
+| `Label` / `Description` / `Actions` exported as `EmptystateLabel` / … aliases                          | named `EmptystateLabel`, `EmptystateDescription`, `EmptystateActions` directly |
+| `EmptystateIllustrationPosition` type                                                                  | removed                                                                        |
+
+Inside the package: parts are matched by `Symbol.for` brands instead of identity, and the one-line `utils.ts` colour wrapper is gone. `Gridbox`'s category empty states and `Listbox`'s `emptyContent` now write parts; `ListboxEmptyStateConfig`'s `title` / `description` take a node only (no Text-props object).
+
+### Earlier
+
+- **`Slot` removed in favour of `Asset`.** `<Slot slot={x} />` → `<Asset value={x} />`; `<Slot>{el}</Slot>` → write `Avatar` / `Kbd` / Badge parts directly, or wrap other elements in `<Addon>`. `EmptystateSlot` is removed, and `componentConfig.Slot` presets are no longer read.
+
+| Colour system: before                                                              | After                                                                                          |
 | ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
 | `adaptive` prop (default `true`), also forwarded to action Buttons                 | Removed. Dark classes are always emitted.                                                      |
 | Illustration `text-palette-500` (3.0:1 on white, on the line)                      | `text-palette-600 dark:text-palette-400`, the shared 3:1 graphic shades                        |
 | Title `text-gray-10`, description `text-gray-30`, dark halves only with `adaptive` | `text-gray-10 dark:text-gray-80` and `text-gray-30 dark:text-gray-60` always (the old default) |
-
-### Prop changes
-
-| Before                                                             | After                                                                                                                                                                                                                         |
-| ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `illustrationPosition="AboveText" \| "BetweenText" \| "BelowText"` | `"aboveText" \| "betweenText" \| "belowText"`. The old values still work, with a development warning.                                                                                                                         |
-| `title={{ content, tag, color, className, … }}`                    | `title` takes a string or JSX only. An object still shows its `content`/`children` text, with a development warning; its other keys are ignored. Set the level/styling through `componentConfig.Text["empty-state-heading"]`. |
-| `description={{ children, size, … }}`                              | `description` takes a string or JSX only (same fallback). Style it through `componentConfig.Text["empty-state-description"]`.                                                                                                 |
 
 ## Related docs
 

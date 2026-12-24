@@ -6,15 +6,15 @@
 **Contents**
 
 - [Installation & Import](#installation--import)
+- [Composition](#composition)
 - [Basic Usage](#basic-usage)
 - [Props Reference](#props-reference)
-  - [Header Config (header)](#header-config-header)
-  - [Footer Config (footer)](#footer-config-footer)
-  - [Action Config (PopoverActionConfig)](#action-config-popoveractionconfig)
+  - [Part props](#part-props)
 - [Advanced Usage Examples](#advanced-usage-examples)
   - [1. Popover with Header, Footer and Custom Trigger](#1-popover-with-header-footer-and-custom-trigger)
-  - [2. Controlled Popover (manual trigger)](#2-controlled-popover-manual-trigger)
+  - [2. Controlled Popover](#2-controlled-popover)
   - [3. Focus‑triggered Popover with Lazy Mounting](#3-focustriggered-popover-with-lazy-mounting)
+  - [4. Hover card](#4-hover-card)
 - [Using Popover inside another component](#using-popover-inside-another-component)
 - [Several popovers](#several-popovers)
 - [Accessibility](#accessibility)
@@ -23,20 +23,95 @@
 - [Tests](#tests)
 - [License](#license)
 - [Changes in this version](#changes-in-this-version)
+  - [matchTriggerWidth is folded into width](#matchtriggerwidth-is-folded-into-width)
+  - [Every part forwards its ref; parts take id and native attributes](#every-part-forwards-its-ref-parts-take-id-and-native-attributes)
+  - [The popover's id](#the-popovers-id)
+  - [No arrow unless asked for](#no-arrow-unless-asked-for)
+  - [One header and one footer](#one-header-and-one-footer)
+  - [Default placement is "bottom"](#default-placement-is-bottom)
+  - [PopoverTitle / PopoverDescription take Text's props](#popovertitle--popoverdescription-take-texts-props)
+  - [Defaults: color="neutral", appearance="soft"](#defaults-colorneutral-appearancesoft)
+  - [Own config keys for PopoverTitle, PopoverDescription and PopoverAction](#own-config-keys-for-popovertitle-popoverdescription-and-popoveraction)
+  - [cTag, className and style on every part](#ctag-classname-and-style-on-every-part)
+  - [open is fully controlled; no trigger="manual"](#open-is-fully-controlled-no-triggermanual)
+  - [trigger="hover"](#triggerhover)
+  - [showArrow is withArrow](#showarrow-is-witharrow)
   - [Colour system](#colour-system)
 <!-- toc:end -->
 
-The **Popover** component is a flexible, accessible UI primitive that displays floating content anchored to a trigger element. It supports rich header and footer configurations, customizable positioning, theming, and extensive ARIA attributes for accessibility.
+The **Popover** component is a flexible, accessible UI primitive that displays floating content anchored to a trigger element. Its header and footer are parts you write in the surface; it supports customizable positioning, theming, and extensive ARIA attributes for accessibility.
 
 ---
 
 ## Installation & Import
 
 ```tsx
-import { Popover, PopoverTrigger, PopoverSurface } from "@inventive-ui/components";
+import {
+  Popover,
+  PopoverTrigger,
+  PopoverSurface,
+  PopoverHeader,
+  PopoverTitle,
+  PopoverDescription,
+  PopoverFooter,
+  PopoverAction,
+  PopoverClose,
+} from "@inventive-ui/components";
 ```
 
 The parts are separate named exports. There is no dot syntax (`Popover.Trigger`): import `PopoverTrigger` and `PopoverSurface`. Each part is its own module, so importing one never loads the others.
+
+---
+
+## Composition
+
+A popover is written as one `Popover` element whose children are **`PopoverTrigger` and `PopoverSurface`**. Inside the surface, `PopoverHeader` is drawn at the top and `PopoverFooter` at the bottom wherever they are written; everything else is the body.
+
+```text
+Popover
+├── PopoverTrigger              the anchor
+└── PopoverSurface
+    ├── arrow                   withArrow=
+    ├── PopoverHeader           <Asset> · PopoverTitle · PopoverDescription · PopoverClose, in written order
+    ├── children                the body (a PopoverClose here floats at the top-end corner)
+    └── PopoverFooter           PopoverAction · Link · any element
+```
+
+| Piece                | What it is                                                    | How you write it                                                                                                   |
+| -------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `PopoverTrigger`     | The element that opens the popover, and the anchor            | `<PopoverTrigger><button>…</button></PopoverTrigger>`; `trigger` picks the event (`"click"`, `"focus"`, `"hover"`) |
+| `PopoverSurface`     | The floating panel; its children are the header, body, footer | `<PopoverSurface>…</PopoverSurface>`                                                                               |
+| `PopoverHeader`      | Leading content, title, description, close button             | Children in written order; `color` and `align` on the header                                                       |
+| `PopoverTitle`       | Names the popover (`aria-labelledby`)                         | Text props override `size="lg"` / `weight="semibold"`                                                              |
+| `PopoverDescription` | A line under the title                                        | Text props override `size="base"` / `weight="regular"`                                                             |
+| `PopoverFooter`      | Actions and links in a row at the end                         | Children; `justify-*` aligns them, `flex-col` stacks them; `color` on the footer                                   |
+| `PopoverAction`      | A Button matched to what it sits on                           | `variant="outline"` for a secondary action; closes the popover unless it has its own `onClick`                     |
+| `PopoverClose`       | Closes the popover                                            | Empty: an icon button (an `<Asset>` child replaces `@close`). Around an element: that element closes it            |
+| Arrow                | A tip pointing at the trigger                                 | The `withArrow` prop                                                                                               |
+
+```tsx
+<Popover placement="bottom-start" withArrow>
+  <PopoverTrigger>
+    <Button>Share</Button>
+  </PopoverTrigger>
+  <PopoverSurface>
+    <PopoverHeader>
+      <PopoverTitle>Share</PopoverTitle>
+      <PopoverDescription>Anyone with the link can view</PopoverDescription>
+      <PopoverClose />
+    </PopoverHeader>
+    <Input aria-label="Link" value={url} readOnly />
+    <PopoverFooter>
+      <PopoverAction variant="outline">Done</PopoverAction>
+      <PopoverAction onClick={copy}>Copy link</PopoverAction>
+    </PopoverFooter>
+  </PopoverSurface>
+</Popover>
+```
+
+- There is no close button unless you write `PopoverClose`.
+- A `Link` written in `PopoverFooter` takes the footer's text colour (its own `color` or `className` still win); a plain `Button` draws exactly as written, so prefer `PopoverAction` on a coloured popover.
+- Parts are found only when written directly in their host (fragments are opened): a component of your own that returns a `PopoverHeader` is drawn as body content.
 
 ---
 
@@ -67,83 +142,80 @@ export const SimplePopover = () => (
 
 ## Props Reference
 
-| Prop                     | Type                                       | Required | Default                                | Description                                                                                                                                                                                                                                                            |
-| ------------------------ | ------------------------------------------ | -------- | -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `as`                     | `PopoverAs` (`"div" \| "section"`)         | No       | `"div"`                                | Element for the `role="dialog"` surface. Any other tag falls back to `div` with a development warning.                                                                                                                                                                 |
-| `cTag`                   | `string`                                   | No       | —                                      | Component tag for internal configuration lookup (`componentConfig.Popover[cTag]`).                                                                                                                                                                                     |
-| `radius`                 | `"none" \| "sm" \| "md" \| "lg" \| "full"` | No       | theme radius                           | Corner radius (`full` renders as `lg`).                                                                                                                                                                                                                                |
-| `spacing`                | `"compact" \| "standard" \| "spacious"`    | No       | theme spacing                          | Header, body and footer padding.                                                                                                                                                                                                                                       |
-| `height`                 | `number`                                   | No       | —                                      | Explicit height of the popover surface.                                                                                                                                                                                                                                |
-| `width`                  | `number`                                   | No       | —                                      | Explicit width of the popover surface.                                                                                                                                                                                                                                 |
-| `maxWidth`               | `number`                                   | No       | —                                      | Maximum width constraint, in pixels.                                                                                                                                                                                                                                   |
-| `matchTriggerWidth`      | `"min" \| "exact"`                         | No       | —                                      | Size the surface from the trigger's live width: `"min"` at least as wide, `"exact"` the same width (a picker under a full-width field). Overrides `width` once the trigger is measured.                                                                                |
-| `maxHeight`              | `number`                                   | No       | —                                      | Maximum height constraint, in pixels.                                                                                                                                                                                                                                  |
-| `content`                | `ReactNode`                                | No       | —                                      | Content shorthand – with `content`, `children` is the trigger and Popover renders `PopoverTrigger` and `PopoverSurface` itself.                                                                                                                                        |
-| `showArrow`              | `boolean`                                  | No       | `false`                                | Show or hide the arrow tip.                                                                                                                                                                                                                                            |
-| `appearance`             | `"strong" \| "soft"`                       | No       | `"strong"`                             | Visual weight of the popover.                                                                                                                                                                                                                                          |
-| `dismissible`            | `boolean`                                  | No       | `true`                                 | Shows a close button — in the header, or on the surface when there is no header.                                                                                                                                                                                       |
-| `header`                 | `object`                                   | No       | —                                      | Header configuration (see **Header Config** below).                                                                                                                                                                                                                    |
-| `footer`                 | `object`                                   | No       | —                                      | Footer configuration (see **Footer Config** below).                                                                                                                                                                                                                    |
-| `color`                  | `PaletteName`                              | No       | `"white"`                              | Any configured palette (semantic, accent, custom accent), `white` or `black`.                                                                                                                                                                                          |
-| `placement`              | `Placements`                               | No       | `"top"`                                | Preferred alignment relative to the trigger.                                                                                                                                                                                                                           |
-| `children`               | `ReactNode`                                | No       | —                                      | Trigger element(s) – typically a button or link.                                                                                                                                                                                                                       |
-| `trigger`                | `"click" \| "focus" \| "manual"`           | No       | `"click"`                              | Event that opens the popover.                                                                                                                                                                                                                                          |
-| `open`                   | `boolean`                                  | No       | —                                      | Controlled visibility flag.                                                                                                                                                                                                                                            |
-| `onOpenChange`           | `(open: boolean) => void`                  | No       | —                                      | Callback invoked when visibility changes (useful for controlled mode).                                                                                                                                                                                                 |
-| `defaultOpen`            | `boolean`                                  | No       | `false`                                | Initial open state for uncontrolled usage.                                                                                                                                                                                                                             |
-| `offset`                 | `number`                                   | No       | `0`                                    | Distance in pixels between trigger and popover.                                                                                                                                                                                                                        |
-| `transition`             | `boolean`                                  | No       | `true`                                 | Enable/disable open‑close animations.                                                                                                                                                                                                                                  |
-| `className`              | `string`                                   | No       | `""`                                   | Additional CSS classes for the surface.                                                                                                                                                                                                                                |
-| `style`                  | `React.CSSProperties`                      | No       | `{}`                                   | Inline styles for the surface.                                                                                                                                                                                                                                         |
-| `id`                     | `string`                                   | No       | `""`                                   | HTML id attribute for the surface.                                                                                                                                                                                                                                     |
-| `aria-live`              | `"off" \| "assertive" \| "polite"`         | No       | `"polite"`                             | ARIA live region setting.                                                                                                                                                                                                                                              |
-| `aria-describedby`       | `string`                                   | No       | —                                      | ID of the element that describes the popover.                                                                                                                                                                                                                          |
-| `aria-hidden`            | `boolean`                                  | No       | `false`                                | Hides the popover from assistive tech when `true`.                                                                                                                                                                                                                     |
-| `aria-expanded`          | `boolean \| "true" \| "false"`             | No       | follows open state                     | `aria-expanded` on the trigger. Unset, it follows the open state (or the trigger child's own `aria-expanded`).                                                                                                                                                         |
-| `aria-label`             | `string`                                   | No       | —                                      | Accessible label for the popover.                                                                                                                                                                                                                                      |
-| `aria-labelledby`        | `string`                                   | No       | —                                      | ID of the element labeling the popover.                                                                                                                                                                                                                                |
-| `aria-modal`             | `boolean \| "true" \| "false"`             | No       | follows `modal`                        | Marks the popover as a modal dialog for screen readers. Unset, it mirrors `modal`.                                                                                                                                                                                     |
-| `disabled`               | `boolean`                                  | No       | `false`                                | Prevents the popover from opening.                                                                                                                                                                                                                                     |
-| `closeOnInteractOutside` | `boolean`                                  | No       | `true`                                 | Close when clicking/focusing outside.                                                                                                                                                                                                                                  |
-| `autoFocus`              | `boolean`                                  | No       | `true`                                 | Auto‑focus first focusable child on open.                                                                                                                                                                                                                              |
-| `lazyMount`              | `boolean`                                  | No       | `false`                                | Defer mounting until first open.                                                                                                                                                                                                                                       |
-| `keepMounted`            | `boolean`                                  | No       | `false`                                | Keep the popover mounted (hidden) when closed; by default it unmounts after its exit animation.                                                                                                                                                                        |
-| `modal`                  | `boolean`                                  | No       | `false`                                | When `true` disables interaction outside and traps focus.                                                                                                                                                                                                              |
-| `disablePortal`          | `boolean`                                  | No       | `false`                                | Render the popover in place instead of portalling it to the body: it is positioned inside its nearest containing block, scrolls with it and is clipped by it. For static layouts and demos.                                                                            |
-| `scrollBehavior`         | `"follow" \| "close" \| "lock"`            | No       | `"lock"` when `modal`, else `"follow"` | What the open surface does when the page scrolls: `"follow"` keeps it attached to its trigger, `"close"` dismisses it like an outside click (`onOpenChange(false)`), `"lock"` stops the page scrolling while it is open. Scrolling inside the surface never closes it. |
+| Prop                     | Type                                       | Required | Default                                | Description                                                                                                                                                                                                                                                                                                                   |
+| ------------------------ | ------------------------------------------ | -------- | -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `as`                     | `PopoverAs` (`"div" \| "section"`)         | No       | `"div"`                                | Element for the `role="dialog"` surface. Any other tag falls back to `div` with a development warning.                                                                                                                                                                                                                        |
+| `cTag`                   | `string`                                   | No       | —                                      | Component tag for internal configuration lookup (`componentConfig.Popover[cTag]`).                                                                                                                                                                                                                                            |
+| `radius`                 | `"none" \| "sm" \| "md" \| "lg" \| "full"` | No       | theme radius                           | Corner radius (`full` renders as `lg`).                                                                                                                                                                                                                                                                                       |
+| `spacing`                | `"compact" \| "standard" \| "spacious"`    | No       | theme spacing                          | Header, body and footer padding.                                                                                                                                                                                                                                                                                              |
+| `height`                 | `number`                                   | No       | —                                      | Explicit height of the popover surface.                                                                                                                                                                                                                                                                                       |
+| `width`                  | `number \| "min" \| "target"`              | No       | —                                      | The surface's width: a number of pixels, `"target"` the trigger's live width (a picker under a full-width field), or `"min"` at least the trigger's width.                                                                                                                                                                    |
+| `maxWidth`               | `number`                                   | No       | —                                      | Maximum width constraint, in pixels.                                                                                                                                                                                                                                                                                          |
+| `maxHeight`              | `number`                                   | No       | —                                      | Maximum height constraint, in pixels.                                                                                                                                                                                                                                                                                         |
+| `withArrow`              | `boolean`                                  | No       | `false`                                | Show or hide the arrow tip.                                                                                                                                                                                                                                                                                                   |
+| `appearance`             | `"strong" \| "soft"`                       | No       | `"soft"`                               | Visual weight of the popover.                                                                                                                                                                                                                                                                                                 |
+| `color`                  | `PaletteName`                              | No       | `"neutral"`                            | Any configured palette (semantic, accent, custom accent), `white` or `black`. A child that draws its own panel (a `ColorPicker`) takes over the surface: no fill, edge, shadow or tip is drawn around it.                                                                                                                     |
+| `placement`              | `Placements`                               | No       | `"bottom"`                             | Preferred alignment relative to the trigger.                                                                                                                                                                                                                                                                                  |
+| `children`               | `ReactNode`                                | Yes      | —                                      | A `PopoverTrigger` and a `PopoverSurface` (see [Composition](#composition)).                                                                                                                                                                                                                                                  |
+| `trigger`                | `"click" \| "focus" \| "hover"`            | No       | `"click"`                              | What opens the popover. `"hover"` opens it after the pointer rests on the trigger for 200 ms, and at once on keyboard focus; it stays open while the pointer is over the trigger or the surface, and closes 300 ms after it leaves both (Escape and a press outside close it too). To open it from your own code, set `open`. |
+| `open`                   | `boolean`                                  | No       | —                                      | Controlled: the popover is open exactly while this is `true`. The trigger, Escape, a press outside, `PopoverClose` and a page scroll only ask, through `onOpenChange`; ignore a request to refuse it.                                                                                                                         |
+| `onOpenChange`           | `(open: boolean) => void`                  | No       | —                                      | Called with the requested state whenever the popover asks to open or close. Uncontrolled, it reports the change; controlled, it is the request itself, and it is not called back for a change you made to `open`.                                                                                                             |
+| `defaultOpen`            | `boolean`                                  | No       | `false`                                | Initial open state for uncontrolled usage.                                                                                                                                                                                                                                                                                    |
+| `offset`                 | `number`                                   | No       | `0`                                    | Distance in pixels between trigger and popover.                                                                                                                                                                                                                                                                               |
+| `transition`             | `boolean`                                  | No       | `true`                                 | Enable/disable open‑close animations.                                                                                                                                                                                                                                                                                         |
+| `className`              | `string`                                   | No       | `""`                                   | Additional CSS classes for the surface.                                                                                                                                                                                                                                                                                       |
+| `style`                  | `React.CSSProperties`                      | No       | `{}`                                   | Inline styles for the surface.                                                                                                                                                                                                                                                                                                |
+| `id`                     | `string`                                   | No       | auto-generated                         | The popover's id: the panel's (`role="dialog"`) element id, which the trigger's `aria-controls` and the title's id (`<id>-title`) are built from. A `PopoverSurface` `id` wins.                                                                                                                                               |
+| `ref`                    | `Ref<HTMLDivElement>`                      | No       | —                                      | The popover's container element (the one that holds the trigger).                                                                                                                                                                                                                                                             |
+| `aria-live`              | `"off" \| "assertive" \| "polite"`         | No       | unset                                  | Makes the surface a live region. Unset by default: a dialog is announced as it takes focus.                                                                                                                                                                                                                                   |
+| `aria-describedby`       | `string`                                   | No       | the `PopoverDescription`               | ID of the element that describes the popover. Unset, a written `PopoverDescription` does; the body never does.                                                                                                                                                                                                                |
+| `aria-hidden`            | `boolean`                                  | No       | `false`                                | Hides the popover from assistive tech when `true`.                                                                                                                                                                                                                                                                            |
+| `aria-expanded`          | `boolean \| "true" \| "false"`             | No       | follows open state                     | `aria-expanded` on the trigger. Unset, it follows the open state (or the trigger child's own `aria-expanded`).                                                                                                                                                                                                                |
+| `aria-label`             | `string`                                   | No       | —                                      | Accessible label for the popover.                                                                                                                                                                                                                                                                                             |
+| `aria-labelledby`        | `string`                                   | No       | —                                      | ID of the element labeling the popover.                                                                                                                                                                                                                                                                                       |
+| `aria-modal`             | `boolean \| "true" \| "false"`             | No       | follows `modal`                        | Marks the popover as a modal dialog for screen readers. Unset, it mirrors `modal`.                                                                                                                                                                                                                                            |
+| `disabled`               | `boolean`                                  | No       | `false`                                | Prevents the popover from opening.                                                                                                                                                                                                                                                                                            |
+| `closeOnInteractOutside` | `boolean`                                  | No       | `true`                                 | Close when clicking/focusing outside.                                                                                                                                                                                                                                                                                         |
+| `autoFocus`              | `boolean`                                  | No       | `true`                                 | Auto‑focus first focusable child on open.                                                                                                                                                                                                                                                                                     |
+| `lazyMount`              | `boolean`                                  | No       | `false`                                | Defer mounting until first open.                                                                                                                                                                                                                                                                                              |
+| `keepMounted`            | `boolean`                                  | No       | `false`                                | Keep the popover mounted (hidden) when closed; by default it unmounts after its exit animation.                                                                                                                                                                                                                               |
+| `modal`                  | `boolean`                                  | No       | `false`                                | When `true` disables interaction outside and traps focus.                                                                                                                                                                                                                                                                     |
+| `disablePortal`          | `boolean`                                  | No       | `false`                                | Render the popover in place instead of portalling it to the body: it is positioned inside its nearest containing block, scrolls with it and is clipped by it. For static layouts and demos.                                                                                                                                   |
+| `scrollBehavior`         | `"follow" \| "close" \| "lock"`            | No       | `"lock"` when `modal`, else `"follow"` | What the open surface does when the page scrolls: `"follow"` keeps it attached to its trigger, `"close"` dismisses it like an outside click (`onOpenChange(false)`), `"lock"` stops the page scrolling while it is open. Scrolling inside the surface never closes it.                                                        |
 
-### Header Config (`header`)
+### Part props
 
-| Field         | Type                            | Required | Description                                                                                                                                                                                                  |
-| ------------- | ------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `title`       | `TextContent`                   | No       | Main title; can be a string or an object with custom typography props.                                                                                                                                       |
-| `description` | `TextContent`                   | No       | Supporting description text.                                                                                                                                                                                 |
-| `prefix`      | `PopoverPrefix` (`AssetOrNode`) | No       | Leading content: an asset (`"@info"`, `{ type: "icon" }`, `{ type: "flag", code: "PK" }`) or any element (`<Avatar />`, `<BadgeDot />`). `{ type: "icon" }` without a `name` shows the colour's status icon. |
-| `color`       | `PaletteName`                   | No       | Header palette. Unset, the header shows the surface colour.                                                                                                                                                  |
-| `align`       | `"start" \| "center"`           | No       | Title and description alignment.                                                                                                                                                                             |
+| Part                 | Props                                                                                                                                                                                                                          |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `PopoverTrigger`     | One child element; `ref`, `id` and native attributes (`data-*`, `aria-*`, handlers) pass to it, its own props winning and handlers running both; `className`; `style`; `cTag`                                                  |
+| `PopoverSurface`     | `children`, `className`, `style`, `cTag`; `ref`, `id` (becomes the popover's id) and native attributes, on the panel element                                                                                                   |
+| `PopoverHeader`      | `children`; `color` (`PaletteName`, unset: the surface colour); `align` (`"start" \| "center"`); `className`; `style`; `cTag`; `ref`, `id` and native attributes, on the header element                                        |
+| `PopoverTitle`       | [`Text`'s props](Text.md), the same as `AccordionTitle`'s, except `id` (the popover sets it: the surface's `aria-labelledby`); see below                                                                    |
+| `PopoverDescription` | [`Text`'s props](Text.md), the same as `AccordionDescription`'s; see below                                                                                                                                  |
+| `PopoverFooter`      | `children`; `color` (`PaletteName`); `className` (`justify-between`, `justify-start`, `flex-col items-stretch`, …); `style`; `cTag`; `ref`, `id` and native attributes, on the footer element                                  |
+| `PopoverAction`      | Button props (`variant`, `color`, `appearance`, `fullWidth`, `onClick`, …) over defaults matched to the surface or section; `size` defaults to `"sm"`; `ref` (the button)                                                      |
+| `PopoverClose`       | `children` (an `<Asset>` glyph, or an element that closes); `aria-label` (default `"Close"`); `className`; `style` (on the icon button or the wrapped element); `cTag`; `ref`, `id` and native attributes, on the same element |
 
-### Footer Config (`footer`)
+`PopoverTitle` / `PopoverDescription` take `as`, `size`, `weight`, `align`, `overflow`, `color`,
+`italic`, `lineHeight`, `textTransform`, … plus `cTag` (read from
+`componentConfig.PopoverTitle` / `componentConfig.PopoverDescription`), `className` and `style`.
+Both forward `ref` to the text element. A prop left unset takes the part's default:
 
-| Field             | Type                                                               | Required | Description                                                    |
-| ----------------- | ------------------------------------------------------------------ | -------- | -------------------------------------------------------------- |
-| `link`            | `PopoverLinkConfig \| ReactElement`                                | No       | Trailing `Link` `{ text, href, color? }`, or your own element. |
-| `primaryAction`   | `PopoverActionConfig \| ReactElement`                              | No       | Primary button (solid style), or your own element.             |
-| `secondaryAction` | `PopoverActionConfig \| ReactElement`                              | No       | Secondary button (outline style), or your own element.         |
-| `align`           | `"start" \| "center" \| "end" \| "justify-start" \| "justify-end"` | No       | Button placement.                                              |
-| `arrangement`     | `"row" \| "col"`                                                   | No       | Buttons side by side or stacked.                               |
-| `color`           | `PaletteName`                                                      | No       | Footer palette; also the default for its buttons and link.     |
+| Prop       | `PopoverTitle`                   | `PopoverDescription`             |
+| ---------- | -------------------------------- | -------------------------------- |
+| `as`       | `"span"`                         | `"span"`                         |
+| `size`     | `"lg"`                           | `"base"`                         |
+| `weight`   | `"semibold"`                     | `"regular"`                      |
+| `align`    | the header's `align` (`"start"`) | the header's `align` (`"start"`) |
+| `overflow` | `"wrap"`                         | `"wrap"`                         |
+| `color`    | `"inherit"`                      | `"inherit"`                      |
 
-### Action Config (`PopoverActionConfig`)
+The title also sets an inline `line-height: 1.5` (your `style` wins) and the description
+`opacity-90`. The parts take no `variant`: set `size`, `weight` and the rest directly.
 
-Each action renders as a `Button`.
+A part's `cTag` merges `componentConfig.<Part>[cTag]` (`PopoverHeader`, `PopoverFooter`, `PopoverClose`, …) under its own props; explicit props win and `cTag` never reaches the DOM.
 
-| Prop      | Type          | Required | Description                                                                                    |
-| --------- | ------------- | -------- | ---------------------------------------------------------------------------------------------- |
-| `label`   | `ReactNode`   | Yes      | Button label.                                                                                  |
-| `onClick` | `() => void`  | No       | Click handler. Without one, clicking closes the popover; your own handler replaces that.       |
-| `...`     | `ButtonProps` | No       | Any other `Button` prop (`variant`, `color`, `fullWidth`, …) wins over the popover's defaults. |
-
-> The footer link config renders a `Link` (`size="base"`, `variant="ghost"`, coloured by the footer). `text` is its label, `className` is merged with the footer's link classes, and any other `Link` prop in the config wins over the defaults. Pass your own element (`link={<Link href="/docs">Learn more</Link>}`) to render something else.
+An `<Asset>` written in `PopoverHeader` is given the header's defaults (an icon is `md`, follows the text colour and lines up with the title; flags, logos and emoji get their own nudge); its own props win. An icon names its glyph: `<Asset value={{ type: "icon", name: "@warning" }} />`.
 
 ---
 
@@ -153,59 +225,92 @@ Each action renders as a `Button`.
 
 ```tsx
 import React from "react";
-import { Popover, PopoverTrigger, PopoverSurface } from "@inventive-ui/components";
+import { Asset } from "@inventive-ui/framework/assets";
+import {
+  Popover,
+  PopoverAction,
+  PopoverClose,
+  PopoverDescription,
+  PopoverFooter,
+  PopoverHeader,
+  PopoverSurface,
+  PopoverTitle,
+  PopoverTrigger,
+} from "@inventive-ui/components";
+import { Link } from "@inventive-ui/components";
 
 export const WithHeaderFooter = () => (
-  <Popover
-    color="brand"
-    placement="bottom"
-    header={{
-      title: { children: "Delete item?", size: "lg", weight: "semibold" },
-      description: { children: "This action cannot be undone.", size: "sm" },
-      prefix: { type: "icon", name: "warning" },
-    }}
-    footer={{
-      primaryAction: { label: "Delete", onClick: () => console.log("deleted") },
-      secondaryAction: { label: "Cancel" },
-      link: { text: "Learn more", href: "https://example.com" },
-    }}
-  >
+  <Popover color="brand" placement="bottom">
     <PopoverTrigger>
-      <button className="px-3 py-1 bg-red-600 text-white radius">Open</button>
+      <button className="px-3 py-1">Open</button>
     </PopoverTrigger>
-    <PopoverSurface className="p-4">
-      {/* Content can be any React node */}
+    <PopoverSurface>
+      <PopoverHeader>
+        <Asset value={{ type: "icon", name: "@warning" }} />
+        <PopoverTitle>Delete item?</PopoverTitle>
+        <PopoverDescription size="sm">
+          This action cannot be undone.
+        </PopoverDescription>
+        <PopoverClose />
+      </PopoverHeader>
       <p className="text-neutral-700">Are you sure you want to delete this?</p>
+      <PopoverFooter className="justify-between">
+        <Link href="https://example.com">Learn more</Link>
+        <div className="flex gap-3">
+          <PopoverAction variant="outline">Cancel</PopoverAction>
+          <PopoverAction onClick={() => console.log("deleted")}>
+            Delete
+          </PopoverAction>
+        </div>
+      </PopoverFooter>
     </PopoverSurface>
   </Popover>
 );
 ```
 
-### 2. Controlled Popover (manual trigger)
+### 2. Controlled Popover
+
+With `open` set, the popover shows exactly while it is `true`. Everything that would open or
+close it only asks, through `onOpenChange`: pass the setter to honour every request, or decide
+per request. Keep the `PopoverTrigger`: it is what the popover is placed against.
 
 ```tsx
 import React, { useState } from "react";
-import { Popover, PopoverTrigger, PopoverSurface } from "@inventive-ui/components";
+import {
+  Popover,
+  PopoverTrigger,
+  PopoverSurface,
+  PopoverClose,
+} from "@inventive-ui/components";
 
 export const ControlledPopover = () => {
   const [open, setOpen] = useState(false);
 
   return (
-    <Popover open={open} onOpenChange={setOpen} trigger="manual">
-      {/* The trigger is any element that toggles the state manually */}
-      <button
-        onClick={() => setOpen((v) => !v)}
-        className="px-4 py-2 bg-brand-fill text-brand-on-fill radius"
-      >
-        {open ? "Close" : "Open"}
-      </button>
-
-      <PopoverSurface className="p-4 bg-white shadow-md radius">
-        <p>This popover is controlled by external state.</p>
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger>
+        <button className="px-4 py-2 bg-brand-fill text-brand-on-fill radius">
+          {open ? "Close" : "Open"}
+        </button>
+      </PopoverTrigger>
+      <PopoverSurface>
+        <PopoverClose />
+        <p>Open state lives in the parent.</p>
       </PopoverSurface>
     </Popover>
   );
 };
+
+// Stays open until the user finishes: Escape and outside presses are refused,
+// only PopoverClose (or your own code) closes it.
+<Popover
+  open={open}
+  onOpenChange={(next) => {
+    if (next) setOpen(true);
+  }}
+>
+  …
+</Popover>;
 ```
 
 ### 3. Focus‑triggered Popover with Lazy Mounting
@@ -226,6 +331,28 @@ export const FocusPopover = () => (
 );
 ```
 
+### 4. Hover card
+
+`trigger="hover"` is for a preview the pointer can move into: a profile card on a name, a
+link preview. Keyboard users get it on focus. Keep anything someone must act on reachable
+another way too: a touch screen has no hover, and a tap there opens it only after the delay.
+For a one-line hint use a `Tooltip` instead.
+
+```tsx
+<Popover trigger="hover" placement="bottom-start">
+  <PopoverTrigger>
+    <Link href="/people/ada">Ada Lovelace</Link>
+  </PopoverTrigger>
+  <PopoverSurface>
+    <PopoverHeader>
+      <PopoverTitle>Ada Lovelace</PopoverTitle>
+      <PopoverDescription>Analyst, London</PopoverDescription>
+    </PopoverHeader>
+    <Link href="/people/ada">View profile</Link>
+  </PopoverSurface>
+</Popover>
+```
+
 ---
 
 ## Using Popover inside another component
@@ -233,28 +360,16 @@ export const FocusPopover = () => (
 Import the part module statically, never the barrel (a barrel re-exports sibling parts):
 
 ```tsx
-// src/components/Listbox/ListboxPopover.tsx
+// src/components/Sidebar/core/SidebarDropdown.tsx (shortened)
 import { Popover } from "@inventive-ui/components";
+import { PopoverTrigger } from "@inventive-ui/components";
+import { PopoverSurface } from "@inventive-ui/components";
 
-export const ListboxPopover = ({
-  trigger,
-  popoverProps,
-  children,
-  ...listboxProps
-}) => (
-  <Popover
-    cTag="listbox-popover"
-    dismissible={false}
-    className="border-none !bg-transparent shadow-none !rounded-none"
-    {...popoverProps}
-    content={<ListboxComponent {...listboxProps}>{children}</ListboxComponent>}
-  >
-    {trigger}
-  </Popover>
-);
+<Popover open={open} onOpenChange={setOpen} placement="end-bottom">
+  <PopoverTrigger>{trigger}</PopoverTrigger>
+  <PopoverSurface>{children}</PopoverSurface>
+</Popover>;
 ```
-
-With `content`, `children` is the trigger and Popover renders `PopoverTrigger` and `PopoverSurface` itself.
 
 ---
 
@@ -268,8 +383,11 @@ Popovers are independent: opening one never closes another. A default popover cl
     <Button>Filters</Button>
   </PopoverTrigger>
   <PopoverSurface>
-    <Popover content="Help for this filter">
-      <Button>?</Button>
+    <Popover>
+      <PopoverTrigger>
+        <Button>?</Button>
+      </PopoverTrigger>
+      <PopoverSurface>Help for this filter</PopoverSurface>
     </Popover>
   </PopoverSurface>
 </Popover>
@@ -282,7 +400,7 @@ Popovers are independent: opening one never closes another. A default popover cl
 
 ## Accessibility
 
-The component comes pre‑wired with ARIA attributes (`aria-live`, `aria-modal`, `aria-expanded`, etc.). You can override them via the corresponding props. When `modal` is `true`, focus is trapped inside the popover and the rest of the page becomes inert.
+The component comes pre‑wired with ARIA attributes (`aria-modal`, `aria-expanded`, etc.). It is named by `PopoverTitle` (or `aria-label`); with neither, a short text body (up to 80 characters) names it whole, and anything else is called "Dialog" with a development warning. It is described by `PopoverDescription` only. A non-native trigger (`role="button"` on a `div`) opens on Enter keydown and Space keyup, like a button; a native button keeps its own keys. You can override them via the corresponding props. When `modal` is `true`, focus is trapped inside the popover and the rest of the page becomes inert.
 
 - The trigger gets `aria-haspopup="dialog"`, `aria-controls` (the surface's id) and `aria-expanded` (the open state). Values the trigger sets itself win. When the trigger child is a plain layout `<div>`/`<span>` (no role, no `tabIndex`), the ARIA goes on the first focusable element inside it instead (a control that sets its own `aria-expanded`, like a combobox input, is left alone), and Enter/Space only toggle from the wrapper itself.
 - When the popover closes while focus is inside it, focus returns to the trigger (or the focusable element inside a wrapper trigger). A press outside, or focus the user moved elsewhere, is left alone.
@@ -301,7 +419,9 @@ Colours are written as `palette` classes (`bg-palette-500`) and the surface carr
 
 - **PopoverTrigger** – Handles click/focus handling and ARIA wiring.
 - **PopoverSurface** – The floating container rendered via a portal.
-- The header and footer sections are internal (`core/`); configure them with the `header` / `footer` props.
+- **PopoverHeader**, **PopoverTitle**, **PopoverDescription** – The header, drawn at the top of the surface.
+- **PopoverFooter**, **PopoverAction** – The footer and its surface-matched actions.
+- **PopoverClose** – Closes the popover from the header, the footer or the body.
 
 ---
 
@@ -316,6 +436,103 @@ Component behavior is covered by unit and visual tests located in `src/component
 MIT License
 
 ## Changes in this version
+
+- **Quieter, shorter announcements.** The surface is no longer `aria-live="polite"` by default, and it is described by `PopoverDescription` instead of its whole body. A title-less popover is named by a short text body whole, never cut at 50 characters; otherwise "Dialog", with a warning. Non-native triggers toggle with Space on keyup.
+
+### `matchTriggerWidth` is folded into `width`
+
+`matchTriggerWidth` is removed. Size the surface from the trigger with `width` instead:
+`matchTriggerWidth="exact"` → `width="target"`, `matchTriggerWidth="min"` → `width="min"`. A
+number is still a fixed width. No alias: the old prop is a type error.
+
+### Every part forwards its ref; parts take `id` and native attributes
+
+All eight parts forward `ref`: `PopoverTrigger` to its child, `PopoverSurface` to the panel,
+`PopoverHeader` / `PopoverFooter` to their elements, `PopoverTitle` / `PopoverDescription` to
+the text, `PopoverAction` / `PopoverClose` to the button. `PopoverTrigger`, `PopoverSurface`,
+`PopoverHeader`, `PopoverFooter` and `PopoverClose` also take `id` and native attributes
+(`data-*`, `aria-*`, handlers). On the trigger they pass to the child under its own props, and
+the child's ref is read from `props.ref` as React 19 passes it.
+
+### The popover's `id`
+
+The root's `id` is now the panel's own id (it landed on the positioning wrapper), so the
+trigger's `aria-controls` and the title's id follow it; unset, it is generated. A
+`PopoverSurface` `id` wins over it. `Popover`'s `ref` is typed `Ref<HTMLDivElement>` (the
+container).
+
+### No arrow unless asked for
+
+`withArrow` defaults to `false`, as documented: the arrow was drawn whenever `withArrow` was
+omitted. Write `withArrow` to draw it.
+
+### One header and one footer
+
+A popover draws the first `PopoverHeader` and the first `PopoverFooter`; more now warn once in
+development instead of being dropped silently.
+
+### Default `placement` is `"bottom"`
+
+A popover with no `placement` now opens below its trigger (it was `"top"`). It still flips when
+there is no room. Pass `placement="top"` for the old side.
+
+### `PopoverTitle` / `PopoverDescription` take `Text`'s props
+
+The same props as `AccordionTitle` / `AccordionDescription` (`TextPartProps`; the title still
+takes no `id`). Unset, they draw exactly as before.
+
+| Before                                                                      | After                                                        |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| `htmlFor` accepted (and ignored: the part is never a `<label>`)             | removed                                                      |
+| `align` on the part lost to the header's `align` class                      | the part's `align` wins; the header's `align` is the default |
+| `variant` on the title / description                                        | removed: set `size`, `weight` and the rest directly          |
+| `PopoverTitleProps` / `PopoverDescriptionProps` interfaces over `TextProps` | type aliases of `TextPartProps`                              |
+
+### Defaults: `color="neutral"`, `appearance="soft"`
+
+A popover with no `color` or `appearance` now draws a soft neutral surface: the light neutral
+panel, with neutral actions on it. Before, the default was a strong white surface. To keep
+that look, pass both:
+
+```tsx
+<Popover color="white" appearance="strong">
+  …
+</Popover>
+```
+
+### Own config keys for `PopoverTitle`, `PopoverDescription` and `PopoverAction`
+
+`PopoverTitle` and `PopoverDescription` read `componentConfig.PopoverTitle` /
+`PopoverDescription`, no longer `componentConfig.Text`; `PopoverAction` reads
+`componentConfig.PopoverAction`, no longer `componentConfig.Button`. The Text and Button they
+draw receive no `cTag`. Move those presets to the new keys.
+
+### `cTag`, `className` and `style` on every part
+
+`PopoverHeader`, `PopoverFooter` and `PopoverClose` take `cTag`: `componentConfig.<Part>[cTag]` merges under the part's own props, explicit props win, and `cTag` never reaches the DOM. A header or footer preset's `color` / `align` and a header preset's title count, as if written. All three already took `className` and `style`.
+
+### `open` is fully controlled; no `trigger="manual"`
+
+| Before                                                                                                         | After                                                                                     |
+| -------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `<Popover open trigger="manual">`                                                                              | `<Popover open onOpenChange={…}>`: ignore the requests you want to refuse                 |
+| With `open` set, Escape, an outside press or a scroll still closed it, even when the parent kept `open={true}` | It stays open until `open` changes; those only call `onOpenChange(false)`                 |
+| `PopoverClose` did nothing under `trigger="manual"`                                                            | It asks through `onOpenChange(false)`, and focus returns to the trigger once you close it |
+| Changing `open` called `onOpenChange` back with the same value                                                 | Not called for a change you made                                                          |
+
+- No alias: TypeScript rejects `trigger="manual"`.
+- A parent that sets `open` but never handles `onOpenChange` no longer sees Escape or an outside
+  press close the popover: pass the setter (`onOpenChange={setOpen}`).
+
+### `trigger="hover"`
+
+New: the popover opens after the pointer rests on the trigger (200 ms) and at once on keyboard
+focus, stays open while the pointer is over the trigger or the surface, and closes 300 ms after
+it leaves both. Moving back in while it fades out keeps it open. Click does not toggle it.
+
+### `showArrow` is `withArrow`
+
+`showArrow` is renamed `withArrow`, as on Tooltip. No alias: TypeScript rejects `showArrow`.
 
 ### Colour system
 

@@ -12,55 +12,41 @@
 - [Props](#props)
 - [Base Field Props](#base-field-props)
 - [OTP-Specific Props](#otp-specific-props)
+- [Children](#children)
 - [OTP Length](#otp-length)
   - [Example](#example-1)
-- [OTP Validation](#otp-validation)
+- [Groups and Separator](#groups-and-separator)
   - [Example](#example-2)
-- [Custom Validation](#custom-validation)
+- [Completion](#completion)
+- [OTP Validation](#otp-validation)
   - [Example](#example-3)
-- [OTP Types](#otp-types)
+- [Custom Validation](#custom-validation)
   - [Example](#example-4)
-- [Mask Mode](#mask-mode)
+- [OTP Types](#otp-types)
   - [Example](#example-5)
-- [Placeholder](#placeholder)
+- [Mask Mode](#mask-mode)
   - [Example](#example-6)
+- [Placeholder](#placeholder)
 - [Auto Focus](#auto-focus)
-  - [Example](#example-7)
-- [Paste Handling](#paste-handling)
-  - [Example](#example-8)
-- [Separators](#separators)
-  - [Example](#example-9)
+- [Typing and Deleting](#typing-and-deleting)
+- [Paste and Autofill](#paste-and-autofill)
 - [Attached OTP](#attached-otp)
-  - [Example](#example-10)
 - [Spacing](#spacing)
-  - [Example](#example-11)
 - [Different Sizes](#different-sizes)
-  - [Example](#example-12)
 - [Appearance](#appearance)
-  - [Example](#example-13)
 - [Variants](#variants)
-  - [Example](#example-14)
 - [Radius](#radius)
-  - [Example](#example-15)
 - [Semantic Colors](#semantic-colors)
-  - [Example](#example-16)
 - [Controlled OTP Input](#controlled-otp-input)
-  - [Example](#example-17)
 - [Uncontrolled OTP Input](#uncontrolled-otp-input)
-  - [Example](#example-18)
-- [Required OTP Input](#required-otp-input)
-  - [Example](#example-19)
+- [Forms](#forms)
 - [Read-only OTP Input](#read-only-otp-input)
-  - [Example](#example-20)
 - [Disabled OTP Input](#disabled-otp-input)
-  - [Example](#example-21)
 - [Loading OTP Input](#loading-otp-input)
-  - [Example](#example-22)
 - [Invalid OTP Input](#invalid-otp-input)
-  - [Example](#example-23)
 - [Accessibility](#accessibility)
-  - [Accessibility Example](#accessibility-example)
-- [Dependent Slots](#dependent-slots)
+  - [Keyboard](#keyboard)
+  - [Ids](#ids)
 - [Dependencies](#dependencies)
 - [Implementation Notes](#implementation-notes)
 <!-- toc:end -->
@@ -78,12 +64,13 @@ The OTP Input supports:
 - OTP and verification-code input
 - Controlled and uncontrolled values
 - Numeric, alphabetic, and alphanumeric OTP types
-- Configurable OTP length
+- Configurable OTP length (`length`)
+- Groups with a separator (`groups` + a `<Text>` child)
+- A completion callback (`onComplete`)
 - Automatic focus movement between fields
-- Backspace navigation
-- Paste handling
+- Backspace and Delete handling
+- Paste and phone autofill handling
 - OTP masking
-- Custom separators
 - Required and validation rules
 - Custom validation
 - Placeholder characters
@@ -104,6 +91,7 @@ The OTP Input supports:
 
 ```tsx
 import { InputOtp } from "@inventive-ui/components";
+import Text from "@inventive-ui/components";
 ```
 
 ---
@@ -112,7 +100,7 @@ import { InputOtp } from "@inventive-ui/components";
 
 The `InputOtp` component is designed specifically for OTP and verification-code input.
 
-An OTP should normally be configured with a validation rule that defines the expected maximum length.
+Use `length` to set how many fields are drawn.
 
 ### Example
 
@@ -120,24 +108,9 @@ An OTP should normally be configured with a validation rule that defines the exp
 import { InputOtp } from "@inventive-ui/components";
 
 function BasicOTPInput() {
-  return (
-    <InputOtp
-      placeholder="0"
-      validationRules={[
-        {
-          rule: "max",
-          value: 6,
-          description: "6-digit OTP",
-        },
-      ]}
-    />
-  );
+  return <InputOtp length={6} placeholder="0" />;
 }
 ```
-
-The `validationRules` configuration determines the expected OTP length.
-
-For example, change the `value` of the `max` rule to `4` for a four-digit OTP or `6` for a six-digit OTP.
 
 Use `InputOtp` for values such as:
 
@@ -152,9 +125,14 @@ Use `InputOtp` for values such as:
 
 ## Props
 
-The OTP Input uses `InputOtpProps`: the shared Input API without affixes, add-ons, `floatingLabel`, `allowClear`, `fullWidth` and `counter`.
+The OTP Input uses `InputOtpProps`: the shared Input API without the props that belong to other input types, and without `fullWidth`.
 
 OTP-specific behavior is implemented internally by the component, including segmented fields, focus movement, character filtering, paste handling, and OTP masking.
+
+> [!NOTE]
+> Removed props: `separator` and `separatorIndexes`. They are ignored and logged once in development. Use `groups` and a `<Text>` child instead.
+>
+> The `max` rule no longer sets the number of fields. Use `length`. Without `length`, four fields are drawn and a development warning says to use `length`.
 
 ---
 
@@ -162,86 +140,114 @@ OTP-specific behavior is implemented internally by the component, including segm
 
 The following shared properties are available for configuring the OTP Input.
 
-| Prop                    | Type                    | Required | Default     | Description                                             |
-| ----------------------- | ----------------------- | -------- | ----------- | ------------------------------------------------------- |
-| `loading`               | `boolean`               | No       | -           | Displays the loading state.                             |
-| `invalid`               | `boolean`               | No       | -           | Indicates that the OTP input is invalid.                |
-| `disabled`              | `boolean`               | No       | -           | Disables interaction with the OTP fields.               |
-| `readOnly`              | `boolean`               | No       | -           | Prevents modification of the OTP value.                 |
-| `required`              | `boolean`               | No       | -           | Indicates that an OTP value is required.                |
-| `variant`               | `ExtendedVariant`       | No       | `"outline"` | Controls the visual variant of the OTP fields.          |
-| `focusStyle`            | `FocusStyleConfig`      | No       | -           | Configures custom focus styling.                        |
-| `color`                 | `InputColor`            | No       | -           | Controls the semantic color theme.                      |
-| `size`                  | `Size`                  | No       | -           | Controls the OTP field size.                            |
-| `radius`                | `ComponentRadius`       | No       | -           | Controls the OTP field border radius.                   |
-| `spacing`               | `ComponentSpacing`      | No       | -           | Controls spacing between OTP fields.                    |
-| `font`                  | `ComponentFont`         | No       | -           | Controls the OTP font configuration.                    |
-| `state`                 | `InputState`            | No       | -           | Sets the semantic input state.                          |
-| `focused`               | `boolean`               | No       | -           | Applies focused styling.                                |
-| `hovered`               | `boolean`               | No       | -           | Applies hovered styling.                                |
-| `selected`              | `boolean`               | No       | -           | Applies selected styling.                               |
-| `cTag`                  | `string`                | No       | -           | Analytics or configuration tag.                         |
-| `validationRules`       | `ValidationRule[]`      | No       | -           | Defines OTP validation behavior.                        |
-| `inlineMessage`         | `Record<string, any>`   | No       | -           | Inline message to show, as `{ description, state }`.    |
-| `showValidationMessage` | `boolean`               | No       | -           | Controls whether validation feedback is displayed.      |
-| `infotipProps`          | `Partial<InfotipProps>` | No       | -           | Configures additional status or contextual information. |
-| `appearance`            | `"soft" \| "dualTone"`  | No       | -           | Controls the visual appearance of the OTP fields.       |
+| Prop                    | Type                             | Required | Default      | Description                                             |
+| ----------------------- | -------------------------------- | -------- | ------------ | ------------------------------------------------------- |
+| `loading`               | `boolean`                        | No       | `false`      | Displays the loading state and disables the OTP fields. |
+| `invalid`               | `boolean`                        | No       | `false`      | Indicates that the OTP input is invalid.                |
+| `disabled`              | `boolean`                        | No       | `false`      | Disables interaction with the OTP fields.               |
+| `readOnly`              | `boolean`                        | No       | `false`      | Prevents typing, deleting and pasting into the fields.  |
+| `required`              | `boolean`                        | No       | `false`      | Indicates that an OTP value is required.                |
+| `variant`               | `ExtendedVariant`                | No       | `"outline"`  | Controls the visual variant of the OTP fields.          |
+| `focusStyle`            | `{ variant, appearance, color }` | No       | -            | Configures custom focus styling.                        |
+| `color`                 | `InputColor`                     | No       | theme        | Controls the semantic color theme.                      |
+| `size`                  | `Size`                           | No       | `"base"`     | Controls the OTP field size.                            |
+| `radius`                | `ComponentRadius`                | No       | theme        | Controls the OTP field border radius.                   |
+| `spacing`               | `ComponentSpacing`               | No       | theme        | Controls the padding inside each OTP field.             |
+| `state`                 | `InputState`                     | No       | -            | Sets the semantic input state.                          |
+| `focused`               | `boolean`                        | No       | -            | Applies focused styling.                                |
+| `hovered`               | `boolean`                        | No       | -            | Applies hovered styling.                                |
+| `selected`              | `boolean`                        | No       | -            | Applies selected styling.                               |
+| `cTag`                  | `string`                         | No       | -            | Analytics or configuration tag.                         |
+| `validationRules`       | `ValidationRule[]`               | No       | -            | Defines OTP validation behavior.                        |
+| `inlineMessage`         | `Record<string, any>`            | No       | -            | Inline message to show, as `{ description, state }`.    |
+| `showValidationMessage` | `boolean`                        | No       | `true`       | Controls whether validation feedback is displayed.      |
+| `appearance`            | `"soft" \| "dualTone"`           | No       | `"dualTone"` | Controls the visual appearance of the OTP fields.       |
 
 ---
 
 ## OTP-Specific Props
 
-The OTP Input provides additional properties for controlling OTP behavior.
+| Prop          | Type                                          | Required | Default     | Description                                                                |
+| ------------- | --------------------------------------------- | -------- | ----------- | -------------------------------------------------------------------------- |
+| `length`      | `number`                                      | No       | `4`         | Number of OTP fields.                                                      |
+| `groups`      | `number[]`                                    | No       | -           | Fields per group; the last size repeats. `[3]` with `length={6}` is 3 + 3. |
+| `onComplete`  | `(value: string) => void`                     | No       | -           | Called with the code once every field is filled.                           |
+| `otpType`     | `"numeric" \| "alphabetic" \| "alphanumeric"` | No       | `"numeric"` | Controls which characters can be entered.                                  |
+| `maskMode`    | `"never" \| "always" \| "onBlur"`             | No       | `"never"`   | Controls when entered OTP characters are masked.                           |
+| `attached`    | `boolean`                                     | No       | `false`     | Removes spacing between OTP fields and visually attaches them together.    |
+| `autoFocus`   | `boolean`                                     | No       | -           | Automatically focuses the first OTP field when mounted.                    |
+| `placeholder` | `string`                                      | No       | `"0"`       | Displays a placeholder character in empty OTP fields.                      |
 
-| Prop               | Type                                          | Required | Default     | Description                                                             |
-| ------------------ | --------------------------------------------- | -------- | ----------- | ----------------------------------------------------------------------- |
-| `otpType`          | `"numeric" \| "alphabetic" \| "alphanumeric"` | No       | `"numeric"` | Controls which characters can be entered.                               |
-| `maskMode`         | `"never" \| "always" \| "onBlur"`             | No       | `"never"`   | Controls when entered OTP characters are masked.                        |
-| `attached`         | `boolean`                                     | No       | `false`     | Removes spacing between OTP fields and visually attaches them together. |
-| `separator`        | `string`                                      | No       | -           | Content displayed between configured OTP segments.                      |
-| `separatorIndexes` | `number[]`                                    | No       | -           | Defines the positions where separators are displayed.                   |
-| `spacing`          | `ComponentSpacing`                            | No       | -           | Controls the spacing between individual OTP fields.                     |
-| `autoFocus`        | `boolean`                                     | No       | -           | Automatically focuses the first OTP field when mounted.                 |
-| `placeholder`      | `string`                                      | No       | `"0"`       | Displays a placeholder character in empty OTP fields.                   |
+---
+
+## Children
+
+| Child    | Description                                                                                                  |
+| -------- | ------------------------------------------------------------------------------------------------------------ |
+| `<Text>` | The separator drawn between `groups`. Only one child is read; others are ignored with a development warning. |
 
 ---
 
 ## OTP Length
 
-Use `validationRules` with the `max` rule to define the expected OTP length.
+Use `length` to set the number of OTP fields.
 
 ### Example
 
 ```tsx
-<InputOtp
-  placeholder="0"
-  validationRules={[
-    {
-      rule: "max",
-      value: 6,
-      description: "6-digit OTP",
-    },
-  ]}
-/>
+<InputOtp length={6} placeholder="0" />
 ```
 
-The `max` value controls the number of OTP fields generated. Without a `max` rule, four fields are rendered.
+| `length` | Usage                             |
+| -------- | --------------------------------- |
+| `4`      | Four-digit OTP (default)          |
+| `6`      | Six-digit OTP                     |
+| `8`      | Eight-character verification code |
 
-| `max` Value | Usage                             |
-| ----------- | --------------------------------- |
-| `4`         | Four-digit OTP                    |
-| `6`         | Six-digit OTP                     |
-| `8`         | Eight-character verification code |
-
-The same configuration can therefore be reused for different OTP lengths by changing the `max` value.
-
-When focus leaves the OTP fields with a value shorter than the configured length, the component displays a validation message such as (moving between the boxes while typing does not show it):
+When focus leaves the OTP fields with a value shorter than `length`, the component shows (moving between the fields while typing does not show it):
 
 ```text
 Enter 6-digit OTP
 ```
 
-Set `description` and `state` on the `max` rule to change the message.
+With `otpType="alphabetic"` or `"alphanumeric"`, the message says `character` instead of `digit`.
+
+---
+
+## Groups and Separator
+
+Use `groups` to split the fields into groups, and write a `<Text>` child as the separator between them.
+
+### Example
+
+```tsx
+<InputOtp length={6} groups={[3]}>
+  <Text>-</Text>
+</InputOtp>
+```
+
+`groups` sets the fields per group. The last size repeats until `length` is reached.
+
+| Configuration                    | Result        |
+| -------------------------------- | ------------- |
+| `length={6}` + `groups={[3]}`    | `123-456`     |
+| `length={6}` + `groups={[2]}`    | `12/34/56`    |
+| `length={6}` + `groups={[1]}`    | `1-2-3-4-5-6` |
+| `length={8}` + `groups={[3, 2]}` | `123-45-678`  |
+
+`groups` without a `<Text>` child splits the fields with a gap only. The separator is visual and does not become part of the OTP value.
+
+---
+
+## Completion
+
+Use `onComplete` to act once the code is fully entered, for example to verify it.
+
+```tsx
+<InputOtp length={6} onComplete={(code) => verify(code)} />
+```
+
+`onComplete` is called with the whole code each time the last empty field is filled (typing, paste or autofill).
 
 ---
 
@@ -253,7 +259,7 @@ Use `validationRules` to define OTP requirements.
 
 ```tsx
 <InputOtp
-  placeholder="0"
+  length={6}
   validationRules={[
     {
       rule: "required",
@@ -267,11 +273,10 @@ Use `validationRules` to define OTP requirements.
 The OTP component supports the shared validation-rule system, including rules such as:
 
 - `required`
-- `max`
 - `pattern`
 - `custom`
 
-Validation is performed when the OTP value changes and when the OTP input loses focus.
+Validation runs when focus leaves the OTP group (moving between its fields does not validate). The length check runs first; the other rules apply to the whole OTP string.
 
 ---
 
@@ -283,12 +288,12 @@ Use the `custom` validation rule when OTP validation requires application-specif
 
 ```tsx
 <InputOtp
-  placeholder="0"
+  length={6}
   validationRules={[
     {
       rule: "custom",
-      validator: (value) => String(value ?? "").length === 6,
-      description: "OTP must contain exactly 6 characters",
+      validator: (value) => String(value ?? "") !== "000000",
+      description: "This code is not allowed",
       state: "error",
     },
   ]}
@@ -306,17 +311,7 @@ The `otpType` property controls which characters can be entered.
 ### Example
 
 ```tsx
-<InputOtp
-  otpType="numeric"
-  placeholder="0"
-  validationRules={[
-    {
-      rule: "max",
-      value: 6,
-      description: "6-digit OTP",
-    },
-  ]}
-/>
+<InputOtp length={6} otpType="alphanumeric" />
 ```
 
 Supported values:
@@ -327,7 +322,7 @@ Supported values:
 | `alphabetic`   | `A-Z`, `a-z`        | Letter-based verification codes. |
 | `alphanumeric` | `A-Z`, `a-z`, `0-9` | Mixed verification codes.        |
 
-Characters that do not match the configured OTP type are automatically removed.
+Characters that do not match the configured OTP type are ignored. A numeric OTP opens the numeric keyboard on mobile.
 
 ---
 
@@ -338,18 +333,7 @@ The `maskMode` property controls how entered OTP characters are displayed.
 ### Example
 
 ```tsx
-<InputOtp
-  value="123456"
-  maskMode="never"
-  placeholder="0"
-  validationRules={[
-    {
-      rule: "max",
-      value: 6,
-      description: "6-digit OTP",
-    },
-  ]}
-/>
+<InputOtp length={6} maskMode="onBlur" defaultValue="123456" />
 ```
 
 Supported values:
@@ -366,29 +350,16 @@ Supported values:
 
 Use `placeholder` to display a character in empty OTP fields.
 
-### Example
-
 ```tsx
-<InputOtp
-  placeholder="0"
-  validationRules={[
-    {
-      rule: "max",
-      value: 6,
-      description: "6-digit OTP",
-    },
-  ]}
-/>
+<InputOtp length={6} placeholder="." />
 ```
-
-Common placeholder values include:
 
 | Placeholder | Usage                                |
 | ----------- | ------------------------------------ |
 | `"0"`       | Standard numeric OTP appearance.     |
 | `"."`       | Minimal or dot-style OTP appearance. |
 
-The placeholder is displayed only when the corresponding OTP field is empty and not currently focused.
+The placeholder is displayed only when the corresponding OTP field is empty and the group is not focused.
 
 ---
 
@@ -396,91 +367,37 @@ The placeholder is displayed only when the corresponding OTP field is empty and 
 
 Use `autoFocus` to automatically focus the first OTP field when the component mounts.
 
-### Example
-
 ```tsx
-<InputOtp
-  autoFocus
-  placeholder="0"
-  validationRules={[
-    {
-      rule: "max",
-      value: 6,
-      description: "6-digit OTP",
-    },
-  ]}
-/>
+<InputOtp length={6} autoFocus />
 ```
 
-Only the first OTP field receives the initial focus.
-
-After entering a character, focus automatically moves to the next available field.
+Only the first OTP field receives the initial focus. After entering a character, focus automatically moves to the next field.
 
 ---
 
-## Paste Handling
+## Typing and Deleting
 
-The OTP Input supports pasting a complete OTP value.
+- Focusing a field selects its character, so typing replaces it.
+- After a valid character is entered, focus moves to the next field.
+- `Backspace` clears the current field, or the previous one (and moves there) when the current field is empty.
+- `Delete` clears the current field.
+- Clearing a field does not shift the other characters: each field keeps its place.
 
-### Example
+---
 
-```tsx
-<InputOtp
-  placeholder="0"
-  validationRules={[
-    {
-      rule: "max",
-      value: 6,
-      description: "6-digit OTP",
-    },
-  ]}
-/>
-```
+## Paste and Autofill
 
-When a complete OTP is pasted into an OTP field:
+The OTP Input supports pasting a complete OTP value and phone autofill.
+
+When text is pasted into an OTP field:
 
 - Invalid characters are removed according to `otpType`.
-- The pasted characters are distributed across the OTP fields.
-- The value is limited to the configured maximum length.
-- Validation is triggered.
-- Focus moves to the appropriate OTP field.
+- A full-length code fills from the first field; a shorter one fills from the current field.
+- The value is limited to `length`.
+- Screen readers announce how many characters were pasted.
+- Validation is not run by the paste itself; it runs when focus leaves the group.
 
-For example, pasting `123456` into a six-digit numeric OTP fills the six fields automatically.
-
----
-
-## Separators
-
-Use `separator` together with `separatorIndexes` to visually divide OTP fields into groups.
-
-### Example
-
-```tsx
-<InputOtp
-  placeholder="0"
-  separator="-"
-  separatorIndexes={[3]}
-  validationRules={[
-    {
-      rule: "max",
-      value: 6,
-      description: "6-digit OTP",
-    },
-  ]}
-/>
-```
-
-The `separatorIndexes` property determines where the separator is inserted.
-
-For example:
-
-| Configuration                       | Result        |
-| ----------------------------------- | ------------- |
-| `separator="-"` + `[3]`             | `123-456`     |
-| `separator="/"` + `[2, 4]`          | `12/34/56`    |
-| `separator="-"` + `[1, 2, 3, 4, 5]` | `1-2-3-4-5-6` |
-
-Separators are visual elements and do not become part of the OTP value.
+The first field has `autoComplete="one-time-code"`, so phones can offer the code from an SMS. Several characters arriving at once are spread across the fields.
 
 ---
 
@@ -488,50 +405,23 @@ Separators are visual elements and do not become part of the OTP value.
 
 Use `attached` to visually connect the OTP fields.
 
-### Example
-
 ```tsx
-<InputOtp
-  attached
-  variant="outline"
-  placeholder="0"
-  validationRules={[
-    {
-      rule: "max",
-      value: 6,
-      description: "6-digit OTP",
-    },
-  ]}
-/>
+<InputOtp length={6} attached variant="outline" />
 ```
 
-When `attached` is enabled, the individual fields are rendered as a connected group rather than separated inputs.
+When `attached` is enabled, the individual fields are rendered as a connected group rather than separated inputs. It can be combined with `groups`.
 
 ---
 
 ## Spacing
 
-The `spacing` property controls the distance between individual OTP fields.
-
-### Example
+The `spacing` property controls the padding inside each OTP field, scaled by `size`. The gap between fields is fixed (none when `attached`).
 
 ```tsx
-<InputOtp
-  spacing="compact"
-  placeholder="0"
-  validationRules={[
-    {
-      rule: "max",
-      value: 6,
-      description: "6-digit OTP",
-    },
-  ]}
-/>
+<InputOtp length={6} spacing="compact" />
 ```
 
-Supported spacing configurations depend on the shared `ComponentSpacing` type.
-
-Common spacing options include:
+Common spacing options:
 
 ```text
 compact
@@ -539,7 +429,7 @@ standard
 spacious
 ```
 
-Use spacing based on the required visual density of the OTP component.
+When `spacing` is not set, the theme's global spacing is used.
 
 ---
 
@@ -547,23 +437,9 @@ Use spacing based on the required visual density of the OTP component.
 
 The `size` prop controls the size of each OTP field.
 
-### Example
-
 ```tsx
-<InputOtp
-  size="sm"
-  placeholder="0"
-  validationRules={[
-    {
-      rule: "max",
-      value: 6,
-      description: "6-digit OTP",
-    },
-  ]}
-/>
+<InputOtp length={6} size="sm" />
 ```
-
-The supported sizes are:
 
 ```text
 xs
@@ -573,31 +449,13 @@ lg
 xl
 ```
 
-Use the appropriate size based on the surrounding layout and component density.
-
 ---
 
 ## Appearance
 
-The OTP Input supports the shared appearance configurations.
-
-### Example
-
 ```tsx
-<InputOtp
-  appearance="soft"
-  placeholder="0"
-  validationRules={[
-    {
-      rule: "max",
-      value: 6,
-      description: "6-digit OTP",
-    },
-  ]}
-/>
+<InputOtp length={6} appearance="soft" />
 ```
-
-Supported appearance values:
 
 ```text
 soft
@@ -608,25 +466,9 @@ dualTone
 
 ## Variants
 
-The `variant` prop controls the visual style of the OTP fields.
-
-### Example
-
 ```tsx
-<InputOtp
-  variant="outline"
-  placeholder="0"
-  validationRules={[
-    {
-      rule: "max",
-      value: 6,
-      description: "6-digit OTP",
-    },
-  ]}
-/>
+<InputOtp length={6} variant="outline" />
 ```
-
-Supported variants:
 
 ```text
 solid
@@ -641,63 +483,29 @@ ghost
 
 ## Radius
 
-The `radius` prop controls the corner radius of the OTP fields.
-
-### Example
-
 ```tsx
-<InputOtp
-  radius="md"
-  placeholder="0"
-  validationRules={[
-    {
-      rule: "max",
-      value: 6,
-      description: "6-digit OTP",
-    },
-  ]}
-/>
+<InputOtp length={6} radius="md" />
 ```
 
-The available values depend on the shared `ComponentRadius` type.
-
-Radius can be combined with `attached` and `separator` configurations.
+The available values depend on the shared `ComponentRadius` type. Radius can be combined with `attached` and `groups`.
 
 ---
 
 ## Semantic Colors
 
-The `color` property controls the semantic color theme of the OTP input.
-
-### Example
-
 ```tsx
-<InputOtp
-  color="success"
-  placeholder="0"
-  validationRules={[
-    {
-      rule: "max",
-      value: 6,
-      description: "6-digit OTP",
-    },
-  ]}
-/>
+<InputOtp length={6} color="success" />
 ```
-
-The supported color values are provided by the shared `InputColor` type.
-
-Common semantic colors include:
 
 | Color     | Usage                                        |
 | --------- | -------------------------------------------- |
-| `brand`   | Default or neutral OTP state.                |
+| `brand`   | Brand styling.                               |
 | `success` | Successfully verified or accepted OTP.       |
 | `warning` | OTP requiring attention or warning feedback. |
 | `danger`  | Invalid or failed OTP state.                 |
 | `info`    | Informational OTP state.                     |
 
-The exact available values depend on the shared `InputColor` definition.
+`color` accepts any palette name; when unset, the theme's global colour is used.
 
 ---
 
@@ -705,36 +513,29 @@ The exact available values depend on the shared `InputColor` definition.
 
 Use `value` and `onChange` when the OTP value needs to be controlled externally.
 
-### Example
-
 ```tsx
 import { useState } from "react";
-
 import { InputOtp } from "@inventive-ui/components";
 
 function ControlledOTPInput() {
-  const [value, setValue] = useState("");
+  const [otp, setOtp] = useState("");
 
   return (
-    <InputOtp
-      value={value}
-      placeholder="0"
-      validationRules={[
-        {
-          rule: "max",
-          value: 6,
-          description: "6-digit OTP",
-        },
-      ]}
-      onChange={(event) => setValue(event.target.value)}
-    />
+    <>
+      <InputOtp
+        length={6}
+        value={otp}
+        onChange={(event) => setOtp(event.target.value)}
+      />
+      <button type="button" onClick={() => setOtp("")}>
+        Reset
+      </button>
+    </>
   );
 }
 ```
 
-The complete OTP value is represented as a single string.
-
-**Note:** `onChange` receives the change event of the individual field that was edited, so `event.target.value` holds only that field's character, and pasting does not call `onChange`.
+`onChange` fires for typing, Backspace, Delete, paste and autofill, and `event.target.value` is the **whole code**. The OTP value is always a single string.
 
 ---
 
@@ -742,136 +543,56 @@ The complete OTP value is represented as a single string.
 
 Use `defaultValue` when the OTP does not need to be controlled by React state.
 
-### Example
-
 ```tsx
-<InputOtp
-  defaultValue=""
-  placeholder="0"
-  validationRules={[
-    {
-      rule: "max",
-      value: 6,
-      description: "6-digit OTP",
-    },
-  ]}
-/>
+<InputOtp length={6} defaultValue="" />
 ```
 
 ---
 
-## Required OTP Input
+## Forms
 
-Use `required` together with validation rules when an OTP must be provided.
-
-### Example
+`name` is set on one hidden input that holds the whole code, so a form submits the OTP once.
 
 ```tsx
-<InputOtp
-  id="otp"
-  name="otp"
-  placeholder="0"
-  required
-  validationRules={[
-    {
-      rule: "max",
-      value: 6,
-      description: "6-digit OTP",
-    },
-  ]}
-/>
+<form onSubmit={handleSubmit}>
+  <InputOtp length={6} name="otp" required />
+</form>
 ```
 
 ---
 
 ## Read-only OTP Input
 
-Use `readOnly` when the OTP value should be displayed but not modified.
-
-### Example
-
 ```tsx
-<InputOtp
-  value="123456"
-  readOnly
-  placeholder="0"
-  validationRules={[
-    {
-      rule: "max",
-      value: 6,
-      description: "6-digit OTP",
-    },
-  ]}
-/>
+<InputOtp length={6} value="123456" readOnly />
 ```
+
+Typing, Backspace, Delete and paste do not change a read-only OTP.
 
 ---
 
 ## Disabled OTP Input
 
-Use `disabled` when OTP interaction should not be available.
-
-### Example
-
 ```tsx
-<InputOtp
-  value="123456"
-  disabled
-  placeholder="0"
-  validationRules={[
-    {
-      rule: "max",
-      value: 6,
-      description: "6-digit OTP",
-    },
-  ]}
-/>
+<InputOtp length={6} value="123456" disabled />
 ```
 
 ---
 
 ## Loading OTP Input
 
-Use `loading` when an OTP-related operation is in progress.
-
-### Example
-
 ```tsx
-<InputOtp
-  placeholder="0"
-  loading
-  validationRules={[
-    {
-      rule: "max",
-      value: 6,
-      description: "6-digit OTP",
-    },
-  ]}
-/>
+<InputOtp length={6} loading />
 ```
 
-The component displays its loading indicator while retaining the OTP layout.
+The component displays its loading indicator after the fields while retaining the OTP layout. The fields are disabled while loading.
 
 ---
 
 ## Invalid OTP Input
 
-Use `invalid` to explicitly apply invalid styling.
-
-### Example
-
 ```tsx
-<InputOtp
-  invalid
-  placeholder="0"
-  validationRules={[
-    {
-      rule: "max",
-      value: 6,
-      description: "6-digit OTP",
-    },
-  ]}
-/>
+<InputOtp length={6} invalid />
 ```
 
 Use `validationRules` when the invalid state should be associated with a specific validation requirement.
@@ -880,66 +601,26 @@ Use `validationRules` when the invalid state should be associated with a specifi
 
 ## Accessibility
 
-The OTP Input supports standard HTML and ARIA accessibility properties.
+The OTP Input sets its accessibility attributes itself:
 
-Common accessibility properties include:
+| Element    | Attributes                                                                                                                                                                                                              |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Wrapper    | `role="group"`, named by the field's label, or `aria-label="One-time password"` without one                                                                                                                             |
+| Each field | `aria-label="One-time password, digit N of M"` (`character` for non-numeric types), `aria-required` (from `required`), `aria-invalid` (from `invalid`), `aria-describedby` (the validation message, while one is shown) |
 
-| Property           | Type                                                      | Description                                              |
-| ------------------ | --------------------------------------------------------- | -------------------------------------------------------- |
-| `aria-describedby` | `string`                                                  | References descriptive or validation content.            |
-| `aria-invalid`     | `boolean \| "false" \| "true" \| "grammar" \| "spelling"` | Indicates whether the OTP is invalid.                    |
-| `aria-label`       | `string`                                                  | Provides an accessible name for the OTP field.           |
-| `aria-labelledby`  | `string`                                                  | References an element that provides the accessible name. |
-| `aria-required`    | `boolean \| "false" \| "true"`                            | Indicates whether the OTP is required.                   |
-| `role`             | `React.AriaRole`                                          | Defines the semantic role of the input.                  |
+The field names are fixed: an `aria-label`, `aria-required` or `aria-describedby` passed to `InputOtp` is overridden on every field. Put a visible heading next to the OTP to describe what the code is for.
 
-### Accessibility Example
+### Keyboard
 
-```tsx
-<InputOtp
-  id="otp"
-  name="otp"
-  aria-label="Verification code"
-  aria-required="true"
-  required
-  placeholder="0"
-  validationRules={[
-    {
-      rule: "max",
-      value: 6,
-      description: "6-digit OTP",
-    },
-  ]}
-/>
-```
+- Only one field is in the tab order: the focused one, or else the first empty field.
+- `ArrowLeft` moves to the previous field; `ArrowRight` moves to the next field when the current one is filled.
+- `Backspace` and `Delete` work as described in [Typing and Deleting](#typing-and-deleting).
+- Pressing the mouse on any field focuses the first empty field.
+- Your own `onKeyDown` and `onPaste` run first; call `event.preventDefault()` in them to skip the built-in handling.
 
-Each OTP character field receives its own generated identifier based on the OTP input identifier.
+### Ids
 
-For example:
-
-```text
-otp-0
-otp-1
-otp-2
-otp-3
-otp-4
-otp-5
-```
-
-The component also associates the OTP fields with the configured label and validation message when the corresponding identifiers are available.
-
----
-
-## Dependent Slots
-
-The OTP Input can use shared Slot-based configurations for common field features.
-
-| Prop            | Type                    | Dependency                                                     |
-| --------------- | ----------------------- | -------------------------------------------------------------- |
-| `infotipProps`  | `Partial<InfotipProps>` | Configuration depends on the supplied control-status Slot.     |
-| `inlineMessage` | `Record<string, any>`   | `{ description, state }` of the message shown under the field. |
-
-The OTP component itself does not define every property available inside a Slot.
+Field ids are `${id}-0`, `${id}-1`, … from the `id` prop. Without an `id`, a unique one is generated, so several OTPs on one page never share ids.
 
 ---
 
@@ -949,6 +630,7 @@ The OTP Input uses the following shared types and functionality:
 
 - `InputOtpProps` — Provides the OTP Input properties.
 - `BaseFieldProps` — Provides common field behavior, styling, states, validation, and configuration.
+- `Text` — The separator child.
 - `ValidationRule` — Provides configurable OTP validation behavior.
 - `InputColor` — Provides semantic color configuration.
 - `Size` — Provides supported OTP sizes.
@@ -956,8 +638,6 @@ The OTP Input uses the following shared types and functionality:
 - `ComponentRadius` — Provides border-radius configuration.
 - `ComponentSpacing` — Provides spacing configuration.
 - `ExtendedVariant` — Provides supported visual variants.
-- `FocusStyleConfig` — Provides custom focus styling.
-- `Slot` — Provides configurable UI content such as inline messages and control status.
 - `getOtpSpacing` — Resolves OTP spacing based on size and spacing configuration.
 - `otpSizeClasses` — Provides size-specific OTP field classes.
 - `getOtpDisplayValue` — Resolves the displayed OTP character based on masking configuration.
@@ -968,35 +648,21 @@ The OTP Input uses the following shared types and functionality:
 ## Implementation Notes
 
 - Use `InputOtp` for OTP and verification-code values.
-- Configure the expected OTP length using `validationRules` with the `max` rule.
-- Change the `max` value instead of creating separate OTP implementations for different lengths.
-- The default `otpType` is `numeric`.
-- Use `otpType="alphabetic"` for letter-only verification codes.
-- Use `otpType="alphanumeric"` for mixed letter-and-number verification codes.
-- Use `maskMode` to control OTP visibility.
-- `maskMode` supports `never`, `always`, and `onBlur`.
-- Use `separator` with `separatorIndexes` to visually group OTP fields.
-- Separators are visual elements and are not included in the OTP value.
-- Use `attached` when OTP fields should visually appear as one connected control.
-- Use `spacing` to control the distance between OTP fields.
-- Use `placeholder` to provide a visual character for empty OTP fields.
-- `placeholder="0"` is useful for numeric OTPs, while other characters such as `"."` can be used for alternative visual presentations.
-- Use `autoFocus` when the first OTP field should receive focus automatically.
-- After a valid character is entered, focus automatically moves to the next OTP field.
-- Backspace moves focus to the previous field when the current field is empty.
-- Pasting a complete OTP distributes the characters across the individual fields.
-- Invalid characters are filtered according to `otpType`.
-- Use `validationRules` for required, length, pattern, and custom OTP validation.
-- Validation is performed when the OTP value changes and when the input loses focus.
-- Use `value` with `onChange` for controlled OTP inputs.
-- Use `defaultValue` for uncontrolled OTP inputs.
-- Use `readOnly` when the OTP should be displayed without allowing changes.
-- Use `disabled` when OTP interaction should not be available.
-- Use `loading` while an OTP-related operation is in progress.
-- Use `invalid` for explicit invalid styling.
-- Use `color` to apply semantic OTP colors such as `neutral`, `gray`, `success`, `warning`, `danger`, and `info`, where supported by `InputColor`.
-- Use `size` to control the OTP field dimensions.
-- Use `radius` to control OTP field corner radius.
-- Use `appearance` and `variant` to control the visual presentation.
-- Do not manually create separate input fields when using `InputOtp`; the component manages the segmented fields internally.
-- Do not manually implement focus movement, backspace navigation, or paste distribution; these behaviors are handled internally by the component.
+- Use `length` to set the number of fields (default `4`); the `max` rule no longer does this.
+- Use `groups` with a `<Text>` child to split the fields with a separator.
+- `separator` and `separatorIndexes` are removed.
+- Use `onComplete` to act once every field is filled.
+- `onChange` receives the whole code in `event.target.value`.
+- The default `otpType` is `numeric`; use `alphabetic` or `alphanumeric` for other codes.
+- Use `maskMode` (`never`, `always`, `onBlur`) to control OTP visibility.
+- Use `attached` when OTP fields should appear as one connected control.
+- Use `spacing` to control the padding inside each OTP field.
+- Use `placeholder` for a visual character in empty fields.
+- Use `autoFocus` when the first field should receive focus automatically.
+- Clearing a field never shifts the other characters.
+- Pasting a full code fills from the first field; autofill from SMS is supported.
+- Validation runs when focus leaves the OTP group.
+- `name` is submitted once, with the whole code.
+- Use `readOnly`, `disabled`, `loading` and `invalid` for the matching states.
+- Use `color`, `size`, `radius`, `appearance` and `variant` for visual configuration.
+- Do not create separate input fields or implement focus movement, deletion or paste yourself; the component handles them.

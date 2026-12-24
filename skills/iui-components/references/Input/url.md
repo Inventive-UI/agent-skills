@@ -11,42 +11,33 @@
   - [Example](#example)
 - [Props](#props)
   - [URL Input Props](#url-input-props)
+- [Children](#children)
 - [Base Field Props](#base-field-props)
-- [URL-Specific Behavior](#url-specific-behavior)
 - [URL Validation](#url-validation)
-  - [Example](#example-1)
+  - [Prefix text counts](#prefix-text-counts)
 - [Custom Validation Rules](#custom-validation-rules)
-  - [Example](#example-2)
 - [Required URL Input](#required-url-input)
 - [Prefix and Suffix](#prefix-and-suffix)
   - [Prefix](#prefix)
   - [Suffix](#suffix)
-- [Addons](#addons)
-  - [Prefix Addon](#prefix-addon)
-  - [Suffix Addon](#suffix-addon)
+- [Add-ons](#add-ons)
+  - [Prefix Add-on](#prefix-add-on)
+  - [Suffix Add-on](#suffix-add-on)
+- [Infotip](#infotip)
+- [Clearable URL Input](#clearable-url-input)
 - [Controlled URL Input](#controlled-url-input)
 - [Uncontrolled URL Input](#uncontrolled-url-input)
-- [Read-only URL Input](#read-only-url-input)
-- [Disabled URL Input](#disabled-url-input)
-- [Loading URL Input](#loading-url-input)
-- [Full Width URL Input](#full-width-url-input)
+- [Read-only, Disabled, Loading, Full Width](#read-only-disabled-loading-full-width)
 - [Colors](#colors)
-  - [Example](#example-3)
 - [Different Sizes](#different-sizes)
-  - [Example](#example-4)
 - [Appearance](#appearance)
-  - [Example](#example-5)
 - [Variants](#variants)
-  - [Example](#example-6)
-- [Border Radius](#border-radius)
-- [Spacing](#spacing)
+- [Border Radius and Spacing](#border-radius-and-spacing)
 - [Autofocus](#autofocus)
 - [Placeholder](#placeholder)
 - [Floating Label](#floating-label)
+- [JSON Configuration](#json-configuration)
 - [Accessibility](#accessibility)
-  - [Supported Accessibility Properties](#supported-accessibility-properties)
-  - [Accessibility Example](#accessibility-example)
-- [Dependent Slots](#dependent-slots)
 - [Dependencies](#dependencies)
 - [Implementation Notes](#implementation-notes)
 <!-- toc:end -->
@@ -64,14 +55,15 @@ It extends the base Input functionality and provides URL-specific behavior inclu
 - Custom validation rules
 - Required validation
 - Controlled and uncontrolled values
-- Prefix and suffix content
-- Prefix and suffix addons
+- Prefix and suffix content (children around `<InputControl />`)
+- Add-ons (in an `<InputGroup>`)
+- Clear button (`<InputClear />`)
 - Loading state
 - Disabled state
 - Read-only input
 - Required input
-- Control status
-- Floating labels
+- Infotip (`<Infotip>` child)
+- Floating labels (`<InputLabel>`)
 - Focus and hover styling
 - Semantic colors
 - Different sizes, spacing options, border-radius options, appearance options, visual variants
@@ -84,21 +76,26 @@ It extends the base Input functionality and provides URL-specific behavior inclu
 ## Import
 
 ```tsx
-import { InputUrl } from "@inventive-ui/components";
+import {
+  InputUrl,
+  InputControl,
+  InputAffix,
+  InputClear,
+  InputLabel,
+  InputGroup,
+} from "@inventive-ui/components";
 ```
 
 ---
 
 ## Basic Configuration
 
-The `InputUrl` component is designed specifically for URL input.
-
 The component internally uses the native URL input type and automatically validates the entered value using its built-in URL pattern.
 
 ### Example
 
 ```tsx
-<InputUrl placeholder="Enter URL" />
+<InputUrl aria-label="Website" placeholder="Enter URL" />
 ```
 
 Use `InputUrl` when collecting values such as:
@@ -115,14 +112,7 @@ Use `InputUrl` when collecting values such as:
 
 ### URL Input Props
 
-The URL Input uses the shared Input props and URL-specific functionality.
-
-The shared input functionality is provided through:
-
-- `React.InputHTMLAttributes<HTMLInputElement>`
-- `BaseFieldProps`
-- Common component properties
-- URL-specific validation behavior
+The URL Input uses `InputUrlProps` (the same as `InputEmailProps`): the shared Input props without the props that belong to other input types (password, card, tag, number, telephone, number-format and OTP props are compile errors here).
 
 The component internally manages:
 
@@ -130,228 +120,220 @@ The component internally manages:
 type = "url";
 ```
 
-and uses:
+and uses `autoComplete="url"` by default (pass your own `autoComplete` to change it). When neither `placeholder` nor an `<InputLabel>` is set, the field shows `yoursite.com`. The URL Input has no character counter.
 
-```tsx
-autoComplete = "url";
-```
+---
 
-by default.
+## Children
+
+| Child              | Description                                                                               |
+| ------------------ | ----------------------------------------------------------------------------------------- |
+| `<InputControl />` | Marks where the text box sits. Parts before it are prefixes, parts after it are suffixes. |
+| `<InputAffix>`     | Groups several items inside the border (`<Text>`, `Asset`, `Button`, `<InputClear />`).   |
+| `<InputClear />`   | A clear button; shows only when there is a value.                                         |
+| `<InputLabel>`     | The floating label.                                                                       |
+| `<Infotip>`        | The info icon beside the field.                                                           |
+
+Add-ons are not children of the field: they go in an `<InputGroup>` around it.
 
 ---
 
 ## Base Field Props
 
-The following properties are available through `BaseFieldProps` and the shared Input API.
+| Prop                    | Type                   | Required | Default      | Description                                                             |
+| ----------------------- | ---------------------- | -------- | ------------ | ----------------------------------------------------------------------- |
+| `loading`               | `boolean`              | No       | `false`      | Displays the loading state.                                             |
+| `invalid`               | `boolean`              | No       | `false`      | Error state and `aria-invalid="true"`.                                  |
+| `disabled`              | `boolean`              | No       | `false`      | Disables interaction with the input.                                    |
+| `readOnly`              | `boolean`              | No       | `false`      | Prevents the user from modifying the URL value.                         |
+| `required`              | `boolean`              | No       | `false`      | Indicates that the URL is required.                                     |
+| `variant`               | `ExtendedVariant`      | No       | `"outline"`  | Controls the visual variant of the input.                               |
+| `focusStyle`            | `FocusStyleConfig`     | No       | -            | Configures custom focus styling.                                        |
+| `color`                 | `InputColor`           | No       | -            | Controls the input color theme. Falls back to the theme's global color. |
+| `size`                  | `Size`                 | No       | `"base"`     | Controls the input size.                                                |
+| `radius`                | `ComponentRadius`      | No       | -            | Controls the input border radius. Falls back to the theme's radius.     |
+| `spacing`               | `ComponentSpacing`     | No       | -            | Controls the input spacing. Falls back to the theme's spacing.          |
+| `state`                 | `InputState`           | No       | -            | Sets the semantic input state.                                          |
+| `focused`               | `boolean`              | No       | -            | Applies focused styling.                                                |
+| `hovered`               | `boolean`              | No       | -            | Applies hovered styling.                                                |
+| `selected`              | `boolean`              | No       | -            | Applies selected styling.                                               |
+| `cTag`                  | `string`               | No       | -            | Analytics or configuration tag.                                         |
+| `validationRules`       | `ValidationRule[]`     | No       | -            | Defines additional URL validation rules.                                |
+| `inlineMessage`         | `Record<string, any>`  | No       | -            | A message under the field: `{ description, state?, className? }`.       |
+| `showValidationMessage` | `boolean`              | No       | `true`       | Controls whether the validation message is displayed.                   |
+| `appearance`            | `"soft" \| "dualTone"` | No       | `"dualTone"` | Controls the visual appearance of the input.                            |
+| `fullWidth`             | `boolean`              | No       | -            | Expands the input to the full available width.                          |
 
-| Prop                    | Type                    | Required | Default      | Description                                                             |
-| ----------------------- | ----------------------- | -------- | ------------ | ----------------------------------------------------------------------- |
-| `loading`               | `boolean`               | No       | `false`      | Displays the loading state.                                             |
-| `allowClear`            | `boolean`               | No       | `false`      | Allows the user to clear the current input value.                       |
-| `clearIcon`             | `AssetOrNode`           | No       | `"@close"`   | Icon for the clear button.                                              |
-| `invalid`               | `boolean`               | No       | `false`      | Indicates that the input is invalid.                                    |
-| `disabled`              | `boolean`               | No       | `false`      | Disables interaction with the input.                                    |
-| `readOnly`              | `boolean`               | No       | `false`      | Prevents the user from modifying the URL value.                         |
-| `required`              | `boolean`               | No       | `false`      | Indicates that the URL is required.                                     |
-| `variant`               | `ExtendedVariant`       | No       | `"outline"`  | Controls the visual variant of the input.                               |
-| `focusStyle`            | `FocusStyleConfig`      | No       | -            | Configures custom focus styling.                                        |
-| `color`                 | `InputColor`            | No       | -            | Controls the input color theme. Falls back to the theme's global color. |
-| `size`                  | `Size`                  | No       | `"base"`     | Controls the input size.                                                |
-| `radius`                | `ComponentRadius`       | No       | -            | Controls the input border radius.                                       |
-| `spacing`               | `ComponentSpacing`      | No       | -            | Controls the input spacing.                                             |
-| `font`                  | `ComponentFont`         | No       | -            | Controls the input font family.                                         |
-| `state`                 | `InputState`            | No       | -            | Sets the semantic input state.                                          |
-| `focused`               | `boolean`               | No       | -            | Applies focused styling.                                                |
-| `hovered`               | `boolean`               | No       | -            | Applies hovered styling.                                                |
-| `selected`              | `boolean`               | No       | -            | Applies selected styling.                                               |
-| `cTag`                  | `string`                | No       | -            | Analytics or configuration tag.                                         |
-| `validationRules`       | `ValidationRule[]`      | No       | -            | Defines additional URL validation rules.                                |
-| `inlineMessage`         | `Record<string, any>`   | No       | -            | Configures the inline validation or informational message slot.         |
-| `showValidationMessage` | `boolean`               | No       | `true`       | Controls whether the validation message is displayed.                   |
-| `infotipProps`          | `Partial<InfotipProps>` | No       | -            | Configures additional status or contextual information.                 |
-| `appearance`            | `"soft" \| "dualTone"`  | No       | `"dualTone"` | Controls the visual appearance of the input.                            |
-| `fullWidth`             | `boolean`               | No       | -            | Expands the input to the full available width.                          |
-| `floatingLabel`         | `any`                   | No       | -            | Configures floating label behavior.                                     |
-
----
-
-## URL-Specific Behavior
-
-The URL Input automatically validates the entered value using a built-in URL pattern.
-
-The built-in pattern requires the URL to use an HTTP or HTTPS protocol.
-
-For example:
-
-```text
-https://example.com
-```
-
-and:
-
-```text
-http://example.com
-```
-
-are valid URL formats.
-
-The component automatically applies this validation without requiring the user to manually provide a pattern rule.
+> [!NOTE]
+> Removed props: `label`, `floatingLabel`, `prefix`, `suffix`, `prefixAddon`, `suffixAddon`, `clearable`, `clearIcon`, `infotip` and `font`. They are ignored, kept off the DOM, and logged once in development. Use the children above instead.
 
 ---
 
 ## URL Validation
 
-URL validation is **automatically enabled by default**.
+URL validation is **automatically enabled by default**. The built-in pattern requires an HTTP or HTTPS protocol.
 
-The component internally adds a URL pattern validation rule:
+Validation runs when the input loses focus. The component internally adds:
 
 ```tsx
 {
   rule: "pattern",
-  value: urlRegex,
+  value: /^https?:\/\/[^\s]+$/i,
   description: "Enter a valid URL",
   state: "error",
 }
 ```
 
-You do not need to manually define this pattern for normal URL validation.
+| Value                 | Result                                                     |
+| --------------------- | ---------------------------------------------------------- |
+| `https://example.com` | Valid                                                      |
+| `http://example.com`  | Valid                                                      |
+| `example`             | Invalid                                                    |
+| `example.com`         | Invalid, unless a prefix supplies the protocol (see below) |
 
-### Example
+An empty value skips the URL check and only fails when the field is `required`.
+
+### Prefix text counts
+
+The value is checked with the prefix text in front of it, unless the value already starts with `http://` or `https://`. Prefix text is the `<Text>` written before `<InputControl />`, and a `<Text>` add-on before the field in an `<InputGroup>`. So with a `https://` add-on, the user can type `example.com`:
 
 ```tsx
-<InputUrl placeholder="Enter URL" />
+<InputGroup>
+  <Text>https://</Text>
+  <InputUrl aria-label="Website" />
+</InputGroup>
 ```
 
-The component automatically validates the entered value.
+The same works inside the border:
 
-For example:
-
-```text
-https://example.com
+```tsx
+<InputUrl aria-label="Website">
+  <Text>https://</Text>
+  <InputControl />
+</InputUrl>
 ```
 
-is accepted as a valid URL.
-
-An invalid value such as:
-
-```text
-example
-```
-
-does not satisfy the built-in URL validation.
+The value itself stays as typed (`example.com`); only the check uses the prefix.
 
 ---
 
 ## Custom Validation Rules
 
-Additional validation rules can be supplied using `validationRules`.
-
-The supplied validation rules are combined with the built-in URL validation. A `pattern` rule you supply is replaced by the built-in URL pattern.
-
-### Example
+Your rules are combined with the built-in URL validation. A `pattern` rule you supply is replaced by the built-in URL pattern.
 
 ```tsx
 <InputUrl
   placeholder="Enter URL"
-  validationRules={[
-    {
-      rule: "required",
-      description: "URL is required",
-    },
-  ]}
+  validationRules={[{ rule: "required", description: "URL is required" }]}
 />
 ```
-
-The URL component still performs its built-in URL validation in addition to the supplied validation rules.
 
 ---
 
 ## Required URL Input
-
-Use `required` when a URL must be provided.
 
 ```tsx
 <InputUrl
   placeholder="Enter website URL"
   required
   validationRules={[
-    {
-      rule: "required",
-      description: "Website URL is required",
-    },
+    { rule: "required", description: "Website URL is required" },
   ]}
 />
 ```
-
-The `required` property can be combined with `validationRules` when additional validation feedback is required.
 
 ---
 
 ## Prefix and Suffix
 
-The URL Input supports shared prefix and suffix configurations.
-
-Use `prefix` to display content before the URL value.
-
-Use `suffix` to display content after the URL value.
+Write content around `<InputControl />`: before it is a prefix, after it a suffix.
 
 ### Prefix
 
 ```tsx
-<InputUrl
-  prefix={{
-    type: "icon",
-    name: "globe",
-  }}
-/>
+<InputUrl aria-label="Website">
+  <Asset value={{ type: "icon", name: "@globe" }} />
+</InputUrl>
 ```
 
 ### Suffix
 
 ```tsx
-<InputUrl
-  suffix={{
-    variant: "ghost",
-    className: "p-0",
-    prefix: {
-      type: "icon",
-      name: "external-link",
-    },
-  }}
-/>
+<InputUrl aria-label="Website">
+  <InputControl />
+  <Button
+    aria-label="Open link"
+    variant="ghost"
+    onClick={() => window.open(url, "_blank", "noopener")}
+  >
+    <Asset value="@openInNew" />
+  </Button>
+</InputUrl>
 ```
 
-Prefix and suffix configurations use the shared `InputAffix` configuration.
+Several items on one side go in one `<InputAffix>`. An icon-only Button needs an `aria-label`. Without `<InputControl />`, every part is a prefix.
 
 ---
 
-## Addons
+## Add-ons
 
-Use `prefixAddon` and `suffixAddon` for Slot-based content outside the main URL input area.
+Add-ons sit outside the border, in an `<InputGroup>` around the field. A single item is passed directly.
 
-### Prefix Addon
-
-```tsx
-<InputUrl prefixAddon="https://" />
-```
-
-### Suffix Addon
+### Prefix Add-on
 
 ```tsx
-<InputUrl suffixAddon={{}} />
+<InputGroup>
+  <Text>https://</Text>
+  <InputUrl aria-label="Website" />
+</InputGroup>
 ```
 
-`prefixAddon` and `suffixAddon` use Slot-based configurations.
+### Suffix Add-on
+
+```tsx
+<InputGroup>
+  <InputUrl aria-label="Website" />
+  <Button onClick={() => openSite()}>
+    <Text>Visit</Text>
+  </Button>
+</InputGroup>
+```
+
+Add-on Buttons and Selects follow the field's `variant`, `appearance`, `radius` and `size`.
+
+---
+
+## Infotip
+
+```tsx
+<InputUrl aria-label="Website">
+  <Infotip color="neutral" as="button">
+    <TooltipContent>
+      <TooltipDescription>Start with https://</TooltipDescription>
+    </TooltipContent>
+  </Infotip>
+</InputUrl>
+```
+
+---
+
+## Clearable URL Input
+
+```tsx
+<InputUrl aria-label="Website">
+  <InputControl />
+  <InputAffix>
+    <InputClear />
+  </InputAffix>
+</InputUrl>
+```
 
 ---
 
 ## Controlled URL Input
 
-Use `value` and `onChange` for a controlled URL input.
-
 ```tsx
 import { useState } from "react";
-
 import { InputUrl } from "@inventive-ui/components";
 
 function ControlledUrlInput() {
@@ -367,47 +349,26 @@ function ControlledUrlInput() {
 }
 ```
 
-The `onChange` event receives the entered URL value.
+`onChange` receives the native change event; read the URL from `event.target.value`.
 
 ---
 
 ## Uncontrolled URL Input
 
-Use `defaultValue` when the URL input does not need to be controlled by React state.
-
 ```tsx
 <InputUrl defaultValue="https://example.com" placeholder="Enter URL" />
 ```
 
+Pressing <kbd>Escape</kbd> clears an uncontrolled URL Input (a controlled `value` is left alone, and `onChange` is not called).
+
 ---
 
-## Read-only URL Input
+## Read-only, Disabled, Loading, Full Width
 
 ```tsx
 <InputUrl value="https://example.com" readOnly />
-```
-
----
-
-## Disabled URL Input
-
-```tsx
 <InputUrl value="https://example.com" disabled />
-```
-
----
-
-## Loading URL Input
-
-```tsx
 <InputUrl placeholder="Loading URL..." loading />
-```
-
----
-
-## Full Width URL Input
-
-```tsx
 <InputUrl placeholder="Enter URL" fullWidth />
 ```
 
@@ -415,31 +376,23 @@ Use `defaultValue` when the URL input does not need to be controlled by React st
 
 ## Colors
 
-The `color` prop controls the semantic color of the URL input.
-
-Available colors include:
+`color` accepts any palette name; unset, it follows the theme's global color.
 
 | Color     | Usage                                             |
 | --------- | ------------------------------------------------- |
-| `brand`   | Neutral/default URL input styling.                |
+| `brand`   | Brand-coloured URL input styling.                 |
 | `success` | Indicates successful or positive URL input state. |
 | `warning` | Indicates a warning or attention state.           |
 | `danger`  | Indicates an error or invalid state.              |
 | `info`    | Indicates informational state.                    |
 
-### Example
-
 ```tsx
 <InputUrl color="success" placeholder="Enter URL" />
 ```
 
-Use semantic colors according to the meaning of the URL input state.
-
 ---
 
 ## Different Sizes
-
-The `size` prop supports:
 
 | Size   | Usage                        |
 | ------ | ---------------------------- |
@@ -449,8 +402,6 @@ The `size` prop supports:
 | `lg`   | Large URL input.             |
 | `xl`   | Extra-large URL input.       |
 
-### Example
-
 ```tsx
 <InputUrl size="sm" placeholder="Enter URL" />
 ```
@@ -459,14 +410,10 @@ The `size` prop supports:
 
 ## Appearance
 
-The URL Input supports:
-
 | Appearance | Usage                                 |
 | ---------- | ------------------------------------- |
 | `soft`     | Uses the soft visual appearance.      |
 | `dualTone` | Uses the dual-tone visual appearance. |
-
-### Example
 
 ```tsx
 <InputUrl appearance="soft" placeholder="Enter URL" />
@@ -475,8 +422,6 @@ The URL Input supports:
 ---
 
 ## Variants
-
-The `variant` prop controls the visual style of the URL input.
 
 | Variant           | Usage                                    |
 | ----------------- | ---------------------------------------- |
@@ -487,37 +432,19 @@ The `variant` prop controls the visual style of the URL input.
 | `solid-underline` | Combined solid and underline appearance. |
 | `ghost`           | Minimal ghost appearance.                |
 
-### Example
-
 ```tsx
 <InputUrl variant="outline" placeholder="Enter URL" />
 ```
 
 ---
 
-## Border Radius
+## Border Radius and Spacing
 
-The `radius` prop controls the border-radius configuration of the URL input.
-
-It uses the shared `ComponentRadius` values.
-
-Use the radius values according to the visual design system configured for the application.
-
----
-
-## Spacing
-
-The `spacing` prop controls the internal spacing of the URL input.
-
-It uses the shared `ComponentSpacing` configuration.
-
-Use the spacing values according to the application's design system.
+`radius` uses the shared `ComponentRadius` values, and `spacing` the shared `ComponentSpacing` values. Both fall back to the theme.
 
 ---
 
 ## Autofocus
-
-Use the native `autoFocus` property when the URL input should receive focus automatically when rendered.
 
 ```tsx
 <InputUrl autoFocus placeholder="Enter URL" />
@@ -527,41 +454,56 @@ Use the native `autoFocus` property when the URL input should receive focus auto
 
 ## Placeholder
 
-The URL Input supports the native `placeholder` property.
-
 ```tsx
 <InputUrl placeholder="Enter website URL" />
 ```
 
-When no `placeholder` is provided and no floating label is active, the component shows `yoursite.com`.
+When no `placeholder` is provided and no `<InputLabel>` is written, the component shows `yoursite.com`. A placeholder is not an accessible name; pair it with `aria-label` or an `<InputLabel>`.
 
 ---
 
 ## Floating Label
 
-The `floatingLabel` property can be used when floating-label behavior is required.
-
 ```tsx
-<InputUrl
-  variant="outline"
-  floatingLabel={{
-    label: "Website URL",
-    float: "on",
-  }}
-/>
+<InputUrl variant="outline">
+  <InputLabel float="on">Website URL</InputLabel>
+</InputUrl>
 ```
 
-The exact configuration depends on the supported floating-label Slot/configuration.
+`float` is `"in"` (default), `"on"`, `"over"` or `"out"`; a value the variant does not support falls back to its first supported one (`"on"` needs `outline`). The label names the input through `aria-labelledby`.
+
+---
+
+## JSON Configuration
+
+```tsx
+import type { InputUrlProps } from "@inventive-ui/components";
+
+const urlConfig: InputUrlProps = {
+  name: "website",
+  size: "base",
+  radius: "md",
+  required: true,
+};
+```
+
+Usage:
+
+```tsx
+<InputGroup>
+  <Text>https://</Text>
+  <InputUrl aria-label="Website" {...urlConfig}>
+    <InputControl />
+    <InputAffix>
+      <InputClear />
+    </InputAffix>
+  </InputUrl>
+</InputGroup>
+```
 
 ---
 
 ## Accessibility
-
-The URL Input supports standard HTML and ARIA accessibility properties.
-
-### Supported Accessibility Properties
-
-Common accessibility properties include:
 
 | Property           | Type                                                      | Description                                          |
 | ------------------ | --------------------------------------------------------- | ---------------------------------------------------- |
@@ -574,61 +516,25 @@ Common accessibility properties include:
 | `aria-required`    | `boolean \| "false" \| "true"`                            | Indicates that the URL is required.                  |
 | `role`             | `React.AriaRole`                                          | Defines the semantic role of the input.              |
 
-### Accessibility Example
-
 ```tsx
-<InputUrl
-  id="website"
-  name="website"
-  aria-label="Website URL"
-  aria-required="true"
-  aria-describedby="website-message"
-  required
-/>
+<InputUrl id="website" name="website" aria-label="Website URL" required />
 ```
 
-The component also sets:
-
-```tsx
-aria-invalid="true"
-```
-
-when the `invalid` property is enabled.
-
-The component uses the resolved input ID when constructing its label and message references.
-
----
-
-## Dependent Slots
-
-Some URL Input features depend on Slot-based configurations.
-
-| Prop            | Type                    | Dependency                                                                       |
-| --------------- | ----------------------- | -------------------------------------------------------------------------------- |
-| `infotipProps`  | `Partial<InfotipProps>` | Supports additional control-status Slot content.                                 |
-| `inlineMessage` | `Record<string, any>`   | Supports inline validation or message Slot content.                              |
-| `floatingLabel` | `any`                   | Supports the configured floating-label Slot behavior.                            |
-| `prefixAddon`   | `Slot`                  | Supports Slot content before the URL input, including buttons or other controls. |
-| `suffixAddon`   | `Slot`                  | Supports Slot content after the URL input, including buttons or other controls.  |
-| `prefix`        | `InputAffix`            | Supports the shared input prefix/affix configuration.                            |
-| `suffix`        | `InputAffix`            | Supports the shared input suffix/affix configuration.                            |
-
-**Note:** Slot-based props should be documented according to the specific Slot type being passed. The URL Input itself does not define every property available inside a Slot.
+> [!WARNING]
+> The URL Input sets `aria-labelledby`, `aria-describedby`, `aria-invalid` and `aria-required` itself, after your props, so values you pass for these four are ignored. Name the field with `aria-label` or an `<InputLabel>`; `aria-describedby` always points at the validation message while one shows.
 
 ---
 
 ## Dependencies
 
-The URL Input uses the following shared types and functionality:
-
-- `BaseFieldProps` — Provides common field behavior, styling, states, validation, and configuration.
-- `React.InputHTMLAttributes<HTMLInputElement>` — Provides native HTML input properties and event handlers.
-- `Slot` — Provides configurable UI content such as addons, inline messages, control status, and floating labels.
-- `ValidationRule` — Provides configurable URL validation behavior.
-- `InputAffix` — Provides URL input affix configuration.
-- `InputColor` — Provides input color configuration.
-- `Size` — Provides supported input sizes.
-- `InputState` — Provides semantic input states.
+- `BaseFieldProps` — Common field behavior, styling, states, validation, and configuration.
+- `React.InputHTMLAttributes<HTMLInputElement>` — Native HTML input properties and event handlers.
+- `InputControl`, `InputAffix`, `InputLabel`, `InputClear` — The shared Input parts.
+- `InputGroup` — Joins add-ons to the field.
+- `Button` / `Asset` / `Text` — Affix and add-on content, and the clear button.
+- `Infotip` — An `<Infotip>` child.
+- `ValidationRule` — Configurable URL validation behavior.
+- `InputColor`, `Size`, `InputState` — Colour, size and state types.
 - `validateInputValue` — Performs URL validation.
 
 ---
@@ -636,21 +542,13 @@ The URL Input uses the following shared types and functionality:
 ## Implementation Notes
 
 - Use `InputUrl` for URL values.
-- The component internally uses `type="url"`.
-- The component uses `autoComplete="url"` by default.
-- URL validation is automatically applied by default.
-- A supplied `pattern` rule is replaced by the built-in URL pattern, so it cannot override URL validation.
-- The built-in URL validation expects an HTTP or HTTPS URL.
-- Additional `validationRules` (other than `pattern`) are combined with the built-in URL validation.
-- Use `required` when the URL value is mandatory.
-- Use `prefixAddon` for Slot-based content outside the main input area before the URL value.
-- Use `suffixAddon` for Slot-based content outside the main input area after the URL value.
-- Use `prefix` for shared input-affix content before the URL value.
-- Use `suffix` for shared input-affix content after the URL value.
-- Use `color` for semantic URL input styling.
-- Use `size`, `radius`, `spacing`, `appearance`, and `variant` for visual configuration.
-- Use `autoFocus` when the input should receive focus automatically.
-- Use `fullWidth` when the input should occupy the available width.
-- Use `floatingLabel` when floating-label behavior is required.
-- Use `showValidationMessage` when validation feedback should be displayed.
-- Native HTML properties such as `id`, `name`, `placeholder`, `required`, `autoComplete`, and event handlers can be passed directly.
+- The component uses `type="url"` and `autoComplete="url"` by default.
+- URL validation runs automatically when the input loses focus, and expects an HTTP or HTTPS URL.
+- A supplied `pattern` rule is replaced by the built-in URL pattern; other rules are combined with it.
+- Prefix `<Text>` (inside the field, or an add-on in an `<InputGroup>`) is put in front of the value when validating, so `https://` + `example.com` passes.
+- Write content before `<InputControl />` for a prefix, after it for a suffix.
+- Use an `<InputGroup>` for add-ons outside the border.
+- Use `<InputAffix><InputClear /></InputAffix>` for a clear button.
+- Use `<InputLabel>` for a floating label and an `<Infotip>` child for help.
+- Use `color`, `size`, `radius`, `spacing`, `appearance` and `variant` for visual configuration.
+- Native HTML properties such as `id`, `name`, `placeholder`, `required`, `autoComplete`, and event handlers can be passed directly (but not `aria-labelledby` / `aria-describedby` / `aria-invalid` / `aria-required`, which the component overwrites).

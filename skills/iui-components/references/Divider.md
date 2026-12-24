@@ -5,19 +5,23 @@
 <!-- toc:start -->
 **Contents**
 
+- [Composition](#composition)
 - [Divider with Text](#divider-with-text)
-- [Divider with Prefix, Infix & Postfix](#divider-with-prefix-infix--postfix)
+- [Content at the start, middle and end](#content-at-the-start-middle-and-end)
 - [Vertical Divider](#vertical-divider)
 - [Styled Divider](#styled-divider)
 - [Layout & Sizing](#layout--sizing)
 - [Appearance](#appearance)
 - [Content](#content)
+  - [DividerLine](#dividerline)
 - [Accessibility & DOM](#accessibility--dom)
 - [Changes in this version](#changes-in-this-version)
+  - [cTag, className and style on every part](#ctag-classname-and-style-on-every-part)
+  - [Content as children](#content-as-children)
   - [Colour System migration](#colour-system-migration)
 <!-- toc:end -->
 
-The **Divider** is a lightweight layout component that visually separates sections of content. It supports **horizontal** and **vertical** orientations, line styles and thickness, palette colours, sizing through `className`, gap spacing, and content at its start, middle and end: text, assets (icons, flags, logos, …) or any React element.
+The **Divider** is a lightweight layout component that visually separates sections of content. It supports **horizontal** and **vertical** orientations, line styles and thickness, palette colours, sizing through `className`, gap spacing, and content written as children — text, assets (icons, flags, logos, …) or any React element — placed in the middle or wherever you write it between `<DividerLine>` parts.
 
 ---
 
@@ -27,7 +31,7 @@ The **Divider** is a lightweight layout component that visually separates sectio
 - ✅ Line styles (`solid`, `dashed`, `dotted`, `double`) and thickness
 - ✅ Any palette colour (`PaletteName`), including your own accents
 - ✅ Spacing variants (compact, standard, spacious)
-- ✅ `prefix`, `infix` and `postfix` content: text, assets or elements
+- ✅ Content as children, placed by written order between `<DividerLine>` parts
 - ✅ Length set through width/height classes
 - ✅ Flex layout support
 - ✅ Light and dark mode
@@ -36,10 +40,49 @@ The **Divider** is a lightweight layout component that visually separates sectio
 
 ---
 
+## Composition
+
+A divider's children are drawn in the order written. `<DividerLine>` parts are the line segments; everything written between two of them is one content box.
+
+```text
+Divider
+├── <DividerLine inset />       optional: a short inset line
+├── content                     text, <Asset>, elements
+├── <DividerLine />             fills the free space
+├── content
+├── <DividerLine />
+└── content
+```
+
+| Piece       | What it is                              | How you write it                                                                            |
+| ----------- | --------------------------------------- | ------------------------------------------------------------------------------------------- |
+| Line        | One segment of the rule                 | `<DividerLine />`; change every segment with `orientation`, `variant`, `thickness`, `color` |
+| Inset line  | A short fixed-length segment            | `<DividerLine inset />`                                                                     |
+| Content box | Everything written between two segments | Children: text, `<Asset>`, Avatar / Kbd / Badge parts, any element                          |
+
+Without any `DividerLine`, the content is centred with a line on each side; with no children, the divider is one line:
+
+```tsx
+<Divider />                                         // ──────────────
+<Divider>Or</Divider>                               // ───── Or ─────
+<Divider>Section<DividerLine /></Divider>           // Section ──────
+<Divider><DividerLine />End</Divider>               // ────────── End
+<Divider>
+  <DividerLine inset />Section<DividerLine />       // ─ Section ────
+</Divider>
+<Divider>A<DividerLine />B<DividerLine />C</Divider> // A ─── B ─── C
+```
+
+Inside one box, text renders as `Text` in the divider's colour, `<Asset>` and the addon components (Avatar, Kbd, Badge parts) sit beside it, and other elements are left as written.
+
+A divider is decorative unless you pass `decorative={false}`, which makes it a `role="separator"`.
+
+---
+
 # Usage
 
 ```tsx
-import { Divider } from "@inventive-ui/components";
+import { Divider, DividerLine } from "@inventive-ui/components";
 
 <Divider />;
 ```
@@ -49,33 +92,39 @@ import { Divider } from "@inventive-ui/components";
 Text content renders as `Text` in the divider's colour.
 
 ```tsx
-<Divider color="neutral" infix="Continue with" />
+<Divider color="neutral">Continue with</Divider>
 ```
 
-## Divider with Prefix, Infix & Postfix
+## Content at the start, middle and end
 
-Assets keep their no-import syntax; other components are passed as elements.
+Write the content where it goes, with a `DividerLine` between each piece. Assets are `<Asset>` children; other components are written as elements.
 
 ```tsx
+import { Asset } from "@inventive-ui/framework/assets";
 import { Button } from "@inventive-ui/components";
 import { BadgeRibbon } from "@inventive-ui/components";
 
-<Divider
-  color="brand"
-  variant="dashed"
-  thickness={2}
-  prefix={<BadgeRibbon label="New" size="sm" color="brand" />}
-  paddedStart
-  infix="Advanced Settings"
-  postfix={<Button label="Edit" size="sm" variant="ghost" />}
-  paddedEnd
-/>;
+<Divider color="brand" variant="dashed" thickness={2}>
+  <DividerLine inset />
+  <BadgeRibbon size="sm" color="brand">
+    New
+  </BadgeRibbon>
+  <DividerLine />
+  Advanced Settings
+  <DividerLine />
+  <Button label="Edit" size="sm" variant="ghost" />
+  <DividerLine inset />
+</Divider>;
 
-<Divider infix="@placeholder" />; // asset by alias
-<Divider infix={{ type: "icon", name: "rocket_launch", size: "lg" }} />; // asset by kind
+<Divider>
+  <Asset value={{ type: "icon", name: "@placeholder" }} />
+</Divider>; // asset by alias
+<Divider>
+  <Asset value={{ type: "icon", name: "rocket_launch", size: "lg" }} /> Launch
+</Divider>; // icon and text in one box
 ```
 
-Elements render unchanged: they keep their own colour, size and rotation. The divider does not pass its colour into them, so set `color` on the element yourself (for example `<BadgeLabel color="danger" … />` beside `<Divider color="danger">`). In a vertical divider, rotate a ribbon yourself with `<BadgeRibbon rotate="90deg" … />`.
+Elements render unchanged: they keep their own colour, size and rotation. The divider does not pass its colour into them, so set `color` on the element yourself (for example `<BadgeLabel color="danger" … />` inside `<Divider color="danger">`). In a vertical divider, rotate a ribbon yourself with `<BadgeRibbon rotate="90deg" … />`.
 
 ## Vertical Divider
 
@@ -117,19 +166,20 @@ Elements render unchanged: they keep their own colour, size and rotation. The di
 
 ## Content
 
-```text
-[paddedStart] Prefix ───────── Infix ───────── Postfix [paddedEnd]
-```
+| Prop       | Type        | Description                                                                                                                                                   |
+| ---------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `children` | `ReactNode` | Line segments (`<DividerLine>`) and the content between them, in the order written. No `DividerLine`: content centred. `null`, `false` and `""` draw nothing. |
 
-| Prop          | Type          | Description                                                                                                         |
-| ------------- | ------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `prefix`      | `AssetOrNode` | Content at the start. Text renders as `Text` in the divider's colour, assets through `<Asset>`, elements unchanged. |
-| `infix`       | `AssetOrNode` | Content in the middle. Same values as `prefix`.                                                                     |
-| `postfix`     | `AssetOrNode` | Content at the end. Same values as `prefix`.                                                                        |
-| `paddedStart` | `boolean`     | With a `prefix`, draws a short inset line before it instead of starting flush.                                      |
-| `paddedEnd`   | `boolean`     | With a `postfix`, draws a short inset line after it instead of ending flush.                                        |
+### `DividerLine`
 
-`null`, `false` and `""` render nothing.
+| Prop        | Type            | Default | Description                                                                                                         |
+| ----------- | --------------- | ------- | ------------------------------------------------------------------------------------------------------------------- |
+| `inset`     | `boolean`       | `false` | A short fixed-length segment (6% of a horizontal divider, 10% of a vertical one) instead of filling the free space. |
+| `className` | `string`        | —       | Extra classes on the segment.                                                                                       |
+| `style`     | `CSSProperties` | —       | Inline styles on the segment, merged over its own.                                                                  |
+| `cTag`      | `string`        | —       | Merges `componentConfig.DividerLine[cTag]` under its props; the divider resolves it when it reads its children.     |
+
+A thick solid line (`thickness` > 1) rounds only the divider's own ends; a segment meeting content stays square. `DividerLine` outside a `Divider` draws nothing and warns once in development.
 
 ## Accessibility & DOM
 
@@ -167,7 +217,7 @@ Set `decorative={false}` when it separates content in a meaningful way:
 role="separator" aria-orientation="horizontal"
 ```
 
-A meaningful divider is named by its own text. A separator's children are presentational, so screen readers would skip the prefix / infix / postfix; instead the separator's `aria-labelledby` points at them, in reading order (`<Divider decorative={false} infix="Or" />` is announced as "Or, separator"). An `aria-label` or `aria-labelledby` you pass wins. On `as="li"` the name goes on the inner separator. Text and icon boxes that name the separator are `aria-hidden`, so the text is read once, as the name (on `as="li"` it would otherwise be read again as the item's content); element content stays in the tree, since it may be interactive. A divider is never a tab stop: `tabIndex` and click / key handlers are not accepted.
+A meaningful divider is named by its own text. A separator's children are presentational, so screen readers would skip its content; instead the separator's `aria-labelledby` points at the content boxes, in reading order (`<Divider decorative={false}>Or</Divider>` is announced as "Or, separator"). An `aria-label` or `aria-labelledby` you pass wins. On `as="li"` the name goes on the inner separator. Text and icon boxes that name the separator are `aria-hidden`, so the text is read once, as the name (on `as="li"` it would otherwise be read again as the item's content); element content stays in the tree, since it may be interactive. A divider is never a tab stop: `tabIndex` and click / key handlers are not accepted.
 
 A decorative divider hides its content from assistive technology too. If the content carries meaning (a button or a label), use `decorative={false}`.
 
@@ -179,7 +229,7 @@ In a list, use `as="li"`: the `<li>` keeps its list-item role, and a `decorative
 
 # Restricted Props
 
-The Divider is **non-interactive**. `onClick`, `onFocus`, `onBlur`, `onKeyDown`, `onKeyUp` and `tabIndex` are typed `never` and never reach the DOM. Put interaction on the content element instead (for example a `Button` passed as `postfix`).
+The Divider is **non-interactive**. `onClick`, `onFocus`, `onBlur`, `onKeyDown`, `onKeyUp` and `tabIndex` are typed `never` and never reach the DOM. Put interaction on the content element instead (for example a `Button` written after the last `DividerLine`).
 
 ---
 
@@ -187,11 +237,29 @@ The Divider is **non-interactive**. `onClick`, `onFocus`, `onBlur`, `onKeyDown`,
 
 - Use horizontal dividers between stacked sections and vertical ones between inline or flex items.
 - Use `flexItem` for a vertical divider inside a flex container.
-- Prefer short text in `infix` over a separate label.
+- Prefer short centred text (`<Divider>Or</Divider>`) over a separate label.
 - Set the content element's `color` to match the divider when it should follow it.
 - Keep divider content minimal to preserve visual hierarchy.
 
 ## Changes in this version
+
+### `cTag`, `className` and `style` on every part
+
+`DividerLine` now takes `cTag`, merging `componentConfig.DividerLine[cTag]` under its props (`inset`, `className`, `style`); explicit props win. It already took `className` and `style`.
+
+### Content as children
+
+| Before                                         | After                                                      |
+| ---------------------------------------------- | ---------------------------------------------------------- |
+| `<Divider infix="Or" />`                       | `<Divider>Or</Divider>`                                    |
+| `<Divider prefix="Section" />`                 | `<Divider>Section<DividerLine /></Divider>`                |
+| `<Divider postfix="End" />`                    | `<Divider><DividerLine />End</Divider>`                    |
+| `<Divider prefix="A" infix="B" postfix="C" />` | `<Divider>A<DividerLine />B<DividerLine />C</Divider>`     |
+| `prefix="…" paddedStart`                       | `<DividerLine inset />…<DividerLine />`                    |
+| `postfix="…" paddedEnd`                        | `<DividerLine />…<DividerLine inset />`                    |
+| `infix={{ type: "icon", name: "x" }}`          | `<Asset value={{ type: "icon", name: "x" }} />` as a child |
+
+The removed props are gone from the types and no longer read. `test/` is now `tests/`.
 
 ### Colour System migration
 

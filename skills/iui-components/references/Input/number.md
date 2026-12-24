@@ -11,10 +11,13 @@
   - [Example](#example)
 - [Base Field Props](#base-field-props)
 - [Number-Specific Props](#number-specific-props)
+- [Children](#children)
+  - [Stepper button props](#stepper-button-props)
 - [Step Increment and Decrement](#step-increment-and-decrement)
   - [Example](#example-1)
 - [Controls](#controls)
   - [Example](#example-2)
+  - [Custom Icons](#custom-icons)
   - [Without Controls](#without-controls)
 - [Mobile Stepper](#mobile-stepper)
   - [Example](#example-3)
@@ -30,7 +33,7 @@
 - [Scrubber](#scrubber)
   - [Example](#example-8)
   - [Shift Scrubbing](#shift-scrubbing)
-  - [Disable Scrubber](#disable-scrubber)
+  - [No Scrubber](#no-scrubber)
 - [Min and Max Validation](#min-and-max-validation)
   - [Example](#example-9)
   - [Controls and Limits](#controls-and-limits)
@@ -42,49 +45,34 @@
 - [Number Formatting](#number-formatting)
   - [Basic Formatting](#basic-formatting)
 - [Currency Formatting](#currency-formatting)
-  - [Example](#example-11)
 - [Percentage Formatting](#percentage-formatting)
-  - [Example](#example-12)
 - [Unit Formatting](#unit-formatting)
-  - [Example](#example-13)
 - [Locale Formatting](#locale-formatting)
-  - [Example](#example-14)
 - [Custom Formatter](#custom-formatter)
-  - [Example](#example-15)
 - [Format on Blur](#format-on-blur)
-  - [Example](#example-16)
+  - [Example](#example-11)
 - [Controlled Number Input](#controlled-number-input)
 - [Uncontrolled Number Input](#uncontrolled-number-input)
 - [Read-only Number Input](#read-only-number-input)
 - [Editable Number Input](#editable-number-input)
-  - [Example](#example-17)
 - [Disabled Number Input](#disabled-number-input)
 - [Loading Number Input](#loading-number-input)
 - [Prefix and Suffix](#prefix-and-suffix)
-  - [Prefix](#prefix)
-  - [Suffix](#suffix)
-- [Addons](#addons)
-  - [Prefix Addon](#prefix-addon)
-  - [Suffix Addon](#suffix-addon)
-  - [Prefix Addon + Suffix Addon](#prefix-addon--suffix-addon)
+- [Add-ons](#add-ons)
 - [Floating Label](#floating-label)
+- [Infotip](#infotip)
 - [Colors](#colors)
-  - [Example](#example-18)
 - [Different Sizes](#different-sizes)
-  - [Example](#example-19)
 - [Appearance](#appearance)
-  - [Example](#example-20)
 - [Variants](#variants)
-  - [Example](#example-21)
+- [Border Radius](#border-radius)
+- [Spacing](#spacing)
 - [Autofocus](#autofocus)
 - [Placeholder](#placeholder)
 - [Full Width Number Input](#full-width-number-input)
 - [Accessibility](#accessibility)
   - [Supported Accessibility Properties](#supported-accessibility-properties)
   - [Accessibility Example](#accessibility-example)
-- [Dependent Slots](#dependent-slots)
-  - [Stepper Slot Dependency](#stepper-slot-dependency)
-  - [Important](#important)
 - [Number Interaction Behavior](#number-interaction-behavior)
 - [Number Value Handling](#number-value-handling)
 - [Dependencies](#dependencies)
@@ -103,23 +91,24 @@ The Number Input supports:
 
 - Numeric input
 - Controlled and uncontrolled values
-- Increment and decrement controls
+- Stacked increment and decrement controls (`<NumberControls>`)
+- Inline and attached − / + steppers (`<NumberDecrement />`, `<NumberIncrement />`)
 - Configurable step values
 - Keyboard arrow controls
 - Mouse-wheel controls
-- Drag-based number scrubbing
+- Drag-based number scrubbing (`<NumberScrubber />`)
+- Options-based stepping (`<NumberOption>`)
 - Required, Custom numeric, Min and max validation
 - Number, Locale-based, Currency, Percentage and Unit formatting
 - Custom number formatter
 - Custom number parser
 - Format-on-blur behavior
-- Options-based stepping
 - Read-only input
 - Disabled and Loading state
-- Prefix and suffix addons
-- Prefix and suffix content
-- Control status
-- Floating labels
+- Prefix and suffix content (children around `<InputControl />`)
+- Add-ons (in an `<InputGroup>`)
+- Infotip (`<Infotip>` child)
+- Floating labels (`<InputLabel>`)
 - Focus and hover styling
 - Semantic colors
 - Different sizes, spacing options, border-radius options, appearance options, visual variants
@@ -132,13 +121,17 @@ The Number Input supports:
 ## Import
 
 ```tsx
-import { InputNumber } from "@inventive-ui/components";
-```
-
-The Number Input is accessed through:
-
-```tsx
-InputNumber;
+import {
+  InputNumber,
+  InputControl,
+  InputLabel,
+  InputGroup,
+  NumberControls,
+  NumberIncrement,
+  NumberDecrement,
+  NumberScrubber,
+  NumberOption,
+} from "@inventive-ui/components";
 ```
 
 ---
@@ -152,7 +145,7 @@ The component internally manages numeric parsing, formatting, step-based increme
 ### Example
 
 ```tsx
-<InputNumber placeholder="Enter a number" />
+<InputNumber aria-label="Quantity" placeholder="Enter a number" />
 ```
 
 Use `InputNumber` when collecting values such as:
@@ -174,60 +167,87 @@ Use `InputNumber` when collecting values such as:
 
 The following properties are available through `BaseFieldProps` and the shared Input API.
 
-| Prop                    | Type                    | Required | Default     | Description                                                            |
-| ----------------------- | ----------------------- | -------- | ----------- | ---------------------------------------------------------------------- |
-| `allowClear`            | `boolean`               | No       | `false`     | Allows the user to clear the value. Hidden when `showControls` is set. |
-| `clearIcon`             | `AssetOrNode`           | No       | `"@close"`  | Icon for the clear button.                                             |
-| `loading`               | `boolean`               | No       | -           | Displays the loading state.                                            |
-| `invalid`               | `boolean`               | No       | -           | Indicates that the input is invalid.                                   |
-| `disabled`              | `boolean`               | No       | -           | Disables interaction with the input.                                   |
-| `readOnly`              | `boolean`               | No       | -           | Prevents the user from modifying the number value.                     |
-| `required`              | `boolean`               | No       | -           | Indicates that the number is required.                                 |
-| `variant`               | `ExtendedVariant`       | No       | `"outline"` | Controls the visual variant of the input.                              |
-| `focusStyle`            | `FocusStyleConfig`      | No       | -           | Configures custom focus styling.                                       |
-| `color`                 | `InputColor`            | No       | -           | Controls the input color theme.                                        |
-| `size`                  | `Size`                  | No       | -           | Controls the input size.                                               |
-| `radius`                | `ComponentRadius`       | No       | -           | Controls the input border radius.                                      |
-| `spacing`               | `ComponentSpacing`      | No       | -           | Controls the input spacing.                                            |
-| `font`                  | `ComponentFont`         | No       | -           | Controls the input font family.                                        |
-| `state`                 | `InputState`            | No       | -           | Sets the semantic input state.                                         |
-| `focused`               | `boolean`               | No       | -           | Applies focused styling.                                               |
-| `hovered`               | `boolean`               | No       | -           | Applies hovered styling.                                               |
-| `selected`              | `boolean`               | No       | -           | Applies selected styling.                                              |
-| `cTag`                  | `string`                | No       | -           | Analytics or configuration tag.                                        |
-| `validationRules`       | `ValidationRule[]`      | No       | -           | Defines numeric validation rules.                                      |
-| `inlineMessage`         | `Record<string, any>`   | No       | -           | Inline message to show, as `{ description, state }`.                   |
-| `showValidationMessage` | `boolean`               | No       | -           | Controls whether the validation message is displayed.                  |
-| `infotipProps`          | `Partial<InfotipProps>` | No       | -           | Shows an Infotip next to the field.                                    |
-| `appearance`            | `"soft" \| "dualTone"`  | No       | -           | Controls the visual appearance of the input.                           |
-| `fullWidth`             | `boolean`               | No       | -           | Expands the input to the full available width.                         |
-| `floatingLabel`         | any                     | No       | -           | Configures floating label behavior.                                    |
-| `counter`               | any                     | No       | -           | Shows a character counter; `true` uses the default counter.            |
+| Prop                    | Type                             | Required | Default      | Description                                                            |
+| ----------------------- | -------------------------------- | -------- | ------------ | ---------------------------------------------------------------------- |
+| `loading`               | `boolean`                        | No       | `false`      | Displays the loading state.                                            |
+| `invalid`               | `boolean`                        | No       | `false`      | Indicates that the input is invalid.                                   |
+| `disabled`              | `boolean`                        | No       | `false`      | Disables interaction with the input.                                   |
+| `readOnly`              | `boolean`                        | No       | `false`      | Prevents the user from modifying the number value.                     |
+| `required`              | `boolean`                        | No       | -            | Indicates that the number is required.                                 |
+| `variant`               | `ExtendedVariant`                | No       | `"outline"`  | Controls the visual variant of the input.                              |
+| `focusStyle`            | `{ variant, appearance, color }` | No       | -            | Configures custom focus styling.                                       |
+| `color`                 | `InputColor`                     | No       | theme        | Controls the input color theme. Defaults to the theme's global colour. |
+| `size`                  | `Size`                           | No       | `"base"`     | Controls the input size.                                               |
+| `radius`                | `ComponentRadius`                | No       | theme        | Controls the input border radius.                                      |
+| `spacing`               | `ComponentSpacing`               | No       | theme        | Controls the input spacing.                                            |
+| `state`                 | `InputState`                     | No       | -            | Sets the semantic input state.                                         |
+| `focused`               | `boolean`                        | No       | -            | Applies focused styling.                                               |
+| `hovered`               | `boolean`                        | No       | -            | Applies hovered styling.                                               |
+| `selected`              | `boolean`                        | No       | -            | Applies selected styling.                                              |
+| `cTag`                  | `string`                         | No       | -            | Analytics or configuration tag.                                        |
+| `validationRules`       | `ValidationRule[]`               | No       | -            | Defines numeric validation rules.                                      |
+| `inlineMessage`         | `Record<string, any>`            | No       | -            | Inline message to show, as `{ description, state }`.                   |
+| `showValidationMessage` | `boolean`                        | No       | `true`       | Controls whether the validation message is displayed.                  |
+| `appearance`            | `"soft" \| "dualTone"`           | No       | `"dualTone"` | Controls the visual appearance of the input.                           |
+| `fullWidth`             | `boolean`                        | No       | -            | Expands the input to the full available width.                         |
+
+> [!NOTE]
+> Removed props: `showControls`, `scrubber`, `options`, `label`, `floatingLabel`, `prefix`, `suffix`, `prefixAddon`, `suffixAddon`, `clearable`, `clearIcon`, `counter` and `infotip`. They are ignored, kept off the DOM, and logged once in development. Use the children below instead.
 
 ---
 
 ## Number-Specific Props
 
-Number Input provides additional properties for numeric interaction, stepping, formatting, and option-based values.
+| Prop            | Type                        | Required | Default | Description                                                                                                                                               |
+| --------------- | --------------------------- | -------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `step`          | `number \| string`          | No       | `1`     | Defines the increment and decrement amount.                                                                                                               |
+| `min`           | `number \| string`          | No       | -       | Lower end for stepping. A `min` rule in `validationRules` takes priority.                                                                                 |
+| `max`           | `number \| string`          | No       | -       | Upper end for stepping. A `max` rule in `validationRules` takes priority.                                                                                 |
+| `keyboard`      | `boolean`                   | No       | `true`  | Enables keyboard Arrow Up and Arrow Down number adjustment.                                                                                               |
+| `mousewheel`    | `boolean`                   | No       | `false` | Enables number adjustment using the mouse wheel.                                                                                                          |
+| `editable`      | `boolean`                   | No       | auto    | Whether the text can be typed. Unset, it is `false` with `<NumberOption>`s or a `<NumberIncrement>` / `<NumberDecrement>` in the field, `true` otherwise. |
+| `formatOptions` | `Intl.NumberFormatOptions`  | No       | -       | Configures `Intl.NumberFormat` based number formatting.                                                                                                   |
+| `locale`        | `string`                    | No       | -       | Defines the locale used for number formatting.                                                                                                            |
+| `formatOnBlur`  | `boolean`                   | No       | `true`  | Controls whether the number is formatted when the input loses focus.                                                                                      |
+| `formatter`     | `(value: number) => string` | No       | -       | Custom formatting. Wins over `locale` / `formatOptions`.                                                                                                  |
+| `parser`        | `(value: string) => string` | No       | -       | Custom parsing for user-entered values.                                                                                                                   |
 
-| Prop            | Type                            | Required | Default | Description                                                                                 |
-| --------------- | ------------------------------- | -------- | ------- | ------------------------------------------------------------------------------------------- |
-| `showControls`  | `boolean`                       | No       | -       | Controls whether increment and decrement controls are displayed.                            |
-| `keyboard`      | `boolean`                       | No       | `true`  | Enables keyboard Arrow Up and Arrow Down number adjustment.                                 |
-| `scrubber`      | `boolean`                       | No       | `true`  | Enables drag-based number scrubbing.                                                        |
-| `mousewheel`    | `boolean`                       | No       | `false` | Enables number adjustment using the mouse wheel.                                            |
-| `options`       | `readonly (string \| number)[]` | No       | -       | Provides a fixed list of values that can be stepped through.                                |
-| `step`          | `number`                        | No       | `1`     | Defines the increment and decrement amount.                                                 |
-| `editable`      | `boolean`                       | No       | -       | Controls whether the number input can be directly edited.                                   |
-| `formatOptions` | `Intl.NumberFormatOptions`      | No       | -       | Configures `Intl.NumberFormat` based number formatting.                                     |
-| `locale`        | `string`                        | No       | -       | Defines the locale used for number formatting.                                              |
-| `formatOnBlur`  | `boolean`                       | No       | `true`  | Controls whether the number is formatted when the input loses focus.                        |
-| `formatter`     | `(value: number) => string`     | No       | -       | Provides custom formatting for numeric values.                                              |
-| `parser`        | `(value: string) => string`     | No       | -       | Provides custom parsing for user-entered values.                                            |
-| `prefix`        | `InputAffix`                    | No       | -       | Provides content inside the input before the number value.                                  |
-| `suffix`        | `InputAffix`                    | No       | -       | Provides content inside the input after the number value.                                   |
-| `prefixAddon`   | `InputAffix`                    | No       | -       | Provides additional content before the main number input.                                   |
-| `suffixAddon`   | `InputAffix`                    | No       | -       | Provides additional content after the main number input. Hidden when `showControls` is set. |
+---
+
+## Children
+
+Content is written as children. Props are data and behaviour.
+
+| Child                                                                           | Draws                                                                            |
+| ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `<InputLabel>`                                                                  | The floating label.                                                              |
+| `<InputControl className style />`                                              | Styles the `<input>`. Parts before it are prefixes, parts after it are suffixes. |
+| `<NumberControls>`                                                              | The stacked ▲▼ buttons on the end edge.                                          |
+| `<NumberIncrement>` / `<NumberDecrement>` inside `<NumberControls>`             | Custom icons for ▲ / ▼.                                                          |
+| `<NumberDecrement />` / `<NumberIncrement />` before / after `<InputControl />` | Inline − / + steppers.                                                           |
+| `<NumberScrubber />`                                                            | The drag scrubber, before the text.                                              |
+| `<NumberOption value disabled?>`                                                | One value to step through. The written order is the step order.                  |
+| `<InputAffix>` / `<Text>`                                                       | Other prefix / suffix content. Text is always a `<Text>`.                        |
+| `<Infotip>`                                                                     | The info icon beside the field, with its own `TooltipContent`.                   |
+
+Add-ons go in an `<InputGroup>` around the field. A lone `<NumberDecrement />` / `<NumberIncrement />` in an `<InputGroup>` becomes an attached stepper.
+
+### Stepper button props
+
+`<NumberIncrement>` and `<NumberDecrement>` take:
+
+| Prop         | Type                        | Default                                 | Description              |
+| ------------ | --------------------------- | --------------------------------------- | ------------------------ |
+| `children`   | `React.ReactNode`           | `@plus` / `@minus`                      | The icon (an `<Asset>`). |
+| `aria-label` | `string`                    | `"Increase value"` / `"Decrease value"` | Accessible name.         |
+| `color`      | `ButtonProps["color"]`      | -                                       | Button colour.           |
+| `size`       | `ButtonProps["size"]`       | -                                       | Button size.             |
+| `variant`    | `ButtonProps["variant"]`    | -                                       | Button variant.          |
+| `appearance` | `ButtonProps["appearance"]` | -                                       | Button appearance.       |
+| `cTag`       | `string`                    | -                                       | Analytics tag.           |
+| `className`  | `string`                    | -                                       | Classes on the button.   |
+
+Inside `<NumberControls>`, only their icon is read.
 
 ---
 
@@ -244,7 +264,10 @@ step={1}
 ### Example
 
 ```tsx
-<InputNumber step={3} placeholder="0" />
+<InputNumber step={3} placeholder="0">
+  <InputControl />
+  <NumberControls />
+</InputNumber>
 ```
 
 With `step={3}`:
@@ -261,111 +284,90 @@ Decrementing follows the same step:
 
 The `step` value is used by:
 
-- Increment controls
-- Decrement controls
+- The `<NumberControls>` buttons
 - Keyboard Arrow Up
 - Keyboard Arrow Down
 - Mouse-wheel controls
-- Scrubber interaction
+- The scrubber
 
 ---
 
 ## Controls
 
-Use `showControls` when increment and decrement controls should be displayed.
+Write a `<NumberControls>` child for the stacked increment and decrement buttons on the end edge.
 
 ### Example
 
 ```tsx
-<InputNumber showControls placeholder="0" />
+<InputNumber aria-label="Quantity" placeholder="0">
+  <InputControl />
+  <NumberControls />
+</InputNumber>
 ```
 
-Controls can be used to increase or decrease the current numeric value.
+The buttons are named "Increase value" and "Decrease value", clamp to `min` and `max`, and do nothing when the input is `readOnly`.
 
-The controls can be configured through the supported Slot configuration used by the Input component.
+### Custom Icons
+
+```tsx
+<InputNumber aria-label="Quantity">
+  <InputControl />
+  <NumberControls>
+    <NumberIncrement>
+      <Asset value={{ type: "icon", name: "@chevronUp" }} />
+    </NumberIncrement>
+    <NumberDecrement>
+      <Asset value={{ type: "icon", name: "@chevronDown" }} />
+    </NumberDecrement>
+  </NumberControls>
+</InputNumber>
+```
 
 ### Without Controls
 
-```tsx
-<InputNumber showControls={false} placeholder="0" />
-```
-
-The input remains directly editable unless it is configured as read-only or non-editable.
+Leave `<NumberControls>` out. The input remains directly editable unless it is configured as read-only or non-editable.
 
 ---
 
 ## Mobile Stepper
 
-Number Input can be configured as a mobile-style stepper using increment and decrement buttons.
+Write `<NumberDecrement />` before `<InputControl />` and `<NumberIncrement />` after it for inline − / + steppers.
 
 ### Example
 
 ```tsx
-<InputNumber
-  variant="ghost"
-  style={{ textAlign: "center" }}
-  prefix={{
-    type: "button",
-    prefix: {
-      type: "icon",
-      name: "minus",
-    },
-    action: "decrement",
-  }}
-  suffix={{
-    type: "button",
-    prefix: {
-      type: "icon",
-      name: "plus",
-    },
-    action: "increment",
-  }}
-/>
+<InputNumber aria-label="Guests" variant="ghost" defaultValue={1}>
+  <NumberDecrement aria-label="Remove one" />
+  <InputControl style={{ textAlign: "center" }} />
+  <NumberIncrement aria-label="Add one" />
+</InputNumber>
 ```
 
-When `prefix` or `suffix` contains a button config with `type: "button"` and an `increment` or `decrement` action, the Number Input automatically enters stepper-oriented read-only behavior unless `editable` is explicitly configured.
+With a stepper in the field, the input is read-only by default: typing, keyboard arrows, the mouse wheel and the scrubber are off, and the buttons are the only way to change the value. Pass `editable` to allow typing too.
 
-Affix and addon `increment`/`decrement` buttons change the value by `1`; they do not use `step`.
+The stepper buttons clamp to `min` and `max` and disable themselves at either end.
 
 ---
 
 ## Attached Stepper
 
-Increment and decrement controls can also be attached to the input using `prefixAddon` and `suffixAddon`.
+Put the stepper buttons in an `<InputGroup>` around the field to attach them as add-on segments.
 
 ### Example
 
 ```tsx
-<InputNumber
-  variant="outline"
-  readOnly
-  style={{ textAlign: "center" }}
-  prefixAddon={{
-    color: "neutral",
-    size: "sm",
-    variant: "outline",
-    prefix: {
-      type: "icon",
-      name: "minus",
-    },
-    action: "decrement",
-  }}
-  suffixAddon={{
-    color: "neutral",
-    size: "sm",
-    variant: "outline",
-    prefix: {
-      type: "icon",
-      name: "plus",
-    },
-    action: "increment",
-  }}
-/>
+<InputGroup>
+  <NumberDecrement color="neutral" size="sm" variant="outline" />
+  <InputNumber aria-label="Guests" variant="outline" defaultValue={2} readOnly>
+    <InputControl style={{ textAlign: "center" }} />
+  </InputNumber>
+  <NumberIncrement color="neutral" size="sm" variant="outline" />
+</InputGroup>
 ```
 
-Attached controls can be used with different Number Input variants.
+Attached buttons do not switch the input to read-only on their own, so pass `readOnly` when the buttons should be the only way to change the value.
 
-Supported examples include:
+Attached controls can be used with different Number Input variants:
 
 - `solid`
 - `outline`
@@ -376,31 +378,33 @@ Supported examples include:
 
 ## Options Stepper
 
-The `options` property allows the Number Input to step through a predefined list of values.
+Write `<NumberOption>` children to step through a fixed list of values. The written order is the step order.
 
 ### Example
 
 ```tsx
-<InputNumber
-  options={["text-xs", "text-sm", "text-base", "text-lg", "text-xl"]}
-  prefixAddon={{
-    action: "decrement",
-    prefix: {
-      type: "icon",
-      name: "minus",
-    },
-  }}
-  suffixAddon={{
-    action: "increment",
-    prefix: {
-      type: "icon",
-      name: "plus",
-    },
-  }}
-/>
+<InputGroup>
+  <NumberDecrement />
+  <InputNumber aria-label="Text size">
+    <NumberOption value="text-xs">
+      <Text>XS</Text>
+    </NumberOption>
+    <NumberOption value="text-sm">
+      <Text>SM</Text>
+    </NumberOption>
+    <NumberOption value="text-base">
+      <Text>Base</Text>
+    </NumberOption>
+    <NumberOption value="text-lg">
+      <Text>LG</Text>
+    </NumberOption>
+    <NumberOption value="text-xl" disabled>
+      <Text>XL</Text>
+    </NumberOption>
+  </InputNumber>
+  <NumberIncrement />
+</InputGroup>
 ```
-
-The input steps through the values in the order they appear in the `options` array.
 
 For example:
 
@@ -412,23 +416,29 @@ text-sm
 text-base
 ↓
 text-lg
-↓
-text-xl
 ```
 
-When `options` is supplied:
+When `<NumberOption>`s are written:
 
 - The first option is used when no current value is available.
-- Increment moves to the next option.
-- Decrement moves to the previous option.
-- The input is treated as an options-based stepper.
+- Increment moves to the next option; decrement to the previous one.
+- A `disabled` option is skipped.
+- The box shows the option's child (a `<Text>`), or its `value` without one.
 - Numeric formatting is not applied to option values.
-- Direct editing is disabled unless explicitly configured through the component's editable behavior.
+- The input is read-only unless `editable` is set.
+- The buttons disable at the first and last option.
+- The field uses `role="group"` instead of `spinbutton`, without numeric ARIA values.
 
-Options can contain both strings and numbers:
+Options can be numbers too:
 
 ```tsx
-<InputNumber options={[10, 20, 30, 40, 50]} />
+<InputNumber aria-label="Percent">
+  <InputControl />
+  <NumberControls />
+  <NumberOption value={10} />
+  <NumberOption value={20} />
+  <NumberOption value={30} />
+</InputNumber>
 ```
 
 ---
@@ -453,22 +463,6 @@ When keyboard controls are enabled:
 ```tsx
 <InputNumber keyboard step={1} placeholder="0" />
 ```
-
-Pressing:
-
-```text
-↑
-```
-
-increments the value.
-
-Pressing:
-
-```text
-↓
-```
-
-decrements the value.
 
 ### Disable Keyboard Controls
 
@@ -495,7 +489,7 @@ mousewheel={false}
 ### Example
 
 ```tsx
-<InputNumber mousewheel placeholder="0" />
+<InputNumber mousewheel step={5} placeholder="0" />
 ```
 
 When enabled:
@@ -504,39 +498,24 @@ When enabled:
 - Scrolling downward decrements the value.
 - The configured `step` controls the amount of change.
 
-For example:
-
-```tsx
-<InputNumber mousewheel step={5} />
-```
-
-The value changes in increments of `5`.
-
 Mouse-wheel interaction is ignored when the input is fully read-only.
 
 ---
 
 ## Scrubber
 
-The Number Input supports drag-based number adjustment through the `scrubber` property.
-
-The default value is:
-
-```tsx
-scrubber={true}
-```
+Write a `<NumberScrubber />` child for drag-based number adjustment. It is drawn before the text.
 
 ### Example
 
 ```tsx
-<InputNumber scrubber placeholder="0" />
+<InputNumber aria-label="Opacity" step={1}>
+  <NumberScrubber />
+  <InputControl />
+</InputNumber>
 ```
 
-When enabled, the scrubber icon can be dragged horizontally to adjust the numeric value.
-
-The drag distance determines how many steps the value moves.
-
-The configured `step` is used as the base increment.
+Drag the scrubber horizontally to adjust the value. The drag distance determines how many steps the value moves; `step` is the base increment.
 
 ### Shift Scrubbing
 
@@ -544,15 +523,11 @@ Holding the `Shift` key while scrubbing increases the adjustment multiplier.
 
 This allows larger value changes during a single drag operation.
 
-### Disable Scrubber
+### No Scrubber
 
-```tsx
-<InputNumber scrubber={false} />
-```
+Leave `<NumberScrubber />` out.
 
-The scrubber is not displayed when disabled.
-
-Scrubbing is unavailable when the Number Input is fully read-only or when an options-based stepper is being used.
+Scrubbing is unavailable when the Number Input is fully read-only or uses `<NumberOption>`s.
 
 ---
 
@@ -582,17 +557,19 @@ Use `validationRules` with `min` and `max` rules to restrict numeric values.
 />
 ```
 
-The input validates the numeric value against the configured limits.
-
-Values below the minimum produce the configured minimum validation message.
-
-Values above the maximum produce the configured maximum validation message.
+Values below the minimum produce the configured minimum validation message; values above the maximum produce the configured maximum validation message.
 
 ### Controls and Limits
 
-The `min` and `max` validation rules are also used when stepping with the keyboard, the mouse wheel, and the scrubber.
+Stepping (keyboard, mouse wheel, scrubber, `<NumberControls>` and the stepper buttons) stops at the limits. A `min` / `max` rule in `validationRules` takes priority over the `min` / `max` props.
 
-The `showControls` buttons clamp to the native `min` and `max` props instead. Affix and addon `increment`/`decrement` buttons are not clamped.
+```tsx
+<InputGroup>
+  <NumberDecrement />
+  <InputNumber aria-label="Count" min={0} max={10} defaultValue={5} />
+  <NumberIncrement />
+</InputGroup>
+```
 
 ---
 
@@ -619,8 +596,6 @@ A required validation rule can also be configured:
 />
 ```
 
-The `required` property and `validationRules` can be used together when explicit validation feedback is required.
-
 ---
 
 ## Custom Validation
@@ -634,7 +609,7 @@ Number Input supports shared validation rules as well as custom numeric validati
   validationRules={[
     {
       rule: "custom",
-      validator: (value) => value % 5 === 0,
+      validator: (value) => Number(value) % 5 === 0,
       description: "Value must be a multiple of 5",
       state: "error",
     },
@@ -642,21 +617,7 @@ Number Input supports shared validation rules as well as custom numeric validati
 />
 ```
 
-The custom validator receives the numeric value.
-
-For example:
-
-```text
-25
-```
-
-is passed to the validator as:
-
-```tsx
-25;
-```
-
-rather than as a formatted string.
+The custom validator receives the numeric value, not the formatted string (its parameter is typed as the shared `string | number | string[] | undefined`, so convert with `Number` before doing arithmetic).
 
 ---
 
@@ -671,8 +632,6 @@ By default, numeric input supports:
 - Negative values
 - Scientific notation characters
 
-The default parser removes unsupported characters before validation and formatting.
-
 ### Custom Parser
 
 Use `parser` when custom input parsing is required.
@@ -681,9 +640,7 @@ Use `parser` when custom input parsing is required.
 <InputNumber parser={(value) => value.replace(/,/g, "")} />
 ```
 
-The custom parser receives the user's input string.
-
-The returned value is then used as the internal numeric value.
+The custom parser receives the user's input string. The returned value is then used as the internal numeric value.
 
 ---
 
@@ -700,22 +657,16 @@ Formatting can be configured using:
 ### Basic Formatting
 
 ```tsx
-<InputNumber value={1234567.89} locale="de-DE" />
+<InputNumber defaultValue={1234567.89} locale="de-DE" />
 ```
-
-The displayed value is formatted according to the specified locale.
 
 ---
 
 ## Currency Formatting
 
-Use `formatOptions` with `style: "currency"` for currency values.
-
-### Example
-
 ```tsx
 <InputNumber
-  value={1250}
+  defaultValue={1250}
   formatOptions={{
     style: "currency",
     currency: "USD",
@@ -723,42 +674,32 @@ Use `formatOptions` with `style: "currency"` for currency values.
 />
 ```
 
-The value is displayed using the configured currency format.
-
 ---
 
 ## Percentage Formatting
 
-Use `style: "percent"` for percentage formatting.
-
-### Example
-
 ```tsx
 <InputNumber
-  value={78}
+  defaultValue={78}
   formatOptions={{
     style: "percent",
   }}
 />
 ```
 
-A custom formatter can also be used when a specific percentage representation is required.
+A custom formatter can also be used:
 
 ```tsx
-<InputNumber value={78} formatter={(value) => `${value}%`} />
+<InputNumber defaultValue={78} formatter={(value) => `${value}%`} />
 ```
 
 ---
 
 ## Unit Formatting
 
-Use `style: "unit"` for unit-based values.
-
-### Example
-
 ```tsx
 <InputNumber
-  value={12}
+  defaultValue={12}
   formatOptions={{
     style: "unit",
     unit: "inch",
@@ -767,21 +708,13 @@ Use `style: "unit"` for unit-based values.
 />
 ```
 
-The resulting display is generated using `Intl.NumberFormat`.
-
 ---
 
 ## Locale Formatting
 
-Use `locale` to configure locale-specific number formatting.
-
-### Example
-
 ```tsx
-<InputNumber value={1234567.89} locale="de-DE" />
+<InputNumber defaultValue={1234567.89} locale="de-DE" />
 ```
-
-The number is formatted according to the supplied locale.
 
 Locale formatting can be combined with `formatOptions`.
 
@@ -789,12 +722,8 @@ Locale formatting can be combined with `formatOptions`.
 
 ## Custom Formatter
 
-Use `formatter` when the displayed numeric value requires custom formatting.
-
-### Example
-
 ```tsx
-<InputNumber value={100} formatter={(value) => `$${value}`} />
+<InputNumber defaultValue={100} formatter={(value) => `$${value}`} />
 ```
 
 The formatter receives the numeric value:
@@ -809,8 +738,6 @@ The returned string becomes the displayed value.
 
 ## Format on Blur
 
-The Number Input supports formatting the displayed value when the input loses focus.
-
 The default behavior is:
 
 ```tsx
@@ -820,18 +747,10 @@ formatOnBlur={true}
 ### Example
 
 ```tsx
-<InputNumber
-  locale="en-US"
-  formatOptions={{
-    style: "decimal",
-  }}
-  formatOnBlur
-/>
+<InputNumber locale="en-US" formatOptions={{ style: "decimal" }} formatOnBlur />
 ```
 
-When the user focuses the input, the resolved numeric value is displayed for editing.
-
-When the input loses focus, the value is formatted using the configured formatting behavior.
+When the user focuses the input, the resolved numeric value is displayed for editing. When the input loses focus, the value is formatted.
 
 Disable this behavior when required:
 
@@ -862,19 +781,11 @@ function ControlledNumberInput() {
 }
 ```
 
-The `onChange` event receives the displayed input value.
-
-When number formatting is configured, the displayed value can contain formatting characters.
-
-The component internally parses the input before performing numeric validation and step operations.
-
-**Note:** stepping (Arrow keys, mouse wheel, scrubber, controls and stepper buttons) only works when the input is uncontrolled. These interactions update the internal value without calling `onChange`, so a controlled `value` does not change. Use `defaultValue` when stepping is needed.
+The `onChange` event receives the displayed input value. When number formatting is configured, it can contain formatting characters; the component parses it before validation and stepping.
 
 ---
 
 ## Uncontrolled Number Input
-
-Use `defaultValue` when the Number Input does not need to be controlled by React state.
 
 ```tsx
 <InputNumber defaultValue="100" placeholder="Enter a number" />
@@ -884,61 +795,41 @@ Use `defaultValue` when the Number Input does not need to be controlled by React
 
 ## Read-only Number Input
 
-Use `readOnly` when the number should be displayed but not directly modified.
-
 ```tsx
-<InputNumber value={100} readOnly />
+<InputNumber defaultValue={100} readOnly />
 ```
 
-A read-only Number Input does not allow direct user editing.
-
-Step operations are also disabled when the input is fully read-only.
+A read-only Number Input does not allow direct user editing, and stepping is disabled.
 
 ---
 
 ## Editable Number Input
 
-The `editable` property controls whether a Number Input can be directly edited.
-
-### Example
+`editable` controls whether the text can be typed.
 
 ```tsx
-<InputNumber value={10} editable />
+<InputNumber defaultValue={10} editable>
+  <NumberDecrement />
+  <InputControl />
+  <NumberIncrement />
+</InputNumber>
 ```
 
-When `editable` is explicitly defined:
-
-```tsx
-editable={true}
-```
-
-the input remains editable.
-
-When:
-
-```tsx
-editable={false}
-```
-
-the input becomes non-editable.
-
-When `editable` is not supplied, the component determines its read-only behavior based on the configured controls and options.
+- `editable={true}`: typing is allowed, even with steppers or options.
+- `editable={false}`: typing is off.
+- Unset: `false` with `<NumberOption>`s or a `<NumberIncrement>` / `<NumberDecrement>` in the field, `true` otherwise.
 
 ---
 
 ## Disabled Number Input
 
-Use `disabled` when the Number Input should not be interactive.
-
 ```tsx
-<InputNumber value={100} disabled />
+<InputNumber defaultValue={100} disabled />
 ```
 
 ---
 
 ## Loading Number Input
-
-Use `loading` when the Number Input is waiting for data or another asynchronous operation.
 
 ```tsx
 <InputNumber placeholder="Loading value..." loading />
@@ -948,136 +839,85 @@ Use `loading` when the Number Input is waiting for data or another asynchronous 
 
 ## Prefix and Suffix
 
-Number Input supports `prefix` and `suffix` for content inside the main input area.
-
-### Prefix
+Write content around `<InputControl />`: before it is a prefix, after it a suffix. Text is always a `<Text>`.
 
 ```tsx
-<InputNumber
-  prefix={{
-    type: "icon",
-    name: "dollar-sign",
-  }}
-/>
+<InputNumber aria-label="Price">
+  <Text>$</Text>
+  <InputControl />
+  <Asset value={{ type: "icon", name: "@percent" }} />
+</InputNumber>
 ```
 
-### Suffix
-
-```tsx
-<InputNumber
-  suffix={{
-    type: "icon",
-    name: "percent",
-  }}
-/>
-```
-
-Prefix and suffix configurations use the shared `InputAffix` configuration.
+Several items on one side go in one `<InputAffix>`. Without `<InputControl />`, every part is a prefix.
 
 ---
 
-## Addons
+## Add-ons
 
-Use `prefixAddon` and `suffixAddon` for content outside the main number input area.
-
-### Prefix Addon
+Add-ons sit outside the border, in an `<InputGroup>` around the field.
 
 ```tsx
-<InputNumber
-  prefixAddon={{
-    action: "decrement",
-    prefix: {
-      type: "icon",
-      name: "minus",
-    },
-  }}
-/>
+<InputGroup>
+  <Text>Qty</Text>
+  <InputNumber aria-label="Quantity" />
+  <Text>pcs</Text>
+</InputGroup>
 ```
 
-### Suffix Addon
-
-```tsx
-<InputNumber
-  suffixAddon={{
-    action: "increment",
-    prefix: {
-      type: "icon",
-      name: "plus",
-    },
-  }}
-/>
-```
-
-### Prefix Addon + Suffix Addon
-
-```tsx
-<InputNumber
-  prefixAddon={{
-    action: "decrement",
-    prefix: {
-      type: "icon",
-      name: "minus",
-    },
-  }}
-  suffixAddon={{
-    action: "increment",
-    prefix: {
-      type: "icon",
-      name: "plus",
-    },
-  }}
-/>
-```
-
-Addons use the shared `InputAffix` configuration.
+A lone `<NumberDecrement />` / `<NumberIncrement />` in the group becomes an attached stepper (see [Attached Stepper](#attached-stepper)).
 
 ---
 
 ## Floating Label
 
-The `floatingLabel` property can be used when floating-label behavior is required.
+Write an `<InputLabel>` child for a floating label.
 
 ```tsx
-<InputNumber
-  variant="outline"
-  floatingLabel={{
-    label: "Number",
-    float: "in",
-  }}
-/>
+<InputNumber variant="outline">
+  <InputLabel float="in">Number</InputLabel>
+</InputNumber>
 ```
 
-The exact configuration depends on the supported floating-label Slot/configuration.
+`float` is `"in"` (default), `"on"`, `"over"` or `"out"`. The label names the input through `aria-labelledby`.
+
+---
+
+## Infotip
+
+```tsx
+<InputNumber aria-label="Quantity">
+  <Infotip>
+    <TooltipContent>
+      <TooltipDescription>Up to 10 per order.</TooltipDescription>
+    </TooltipContent>
+  </Infotip>
+</InputNumber>
+```
 
 ---
 
 ## Colors
 
-The `color` prop controls the semantic color of the Number Input.
-
-Available colors include:
+`color` accepts any palette name; it defaults to the theme's global colour. Common values:
 
 | Color     | Usage                                                 |
 | --------- | ----------------------------------------------------- |
-| `brand`   | Default contextual styling.                           |
+| `brand`   | Brand styling.                                        |
 | `success` | Indicates successful or positive numeric input state. |
 | `warning` | Indicates a warning or attention state.               |
 | `danger`  | Indicates an error or invalid state.                  |
 | `info`    | Indicates informational state.                        |
 
-### Example
-
 ```tsx
 <InputNumber color="success" placeholder="Enter number" />
 ```
 
-Use semantic colors according to the meaning of the Number Input state.
+The stepper buttons and controls follow the field's colour, size, variant and radius unless you set their own.
 
 ---
 
 ## Different Sizes
-
-The `size` prop supports:
 
 | Size   | Usage                           |
 | ------ | ------------------------------- |
@@ -1087,8 +927,6 @@ The `size` prop supports:
 | `lg`   | Large number input.             |
 | `xl`   | Extra-large number input.       |
 
-### Example
-
 ```tsx
 <InputNumber size="sm" placeholder="Enter number" />
 ```
@@ -1097,14 +935,10 @@ The `size` prop supports:
 
 ## Appearance
 
-The Number Input supports:
-
 | Appearance | Usage                                 |
 | ---------- | ------------------------------------- |
 | `soft`     | Uses the soft visual appearance.      |
-| `dualTone` | Uses the dual-tone visual appearance. |
-
-### Example
+| `dualTone` | Default. Dual-tone visual appearance. |
 
 ```tsx
 <InputNumber appearance="soft" placeholder="Enter number" />
@@ -1114,18 +948,14 @@ The Number Input supports:
 
 ## Variants
 
-The `variant` prop controls the visual style of the Number Input.
-
 | Variant           | Usage                                    |
 | ----------------- | ---------------------------------------- |
 | `solid`           | Solid input appearance.                  |
-| `outline`         | Outlined input appearance.               |
+| `outline`         | Default. Outlined input appearance.      |
 | `solid-outline`   | Combined solid and outline appearance.   |
 | `underline`       | Underlined input appearance.             |
 | `solid-underline` | Combined solid and underline appearance. |
 | `ghost`           | Minimal ghost appearance.                |
-
-### Example
 
 ```tsx
 <InputNumber variant="outline" placeholder="Enter number" />
@@ -1133,59 +963,41 @@ The `variant` prop controls the visual style of the Number Input.
 
 ---
 
-**## Border Radius**
-
-The `radius` prop controls the border-radius configuration of the Number Input.
-
-It uses the shared `ComponentRadius` values.
-
-Supported values are:
+## Border Radius
 
 | Value  | Usage                                  |
 | ------ | -------------------------------------- |
 | `none` | No border radius.                      |
 | `sm`   | Small border radius.                   |
-| `md`   | Medium/default border radius.          |
+| `md`   | Medium border radius.                  |
 | `lg`   | Large border radius.                   |
 | `full` | Fully radius/pill-style border radius. |
-
-**### Example**
 
 ```tsx
 <InputNumber radius="lg" placeholder="Enter number" />
 ```
 
-Use the radius value that matches the application's visual design system.
+When `radius` is not set, the theme's global radius is used.
 
-**---**
+---
 
-**## Spacing**
+## Spacing
 
-The `spacing` prop controls the internal spacing of the Number Input.
-
-It uses the shared `ComponentSpacing` values.
-
-Supported values are:
-
-| Value      | Usage                                   |
-| ---------- | --------------------------------------- |
-| `compact`  | Uses compact internal spacing.          |
-| `standard` | Uses standard/default internal spacing. |
-| `spacious` | Uses spacious internal spacing.         |
-
-**### Example**
+| Value      | Usage                           |
+| ---------- | ------------------------------- |
+| `compact`  | Uses compact internal spacing.  |
+| `standard` | Uses standard internal spacing. |
+| `spacious` | Uses spacious internal spacing. |
 
 ```tsx
 <InputNumber spacing="spacious" placeholder="Enter number" />
 ```
 
-Use the spacing value according to the application's design system and the desired density of the Number Input.
+When `spacing` is not set, the theme's global spacing is used.
 
 ---
 
 ## Autofocus
-
-Use the native `autoFocus` property when the Number Input should receive focus automatically when rendered.
 
 ```tsx
 <InputNumber autoFocus placeholder="Enter number" />
@@ -1195,21 +1007,15 @@ Use the native `autoFocus` property when the Number Input should receive focus a
 
 ## Placeholder
 
-The Number Input supports the standard HTML `placeholder` property.
-
 ```tsx
 <InputNumber placeholder="Enter amount" />
 ```
 
 The placeholder is displayed when the input does not contain a value.
 
-Unlike Telephone Input, Number Input does not generate a country-specific placeholder.
-
 ---
 
 ## Full Width Number Input
-
-Use `fullWidth` when the Number Input should occupy the available width.
 
 ```tsx
 <InputNumber placeholder="Enter number" fullWidth />
@@ -1219,13 +1025,9 @@ Use `fullWidth` when the Number Input should occupy the available width.
 
 ## Accessibility
 
-The Number Input uses the semantic `spinbutton` ARIA role to communicate numeric input behavior to assistive technologies.
-
-The component provides numeric ARIA values where applicable.
+The Number Input uses the semantic `spinbutton` ARIA role to communicate numeric input behavior to assistive technologies. With `<NumberOption>`s it uses `role="group"` and omits the numeric `aria-value*` attributes.
 
 ### Supported Accessibility Properties
-
-Common accessibility properties include:
 
 | Property           | Type                                                      | Description                                              |
 | ------------------ | --------------------------------------------------------- | -------------------------------------------------------- |
@@ -1238,8 +1040,8 @@ Common accessibility properties include:
 | `aria-required`    | `boolean \| "false" \| "true"`                            | Indicates that the number is required.                   |
 | `aria-valuenow`    | `number`                                                  | Provides the current numeric value when available.       |
 | `aria-valuetext`   | `string`                                                  | Provides the displayed value for assistive technologies. |
-| `aria-valuemin`    | `number`                                                  | Provides the configured minimum value when available.    |
-| `aria-valuemax`    | `number`                                                  | Provides the configured maximum value when available.    |
+| `aria-valuemin`    | `number`                                                  | Provides the minimum value when available.               |
+| `aria-valuemax`    | `number`                                                  | Provides the maximum value when available.               |
 | `role`             | `React.AriaRole`                                          | Defines the semantic role of the input.                  |
 
 ### Accessibility Example
@@ -1255,107 +1057,23 @@ Common accessibility properties include:
 />
 ```
 
-The component internally uses:
+The component internally uses `role="spinbutton"`, sets `aria-invalid="true"` when `invalid` is set, and provides `aria-valuenow`, `aria-valuetext`, `aria-valuemin` and `aria-valuemax` when available. Stepper buttons are named "Increase value" / "Decrease value" unless you pass your own `aria-label`.
 
-```tsx
-role = "spinbutton";
-```
-
-The component also sets:
-
-```tsx
-aria-invalid="true"
-```
-
-when the `invalid` property is enabled.
-
-When a numeric value is available, the component provides:
-
-```tsx
-aria-valuenow={numericValue}
-```
-
-The displayed value is exposed through:
-
-```tsx
-aria-valuetext={displayValue}
-```
-
-Configured min and max validation values are exposed through:
-
-```tsx
-aria-valuemin={min}
-aria-valuemax={max}
-```
-
----
-
-## Dependent Slots
-
-Some Number Input features depend on Slot-based configurations.
-
-| Prop            | Type                    | Dependency                                                                 |
-| --------------- | ----------------------- | -------------------------------------------------------------------------- |
-| `infotipProps`  | `Partial<InfotipProps>` | Props for the Infotip shown next to the field.                             |
-| `inlineMessage` | `Record<string, any>`   | `{ description, state }` of the message shown under the field.             |
-| `floatingLabel` | `any`                   | Configuration depends on the supported floating-label Slot.                |
-| `showControls`  | `boolean`               | Depends on button Slot configuration for increment and decrement controls. |
-| `prefixAddon`   | `InputAffix`            | Supports increment/decrement buttons or other affix content.               |
-| `suffixAddon`   | `InputAffix`            | Supports increment/decrement buttons or other affix content.               |
-| `prefix`        | `InputAffix`            | Supports the shared input affix configuration.                             |
-| `suffix`        | `InputAffix`            | Supports the shared input affix configuration.                             |
-
-### Stepper Slot Dependency
-
-Increment and decrement behavior can be configured through Slot buttons using:
-
-```tsx
-action: "increment";
-```
-
-and:
-
-```tsx
-action: "decrement";
-```
-
-For example:
-
-```tsx
-prefixAddon={{
-  action: "decrement",
-}}
-
-suffixAddon={{
-  action: "increment",
-}}
-```
-
-When `prefix` or `suffix` holds such a button with `type: "button"`, the Number Input automatically enters stepper-oriented read-only behavior unless `editable` is explicitly configured. Addon buttons do not trigger it.
-
-### Important
-
-Slot-based props should be documented according to the specific Slot type being passed.
-
-The Number Input itself does not define every property available inside a Slot.
+`ref` gives the field's outer box (`HTMLDivElement`), not the `<input>`.
 
 ---
 
 ## Number Interaction Behavior
 
-The Number Input combines several interaction methods for modifying numeric values.
-
-| Interaction       | Controlled By           | Behavior                                             |
-| ----------------- | ----------------------- | ---------------------------------------------------- |
-| Direct typing     | `editable` / `readOnly` | Allows numeric value entry.                          |
-| Arrow Up          | `keyboard`              | Increments by `step`.                                |
-| Arrow Down        | `keyboard`              | Decrements by `step`.                                |
-| Mouse wheel       | `mousewheel`            | Increments or decrements by `step`.                  |
-| Scrubber drag     | `scrubber`              | Changes the value based on horizontal drag distance. |
-| Increment button  | Slot `action`           | Increases the value by `1`.                          |
-| Decrement button  | Slot `action`           | Decreases the value by `1`.                          |
-| Options increment | `options`               | Moves to the next option.                            |
-| Options decrement | `options`               | Moves to the previous option.                        |
+| Interaction      | Controlled By                                 | Behavior                                             |
+| ---------------- | --------------------------------------------- | ---------------------------------------------------- |
+| Direct typing    | `editable` / `readOnly`                       | Allows numeric value entry.                          |
+| Arrow Up / Down  | `keyboard`                                    | Increments / decrements by `step`.                   |
+| Mouse wheel      | `mousewheel`                                  | Increments or decrements by `step`.                  |
+| Scrubber drag    | `<NumberScrubber />`                          | Changes the value based on horizontal drag distance. |
+| Stacked controls | `<NumberControls>`                            | Increments or decrements by `step`, within limits.   |
+| Stepper buttons  | `<NumberIncrement />` / `<NumberDecrement />` | Increase / decrease the value, within limits.        |
+| Options stepping | `<NumberOption>` + a stepper or controls      | Moves to the next / previous option.                 |
 
 ---
 
@@ -1363,9 +1081,7 @@ The Number Input combines several interaction methods for modifying numeric valu
 
 The Number Input maintains a display value separately from the resolved numeric value.
 
-During editing, the input displays the current user-entered value.
-
-When formatting is enabled, the component can display a formatted value when the input is not focused.
+During editing, the input displays the current user-entered value. When formatting is enabled, the component displays a formatted value when the input is not focused.
 
 For example, a numeric value:
 
@@ -1389,14 +1105,15 @@ The Number Input uses the following shared types and functionality:
 
 - `BaseFieldProps` — Provides common field behavior, styling, states, validation, and configuration.
 - `React.InputHTMLAttributes<HTMLInputElement>` — Provides native HTML input properties and event handlers.
-- `Slot` — Provides configurable UI content such as addons, inline messages, control status, and floating labels.
+- `InputControl`, `InputAffix`, `InputLabel` — The shared Input parts.
+- `InputGroup` — Joins add-ons and attached steppers to the field.
+- `NumberControls`, `NumberIncrement`, `NumberDecrement`, `NumberScrubber`, `NumberOption` — The number parts.
+- `Button` / `Asset` / `Text` — Stepper buttons, icons and text content.
 - `ValidationRule` — Provides configurable numeric validation behavior.
-- `InputAffix` — Provides number input affix configuration.
 - `InputColor` — Provides input color configuration.
 - `Size` — Provides supported input sizes.
 - `InputState` — Provides semantic input states.
 - `Intl.NumberFormat` — Provides locale-aware number formatting.
-- `cn` — Combines number input CSS class names.
 - `useInputContext` — Provides input context and inline validation messaging.
 
 ---
@@ -1404,50 +1121,21 @@ The Number Input uses the following shared types and functionality:
 ## Implementation Notes
 
 - Use `InputNumber` for numeric values.
-- The component internally renders an HTML `input`.
 - The rendered input uses `type="text"` rather than native `type="number"`.
-- The input uses `inputMode="decimal"` for normal numeric values.
-- When `options` are supplied, the input uses `inputMode="text"`.
-- The input uses `role="spinbutton"` for numeric accessibility semantics.
-- Use `step` to control increment and decrement amounts.
-- The default `step` is `1`.
-- Use `showControls` when increment and decrement controls should be displayed.
-- Use `keyboard` to enable or disable Arrow Up and Arrow Down controls.
-- Keyboard controls are enabled by default.
-- Use `mousewheel` to enable mouse-wheel value changes.
-- Mouse-wheel controls are disabled by default.
-- Use `scrubber` to enable drag-based numeric adjustment.
-- Scrubbing is enabled by default.
-- Holding `Shift` while scrubbing increases the value adjustment multiplier.
-- Use `options` when the input should step through a predefined list of values.
-- Options can contain strings or numbers.
-- When `options` are supplied, the first option is used when no current value is available.
-- Options-based stepping moves through the supplied array rather than performing numeric arithmetic.
-- Use `editable` to explicitly control whether direct editing is allowed.
-- When `editable` is not supplied, stepper buttons and options can cause the input to become read-only.
-- Use `readOnly` to explicitly prevent interaction with the input value.
-- Use `disabled` when the input should not be interactive.
-- Use `loading` when the input is waiting for asynchronous data.
-- Use `validationRules` for required, minimum, maximum, and custom numeric validation.
-- `min` and `max` validation rules also constrain keyboard, mouse-wheel and scrubber stepping; `showControls` buttons use the native `min` and `max` props.
-- Stepping only works for uncontrolled inputs; it does not call `onChange`.
+- The input uses `inputMode="decimal"` for normal numeric values, and `inputMode="text"` with `<NumberOption>`s.
+- The input uses `role="spinbutton"` (`role="group"` with `<NumberOption>`s).
+- Use `step` to control increment and decrement amounts; the default is `1`.
+- Write `<NumberControls>` for stacked ▲▼ buttons.
+- Write `<NumberDecrement />` / `<NumberIncrement />` around `<InputControl />` for inline steppers, or in an `<InputGroup>` for attached ones.
+- Write `<NumberScrubber />` for drag-based adjustment; hold `Shift` for larger steps.
+- Write `<NumberOption>` children to step through a fixed list; a `disabled` option is skipped.
+- Use `keyboard` to enable or disable Arrow Up and Arrow Down (on by default).
+- Use `mousewheel` to enable mouse-wheel changes (off by default).
+- Use `editable` to explicitly control whether typing is allowed. Unset, steppers in the field and options make it read-only.
+- Use `readOnly` to prevent any change to the value.
+- Use `validationRules` for required, minimum, maximum, and custom numeric validation. `min` / `max` rules take priority over the `min` / `max` props.
 - Numeric validation receives the numeric value rather than the formatted display string.
-- Use `locale` for locale-specific number formatting.
-- Use `formatOptions` for `Intl.NumberFormat` configuration.
-- Use `formatter` when custom display formatting is required.
-- Use `parser` when custom parsing of user-entered values is required.
-- Use `formatOnBlur` to control formatting when the input loses focus.
-- `formatOnBlur` is enabled by default.
-- The default parser removes unsupported characters while retaining numeric characters, decimal notation, and negative/scientific notation characters.
-- Use `prefix` and `suffix` for supported input-affix content.
-- Use `prefixAddon` and `suffixAddon` for content outside the main input area.
-- Increment and decrement Slot buttons use `action: "increment"` and `action: "decrement"`.
-- When stepper buttons are detected, the Number Input can automatically use read-only stepper behavior.
-- Explicit `editable={true}` can override the automatic stepper read-only behavior.
-- Use `color` for semantic number input styling.
-- Use `size`, `radius`, `spacing`, `appearance`, and `variant` for visual configuration.
-- Use `autoFocus` when the input should receive focus automatically.
-- Use `fullWidth` when the input should occupy the available width.
-- Use `floatingLabel` when floating-label behavior is required.
-- Use `showValidationMessage` when validation feedback should be displayed.
+- Use `locale`, `formatOptions`, `formatter`, `parser` and `formatOnBlur` for formatting and parsing.
+- Use `<InputLabel>` for a floating label and an `<Infotip>` child for contextual help.
+- Use `color`, `size`, `radius`, `spacing`, `appearance`, and `variant` for visual configuration.
 - Native HTML properties such as `id`, `name`, `placeholder`, `required`, `autoComplete`, and event handlers can be passed directly.

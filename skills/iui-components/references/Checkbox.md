@@ -8,14 +8,16 @@ An accessible checkbox with a styled visual indicator, a card layout variant, an
 
 - [Which API do I use?](#which-api-do-i-use)
 - [Import & setup](#import--setup)
+- [Composition](#composition)
 - [Quick usage](#quick-usage)
 - [Composing with parts](#composing-with-parts)
+- [Migrating from `label` / `description`](#migrating-from-label--description)
 - [Props reference](#props-reference)
 - [`CheckboxGroup` props](#checkboxgroup-props)
 - [The "select all" parent checkbox](#the-select-all-parent-checkbox)
-- [Options from data](#options-from-data)
+- [A group from data](#a-group-from-data)
 - [Standalone vs grouped behavior](#standalone-vs-grouped-behavior)
-- [Immediate children only](#immediate-children-only)
+- [Options as children](#immediate-children-only)
 - [Sample JSON configuration](#sample-json-configuration)
 - [Usage examples for every type](#usage-examples-for-every-type)
 - [Accessibility](#accessibility)
@@ -50,15 +52,101 @@ import {
   CheckboxIndicator,
   CheckboxLabel,
   CheckboxDescription,
-  CheckboxSlot,
 } from "@inventive-ui/components/Checkbox";
+import { Addon, Asset } from "@inventive-ui/components";
 // Every part is a named export — there is no dot syntax on Checkbox.
 ```
 
 > [!NOTE]
 > Colors, radius, spacing and typography come from `theme.config.ts`, applied by the bootstrap that `iui init` wires into the app entry. No per-component setup call is needed. See the `iui-setup` and `iui-config` skills.
 
+## Composition
+
+A checkbox is written as parts composed as children of `Checkbox` (or `CheckboxCard`), drawn in the order written: the box only appears where a `CheckboxIndicator` is written, and a `CheckboxLabel` followed by a `CheckboxDescription` stack as one text block. A `Checkbox` with no parts draws just its box.
+
+```text
+CheckboxGroup                   optional: shares selection and name
+└── Checkbox | CheckboxCard
+    ├── CheckboxIndicator       the box, drawn where written
+    ├── Asset …                 icon or flag (or a media part, Addon)
+    └── CheckboxContent         optional: the text column, written out
+        ├── CheckboxLabel
+        └── CheckboxDescription stacked under the label
+```
+
+| Piece                 | What it is                                                                                                    | How you write it                                                                                                             |
+| --------------------- | ------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `CheckboxIndicator`   | The box (or, on a card, the glyph written as its children)                                                    | `<CheckboxIndicator />`; first for box-then-label, last for the reverse                                                      |
+| `CheckboxLabel`       | The label text; names the checkbox and shows the required mark                                                | `<CheckboxLabel>Email me</CheckboxLabel>`                                                                                    |
+| `CheckboxDescription` | Supporting text; the checkbox's `aria-describedby` points at it                                               | `<CheckboxDescription>Weekly</CheckboxDescription>`                                                                          |
+| `CheckboxContent`     | Optional: the text column, written out. Without it, each run of label and description is grouped for you      | `<CheckboxContent className="…">` around the label, description and anything that belongs with them (a badge, a helper line) |
+| `Asset`               | An icon, flag or other package glyph, in the label's colour                                                   | `<Asset value={{ type: "icon", name: "mail" }} />` child                                                                     |
+| Media parts, `Addon`  | `Avatar`, `Kbd`, `BadgeCounter` and the other media parts written directly; any other element in an `<Addon>` | e.g. `<Avatar name="Asha Rao" size="sm" />` or `<Addon>…</Addon>`                                                            |
+| Check / dash icon     | The glyph inside the box when selected / indeterminate                                                        | Drawn for you; change with `checkedIcon`, `indeterminateIcon`                                                                |
+| `CheckboxCard`        | The same checkbox laid out as a selectable card                                                               | `<CheckboxCard>` with the same parts                                                                                         |
+
+```tsx
+<CheckboxGroup aria-label="Notifications" defaultValue={["email"]}>
+  <Checkbox value="email">
+    <CheckboxIndicator />
+    <Asset value={{ type: "icon", name: "mail" }} />
+    <CheckboxLabel>Email</CheckboxLabel>
+    <CheckboxDescription>Weekly digest</CheckboxDescription>
+  </Checkbox>
+</CheckboxGroup>
+```
+
+An `Asset` takes a package glyph in `value` (an asset object such as `{ type: "icon", name: "@check" }`), sized and coloured for the checkbox. The library's media parts (`Avatar`, `Kbd`, `BadgeCounter`…) are written directly, and any other element goes in an `Addon`, drawn as it is.
+
+```tsx
+// An asset: an alias or an asset object
+<Checkbox value="email">
+  <CheckboxIndicator />
+  <Asset value={{ type: "icon", name: "mail" }} />
+  <CheckboxLabel>Email</CheckboxLabel>
+</Checkbox>
+
+// A media part, written directly
+<Checkbox value="asha">
+  <CheckboxIndicator />
+  <Avatar name="Asha Rao" size="sm" />
+  <CheckboxLabel>Asha Rao</CheckboxLabel>
+</Checkbox>
+```
+
+The label and description are grouped into one text column for you. Write `CheckboxContent` only to style that column or to keep something else in it — a badge or helper line would otherwise start a column of its own. Avoid links and buttons there: the column sits inside the control's `<label>`. A label or description left outside a written `CheckboxContent` forms its own column, with a one-time development warning.
+
+```tsx
+// Without CheckboxContent: the column is built for you
+<Checkbox>
+  <CheckboxIndicator />
+  <CheckboxLabel>Email me</CheckboxLabel>
+  <CheckboxDescription>Weekly digest</CheckboxDescription>
+</Checkbox>
+
+// With CheckboxContent: your classes, and a badge kept in the column
+<Checkbox>
+  <CheckboxIndicator />
+  <CheckboxContent className="gap-1">
+    <CheckboxLabel>Email me</CheckboxLabel>
+    <CheckboxDescription>Weekly digest</CheckboxDescription>
+    <BadgeLabel>New</BadgeLabel>
+  </CheckboxContent>
+</Checkbox>
+```
+
+Around the checkbox:
+
+- **`CheckboxGroup`** renders a `<fieldset>` (`role="group"`) that shares selection, `name`, `required`, `disabled` and `appearance` with its checkboxes. Name it with `aria-label` or `aria-labelledby`; it has no `label` prop and draws no legend.
+- A child with `value="parent"` becomes the select-all box. `attached` joins cards into one panel; `maxSelect` limits how many can be checked.
+- For a list from data, map it to `Checkbox` children — see [A group from data](#a-group-from-data).
+
+Parts must sit inside a `Checkbox` (directly or in fragments, not in your own wrapper components). Import `Asset` and `Addon` from the package root.
+
 ## Quick usage
+
+A checkbox is written as parts: `CheckboxIndicator` (the box), `CheckboxLabel` and
+`CheckboxDescription`, in the order they should appear.
 
 ```tsx
 // Standalone controlled checkbox
@@ -66,12 +154,16 @@ function AcceptTerms() {
   const [accepted, setAccepted] = useState(false);
   return (
     <Checkbox
-      label="I agree to the terms and conditions"
-      description="You must accept before continuing."
       checked={accepted}
       onChange={(checked) => setAccepted(checked)}
       required
-    />
+    >
+      <CheckboxIndicator />
+      <CheckboxLabel>I agree to the terms and conditions</CheckboxLabel>
+      <CheckboxDescription>
+        You must accept before continuing.
+      </CheckboxDescription>
+    </Checkbox>
   );
 }
 
@@ -79,47 +171,72 @@ function AcceptTerms() {
 function NotificationPreferences() {
   const [selected, setSelected] = useState(["email"]);
   return (
-    <CheckboxGroup value={selected} onChange={setSelected}>
-      <Checkbox label="Select all" value="parent" />
-      <Checkbox label="Email notifications" value="email" />
-      <Checkbox label="SMS notifications" value="sms" />
-      <Checkbox label="Push notifications" value="push" />
+    <CheckboxGroup
+      aria-label="Notifications"
+      value={selected}
+      onChange={setSelected}
+    >
+      <Checkbox value="parent">
+        <CheckboxIndicator />
+        <CheckboxLabel>Select all</CheckboxLabel>
+      </Checkbox>
+      <Checkbox value="email">
+        <CheckboxIndicator />
+        <CheckboxLabel>Email notifications</CheckboxLabel>
+      </Checkbox>
+      <Checkbox value="sms">
+        <CheckboxIndicator />
+        <CheckboxLabel>SMS notifications</CheckboxLabel>
+      </Checkbox>
     </CheckboxGroup>
   );
 }
 ```
 
+For a list from data, map it to `Checkbox` children — see
+[A group from data](#a-group-from-data).
+
 ## Composing with parts
 
-`Checkbox` and `CheckboxCard` can be built from parts instead of the `label` /
-`description` / `indicator` props. The parts render **in the order you write them**, so
-moving one moves it on screen; a `Label` and `Description` written next to each other stack
-as one text block.
+`Checkbox` and `CheckboxCard` are built from parts — there are no `label` or `description`
+props. The parts render **in the order you write them**, so moving one moves it on screen; a
+`Label` and `Description` written next to each other stack as one text block.
 
 ```tsx
 <CheckboxCard color="brand">
-  <CheckboxSlot slot={{ type: "icon", name: "bolt" }} />
+  <Asset value={{ type: "icon", name: "bolt" }} />
   <CheckboxLabel>Fast delivery</CheckboxLabel>
   <CheckboxDescription>Arrives tomorrow</CheckboxDescription>
   <CheckboxIndicator />
 </CheckboxCard>
 ```
 
-| Part                  | Renders                                                                                                                                                                                        |
-| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `CheckboxIndicator`   | The box — or the card's custom `indicator` asset — styled by the component's props (`selectStyle`, `indicator`), or by its own `variant` / `appearance` / `color` / `selectStyle` (see below). |
-| `CheckboxLabel`       | The label text in the label's type and colour; names the checkbox and shows the required mark.                                                                                                 |
-| `CheckboxDescription` | Supporting text; the checkbox's `aria-describedby` points at it.                                                                                                                               |
-| `CheckboxSlot`        | An asset as `slot` (e.g. `{ type: "icon", … }`) or any children. Draws in the label's colour; an asset is sized to the label's line (16–24px) unless it sets `size`.                           |
+| Part                  | Renders                                                                                                                                                                             |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `CheckboxIndicator`   | The box — or, on a card, the glyph in its children — styled by the component's props (`selectStyle`), or by its own `variant` / `appearance` / `color` / `selectStyle` (see below). |
+| `CheckboxLabel`       | The label text in the label's type and colour; names the checkbox and shows the required mark.                                                                                      |
+| `CheckboxDescription` | Supporting text; the checkbox's `aria-describedby` points at it.                                                                                                                    |
+| `Asset`               | A package glyph as `value` (e.g. `"@mail"`, `{ type: "flag", code: "IN" }`). Draws in the label's colour; an asset is sized to the label's line (16–24px) unless it sets `size`.    |
+| `Addon`               | Any other element or text beside the label, as `children`, drawn as given; `className` styles its wrapper. Media parts (`Avatar`, `Kbd`, `BadgeCounter`…) need no wrapper.          |
 
-`CheckboxLabel`, `CheckboxDescription` and `CheckboxSlot` take `className`, applied after their own classes; `CheckboxIndicator` takes no `className`. The parts read their colours
+`CheckboxLabel`, `CheckboxDescription` and `Asset` take `className`, applied after their own classes; `CheckboxLabel`, `CheckboxDescription` and `CheckboxContent` also take `style`, merged over their own; `CheckboxIndicator` takes `className` and `style` too, on the outermost element it draws (the box's wrapper, or on a card the glyph's). Every part except `Asset` takes `cTag`, which merges `componentConfig.<PartName>[cTag]` (`CheckboxLabel`, `CheckboxDescription`, `CheckboxIndicator`) under its props. The parts read their colours
 from the component, so they follow a card's selected, hover and dark states.
 
-- **Props still work.** With no parts among the children, `label`, `description` and
-  `indicator` draw the control exactly as before.
-- **Cards: row or column.** With parts, `indicator.placement` only chooses the card's
-  direction — `start`/`end` a row, `top`/`bottom` a column. The order is always the order
-  written.
+- **Write the box yourself.** A checkbox with parts draws its box only where a
+  `CheckboxIndicator` is written — leave it out and there is no box. Put it first for the usual
+  box-then-label row, last for a box after the text.
+- **No parts: the box alone.** A `Checkbox` with no parts draws just its box (followed by any
+  other children) — name it with `aria-label`. This is how `Tag` and `ListboxItem` use it.
+- **Always a row.** The box and the text sit in a row, in the order written, on items and
+  cards alike. There is no column layout.
+- **No box on a card.** Leave `CheckboxIndicator` out: selection shows through the card body,
+  and the native input stays focusable, announced and toggleable.
+- **Fragments are fine.** Parts inside `<>…</>` — a conditional branch, a shared constant,
+  nested fragments — count exactly as if written directly. Parts inside a component of your
+  own do not: the checkbox cannot see what it renders.
+- **Empty parts drop out.** A `CheckboxLabel` or `CheckboxDescription` with nothing inside
+  (`{undefined}`, `""`) renders nothing and does not name or describe the checkbox, so an
+  optional field can be written inline: `<CheckboxDescription>{hint}</CheckboxDescription>`.
 - **Styling the box.** `CheckboxIndicator` takes `variant`, `appearance`, `color` and
   `selectStyle` (`{ variant, appearance, color }`, the checked look). They style the box on
   its own: on a card, apart from the card body (the card's `selectStyle` styles the body
@@ -127,13 +244,109 @@ from the component, so they follow a card's selected, hover and dark states.
   This replaces the removed `checkbox` prop:
 
   ```tsx
-  <CheckboxCard label="Pro" selectStyle={{ appearance: "soft" }}>
+  <CheckboxCard selectStyle={{ appearance: "soft" }}>
     <CheckboxIndicator selectStyle={{ appearance: "strong" }} />
     <CheckboxLabel>Pro</CheckboxLabel>
   </CheckboxCard>
   ```
 
+- **A glyph in place of the box.** On a card, an `<Asset>` written inside `CheckboxIndicator`
+  replaces the box, like `TagFilter`'s indicator:
+  `<CheckboxIndicator><Asset value={{ type: "icon", name: "@check" }} /></CheckboxIndicator>`. It is sized to the box
+  unless it sets `size`; any other element draws as given. Text stays text, as in a `Button`:
+  `<CheckboxIndicator>@check</CheckboxIndicator>` shows "@check", with a development warning.
+  The glyph shows only while the card is selected, in the card's text colour, and keeps the
+  box's footprint so the label never moves. Empty children keep the box; a plain checkbox
+  ignores them and draws its box. A `cTag` preset (which can't hold JSX) may give `children`
+  as an `"@alias"` or a descriptor.
+
 - **Inside a checkbox only.** A part used on its own throws an error naming the part.
+- **A slot is never part of the name.** With a `CheckboxLabel`, the input is named from the
+  label text alone (`aria-labelledby`), so an icon or avatar beside it does
+  not leak into what a screen reader announces ("Pro", not "★ Pro").
+
+### Layout
+
+Layout is your CSS, as in Radix or shadcn/ui: the checkbox's `className` lays out its parts.
+The root is a flex row by default, and the parts inherit its direction, alignment and gap; text
+alignment inherits too. Where the box sits is where `<CheckboxIndicator />` is written.
+
+```tsx
+{
+  /* Top: stacked, box first */
+}
+<Checkbox className="flex-col items-center text-center">
+  <CheckboxIndicator />
+  <CheckboxLabel>Push</CheckboxLabel>
+</Checkbox>;
+
+{
+  /* End: a row, box last */
+}
+<Checkbox>
+  <CheckboxLabel>Push</CheckboxLabel>
+  <CheckboxIndicator />
+</Checkbox>;
+```
+
+In a row the box lines up with the label's first line; stacked, it drops that alignment. It
+follows the layout the CSS actually produces, breakpoint variants (`md:flex-row`) included.
+
+### `CheckboxLabel` and `CheckboxDescription` props
+
+Both parts are a [`Text`](Text.md) and take Text's props (all but
+`htmlFor`): `as`, `size`, `weight`, `color`, `align`, `overflow`, `italic`,
+`underline`, `strikethrough`, `block`, `fontFamily`, `lineHeight`, `letterSpacing`,
+`textTransform` and any HTML attribute, beside `cTag`, `className`, `style` and `children`.
+A prop left unset keeps the part's own look:
+
+| Prop       | `CheckboxLabel`                                                      | `CheckboxDescription`                          |
+| ---------- | -------------------------------------------------------------------- | ---------------------------------------------- |
+| `as`       | `"span"`                                                             | `"span"`                                       |
+| `size`     | the label size for the checkbox's `size` (with its line height)      | the description size for the checkbox's `size` |
+| `weight`   | `"regular"`; a card's label is semibold                              | `"regular"`                                    |
+| `color`    | the label's own colour in every state (selected, hover, dark)        | the description's own colour in every state    |
+| `align`    | inherited from the checkbox (a `text-center` on it reaches the text) | inherited from the checkbox                    |
+| `overflow` | `"wrap"`                                                             | `"wrap"`                                       |
+
+A Text prop you set replaces the part's own look for that property only: `size="lg"` drops
+the part's size and line height, `color="danger"` its colours in every state, `align` the
+inherited alignment. The parts take no `variant`: set `size`, `weight` and the rest directly.
+`cTag` reads `componentConfig.CheckboxLabel` / `componentConfig.CheckboxDescription`,
+never `componentConfig.Text`. The part keeps its own `id`, which the checkbox's
+`aria-labelledby` / `aria-describedby` point at. Both sit inside the checkbox's `<label>`, so
+keep `as` to an inline element (`span`, `strong`, `em`, `b`, `i`, `small`, `mark`, `code`,
+`cite`): a `div`, `p`, heading or `label` inside a `<label>` is invalid HTML. The `h1`–`h6`, `body`, `body2`
+variants set a heading or `<p>` element of their own: pass `as="span"` with them.
+
+#### `CheckboxLabel` form props
+
+Like [`Label`](Label.md), the label also takes the form props:
+
+| Prop             | Type      | Default                  | Description                                                                               |
+| ---------------- | --------- | ------------------------ | ----------------------------------------------------------------------------------------- |
+| `htmlFor`        | `string`  | —                        | Renders a native `<label for>` pointing at the control with this id.                      |
+| `required`       | `boolean` | the control's `required` | Shows the required mark: a `*` in the danger colour, and "(required)" for screen readers. |
+| `invalid`        | `boolean` | `false`                  | Paints the label in the danger colour, unless it sets its own `color`.                    |
+| `visuallyHidden` | `boolean` | `false`                  | Hides the label visually; it still names the control for assistive technology.            |
+
+## Migrating from `label` / `description`
+
+The `label` and `description` props are removed. A checkbox that still receives them (untyped
+code, JSON, a `cTag` preset) ignores them, keeps them off the `<input>`, and logs one development
+warning.
+
+| Before                                                     | After                                                                                  |
+| ---------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `<Checkbox label="Email" />`                               | `<Checkbox><CheckboxIndicator /><CheckboxLabel>Email</CheckboxLabel></Checkbox>`       |
+| `<Checkbox label="Email" description="Weekly" />`          | add `<CheckboxDescription>Weekly</CheckboxDescription>` after the label                |
+| `<CheckboxCard label="Pro" />` (box at the end by default) | `<CheckboxCard><CheckboxLabel>Pro</CheckboxLabel><CheckboxIndicator /></CheckboxCard>` |
+| `indicator={{ placement: "start" }}` on a card             | write `<CheckboxIndicator />` first                                                    |
+| `<Checkbox label={maybe} />`                               | `<CheckboxLabel>{maybe}</CheckboxLabel>` — an empty part renders nothing               |
+| `{...item}` spreading `{ value, label, description }`      | destructure `label` / `description` and write the parts                                |
+| A checkbox named by `label` alone, with no visible text    | `aria-label`                                                                           |
+
+`CheckboxGroup`'s own `label` was removed too — see [Naming the group](#naming-the-group).
 
 ## Props reference
 
@@ -141,52 +354,50 @@ Shared by `Checkbox` and `CheckboxCard` (`CheckboxProps`, which also extends nat
 
 ### Content
 
-| Prop          | Type              | Required | Default             | Description                                                                  |
-| ------------- | ----------------- | -------- | ------------------- | ---------------------------------------------------------------------------- |
-| `label`       | `string`          | No       | —                   | Text label next to the checkbox.                                             |
-| `description` | `string`          | No       | —                   | Secondary helper text under the label.                                       |
-| `children`    | `React.ReactNode` | No       | —                   | Extra custom content rendered after the label/description block.             |
-| `checkedIcon` | `AssetOrNode`     | No       | built-in check icon | Overrides the icon shown only in the **selected** (not indeterminate) state. |
+| Prop          | Type              | Required | Default             | Description                                                                                                                                                                                                            |
+| ------------- | ----------------- | -------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `children`    | `React.ReactNode` | No       | —                   | The parts — `CheckboxIndicator`, `CheckboxLabel`, `CheckboxDescription`, `Asset` — in the order they appear (see [Composing with parts](#composing-with-parts)). With no parts, the box alone, then any other content. |
+| `checkedIcon` | `AssetOrNode`     | No       | built-in check icon | Overrides the icon shown only in the **selected** (not indeterminate) state.                                                                                                                                           |
 
 ### Appearance
 
-| Prop                  | Type                                                                                                               | Required | Default                                                                              | Description                                                                                                                                                                                                                                          |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------ | -------- | ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `variant`             | `"outline" \| "solid" \| "solid-outline"`                                                                          | No       | `"outline"`                                                                          | Variant of the **unselected** box (on `CheckboxCard`, the unselected card body). The checked variant comes from `selectStyle.variant` — unset, a box checks solid and a card solid-outline.                                                          |
-| `appearance`          | `"soft" \| "onColor"` (item, group and card)                                                                       | No       | `"soft"` — items and cards rest soft (strong is a selected look; soft always adapts) | Look of the **unselected** state only. The checked look comes from `selectStyle.appearance` (`"strong"` \| `"soft"` \| `"dualTone"` \| `"onColor"`); left unset, an item checks strong, a card soft, and an `appearance="onColor"` checkbox onColor. |
-| `color`               | `string`                                                                                                           | No       | `"neutral"`                                                                          | Colour of the **unselected** state. The checked colour comes from `selectStyle.color`, else the theme's global colour — never from `color`.                                                                                                          |
-| `size`                | `"xs" \| "sm" \| "base" \| "lg" \| "xl"`                                                                           | No       | `"base"`                                                                             | Checkbox size. The default is `base`.                                                                                                                                                                                                                |
-| `radius`              | `"none" \| "sm" \| "md" \| "lg" \| "full"`                                                                         | No       | theme radius                                                                         | Corner radius preset for the box (and the card body), overriding the theme's global radius. `full` stops at a soft square, so a checkbox never reads as a radio.                                                                                     |
-| `spacing`             | `"compact" \| "standard" \| "spacious"`                                                                            | No       | theme spacing                                                                        | Density preset, overriding the theme's global spacing. Drives the gap between the box and its label, and the card's padding.                                                                                                                         |
-| `className` / `style` | `string` / `React.CSSProperties`                                                                                   | No       | —                                                                                    | Extra classes / inline style overrides.                                                                                                                                                                                                              |
-| `invalid`             | `boolean`                                                                                                          | No       | `false`                                                                              | Forces the error/danger visual state. Also set automatically when a `required` checkbox is unchecked after interaction.                                                                                                                              |
-| `selectStyle`         | `{ variant?, appearance?, color? }`                                                                                | No       | —                                                                                    | The **checked** (and indeterminate) look. Unset fields fall back to the defaults — box solid strong, card solid-outline soft, the theme colour — not to the top-level props.                                                                         |
-| `hoverStyle`          | `{ variant?, appearance?, color?, icon?: boolean }`                                                                | No       | —                                                                                    | Overrides visuals on hover. `icon: true` shows a preview tick on hover while unselected.                                                                                                                                                             |
-| `indicator`           | `{ type?: "default" \| "none"; placement?: … }` \| asset `& { placement?: "start" \| "end" \| "top" \| "bottom" }` | No       | `type: "default"`, `placement: "start"` (`"end"` for `CheckboxCard`)                 | Card-only `type: "none"` drops the box; selection shows through the card body. Card-only asset (e.g. `{ type: "icon", name: "@check" }`) replaces the box and shows only while selected, in the card's text colour. Items always draw the box.       |
+| Prop                  | Type                                                                                                                  | Required | Default                                                                              | Description                                                                                                                                                                                                                                                |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `variant`             | `"outline" \| "solid" \| "solid-outline"`                                                                             | No       | `"outline"`                                                                          | Variant of the **unselected** box (on `CheckboxCard`, the unselected card body). The checked variant comes from `selectStyle.variant` — unset, a box checks solid and a card solid-outline.                                                                |
+| `appearance`          | `"soft" \| "onColor"` (item, group and card)                                                                          | No       | `"soft"` — items and cards rest soft (strong is a selected look; soft always adapts) | Look of the **unselected** state only. The checked look comes from `selectStyle.appearance` (`"strong"` \| `"soft"` \| `"dualTone"` \| `"onColor"`); left unset, an item checks strong, a card soft, and an `appearance="onColor"` checkbox onColor.       |
+| `color`               | `string`                                                                                                              | No       | `"neutral"`                                                                          | Colour of the **unselected** state. The checked colour comes from `selectStyle.color`, else the theme's global colour — never from `color`.                                                                                                                |
+| `size`                | `"xs" \| "sm" \| "base" \| "lg" \| "xl"`                                                                              | No       | `"base"`                                                                             | Checkbox size. The default is `base`.                                                                                                                                                                                                                      |
+| `radius`              | `"none" \| "sm" \| "md" \| "lg" \| "full"`                                                                            | No       | theme radius                                                                         | Corner radius preset for the box (and the card body), overriding the theme's global radius. `full` stops at a soft square, so a checkbox never reads as a radio.                                                                                           |
+| `spacing`             | `"compact" \| "standard" \| "spacious"`                                                                               | No       | theme spacing                                                                        | Density preset, overriding the theme's global spacing. Drives the gap between the box and its label, and the card's padding.                                                                                                                               |
+| `className` / `style` | `string` / `React.CSSProperties`                                                                                      | No       | —                                                                                    | Extra classes / inline style overrides.                                                                                                                                                                                                                    |
+| `invalid`             | `boolean`                                                                                                             | No       | `false`                                                                              | Forces the error/danger visual state. Also set automatically when a `required` checkbox is unchecked after interaction.                                                                                                                                    |
+| `selectStyle`         | `{ variant?, appearance?, color? }`                                                                                   | No       | —                                                                                    | The **checked** (and indeterminate) look. Unset fields fall back to the defaults — box solid strong, card solid-outline soft, the theme colour — not to the top-level props.                                                                               |
+| `hoverStyle`          | `Checkbox`: `{ indicatorPreview?: boolean }` · `CheckboxCard`: `{ variant?, appearance?, color?, indicatorPreview? }` | No       | —                                                                                    | Hover behaviour. `indicatorPreview: true` shows a preview tick on hover while unselected. On `CheckboxCard`, `variant` / `appearance` / `color` set the look the card body hovers into; a plain checkbox has no body, so it takes only `indicatorPreview`. |
 
 ### Behavior
 
-| Prop                 | Type                                                         | Required | Default                                      | Description                                                                                                                                                                |
-| -------------------- | ------------------------------------------------------------ | -------- | -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `value`              | `string \| undefined`                                        | No       | —                                            | This checkbox's value within a group. The sentinel value **`"parent"`** turns it into a select-all control — see [below](#the-select-all-parent-checkbox).                 |
-| `checked`            | `boolean`                                                    | No       | —                                            | Controlled checked state for **standalone** use (ignored inside a `CheckboxGroup` — checked state there is derived from whether `value` is in the group's selected array). |
-| `defaultChecked`     | `boolean`                                                    | No       | `false`                                      | Initial checked state for **standalone uncontrolled** use.                                                                                                                 |
-| `indeterminate`      | `boolean`                                                    | No       | `false`                                      | Shows the indeterminate state. Pick its icon with `indeterminateIcon`. Ignored on grouped children (the group computes indeterminate itself only for the `"parent"` item). |
-| `indeterminateIcon`  | `string` (built-ins: `"dash"`, `"square"`, or any icon name) | No       | `"dash"`                                     | The icon drawn in the indeterminate state, on the box and on `CheckboxCard`. It does not turn the state on.                                                                |
-| `onChange`           | `(checked: boolean, value?: string) => void`                 | No       | —                                            | Fires on toggle. Inside a group, also drives the group's `onChange`.                                                                                                       |
-| `disabled`           | `boolean`                                                    | No       | `false`                                      | Disables this checkbox. Combined with the group's `disabled` via OR.                                                                                                       |
-| `readOnly`           | `boolean`                                                    | No       | `false`                                      | Non-interactive without the dimmed "disabled" look — blocks changes, no focus ring or hover/active feedback.                                                               |
-| `required`           | `boolean`                                                    | No       | inherited from `CheckboxGroup`, else `false` | Marks the input `required`. If left unchecked after an interaction, the checkbox auto-enters an error (`invalid`) state until re-checked.                                  |
-| `name`               | `string`                                                     | No       | inherited from `CheckboxGroup` if present    | Native `name` attribute.                                                                                                                                                   |
-| `onFocus` / `onBlur` | `(e: React.FocusEvent<HTMLInputElement>) => void`            | No       | —                                            | Native focus/blur handlers.                                                                                                                                                |
-| `tabIndex`           | `number`                                                     | No       | `0` (`-1` if disabled)                       | Normally managed automatically by `CheckboxGroup`'s roving-tabindex.                                                                                                       |
+| Prop                 | Type                                              | Required | Default                                      | Description                                                                                                                                                                                                                                                                            |
+| -------------------- | ------------------------------------------------- | -------- | -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `value`              | `string \| undefined`                             | No       | —                                            | The value submitted with the form when checked, and this checkbox's identifier within a group. It does **not** set the checked state — `checked` / `defaultChecked` do. The sentinel **`"parent"`** turns it into a select-all control — see [below](#the-select-all-parent-checkbox). |
+| `checked`            | `boolean`                                         | No       | —                                            | Controlled checked state for **standalone** use (ignored inside a `CheckboxGroup` — checked state there is derived from whether `value` is in the group's selected array).                                                                                                             |
+| `defaultChecked`     | `boolean`                                         | No       | `false`                                      | Initial checked state for **standalone uncontrolled** use.                                                                                                                                                                                                                             |
+| `indeterminate`      | `boolean`                                         | No       | `false`                                      | Shows the indeterminate state. Pick its icon with `indeterminateIcon`. Ignored on grouped children (the group computes indeterminate itself only for the `"parent"` item).                                                                                                             |
+| `indeterminateIcon`  | `"dash" \| "square" \| AssetOrNode`               | No       | `"dash"`                                     | The icon drawn in the indeterminate state, on the box and on `CheckboxCard`: a built-in, any icon name, an asset object or an element (the same forms as `checkedIcon`). It does not turn the state on.                                                                                |
+| `onChange`           | `(checked: boolean, value?: string) => void`      | No       | —                                            | Fires on toggle. Inside a group, also drives the group's `onChange`.                                                                                                                                                                                                                   |
+| `disabled`           | `boolean`                                         | No       | `false`                                      | Disables this checkbox. Combined with the group's `disabled` via OR.                                                                                                                                                                                                                   |
+| `readOnly`           | `boolean`                                         | No       | `false`                                      | Non-interactive without the dimmed "disabled" look — blocks changes, no focus ring or hover/active feedback.                                                                                                                                                                           |
+| `required`           | `boolean`                                         | No       | inherited from `CheckboxGroup`, else `false` | Marks the input `required`. If left unchecked after an interaction, the checkbox auto-enters an error (`invalid`) state until re-checked.                                                                                                                                              |
+| `name`               | `string`                                          | No       | inherited from `CheckboxGroup` if present    | Native `name` attribute.                                                                                                                                                                                                                                                               |
+| `onFocus` / `onBlur` | `(e: React.FocusEvent<HTMLInputElement>) => void` | No       | —                                            | Native focus/blur handlers.                                                                                                                                                                                                                                                            |
+| `ref`                | `React.Ref<HTMLInputElement>`                     | No       | —                                            | Forwarded to the inner `<input type="checkbox">`, not the root wrapper — so `focus()`, `checked` and form APIs work on it directly.                                                                                                                                                    |
+| `tabIndex`           | `number`                                          | No       | `0` (`-1` if disabled)                       | Normally managed automatically by `CheckboxGroup`'s roving-tabindex.                                                                                                                                                                                                                   |
 
 ### Element / accessibility
 
-| Prop                                                  | Type     | Required | Default                               | Description                                                                                                                                            |
-| ----------------------------------------------------- | -------- | -------- | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `id`                                                  | `string` | No       | auto-generated (`checkbox-{useId()}`) | Explicit ID — recommended for SSR to avoid hydration mismatches.                                                                                       |
-| `aria-label` / `aria-labelledby` / `aria-describedby` | `string` | No       | —                                     | ARIA attributes on the native `<input type="checkbox">`. `aria-describedby` auto-combines with the description element's ID when `description` is set. |
+| Prop                                                  | Type     | Required | Default                               | Description                                                                                                                                                |
+| ----------------------------------------------------- | -------- | -------- | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`                                                  | `string` | No       | auto-generated (`checkbox-{useId()}`) | Explicit ID — recommended for SSR to avoid hydration mismatches.                                                                                           |
+| `aria-label` / `aria-labelledby` / `aria-describedby` | `string` | No       | —                                     | ARIA attributes on the native `<input type="checkbox">`. `aria-describedby` auto-combines with the ID of a `CheckboxDescription` part when one is written. |
 
 ### Others
 
@@ -196,35 +407,43 @@ Shared by `Checkbox` and `CheckboxCard` (`CheckboxProps`, which also extends nat
 
 ## `CheckboxGroup` props
 
-| Prop                                                  | Type                                          | Required | Default           | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| ----------------------------------------------------- | --------------------------------------------- | -------- | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `children`                                            | `React.ReactNode`                             | No       | —                 | `Checkbox` / `CheckboxCard` elements, as **immediate** children (needed unless you pass `options`) — see the note under [Immediate children only](#immediate-children-only).                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `label`                                               | `React.ReactNode`                             | No       | —                 | Visible group label, rendered as the fieldset's `<legend>`. The group is `aria-labelledby` it unless you pass `aria-label` or `aria-labelledby`.                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| `value`                                               | `string[] \| undefined`                       | No       | —                 | Controlled array of selected values. Pair with `onChange`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `defaultValue`                                        | `string[]`                                    | No       | `[]`              | Initial selected values for uncontrolled usage. Don't combine with `value`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| `onChange`                                            | `(val: string[]) => void`                     | No       | —                 | Fires when selection changes.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `className`                                           | `string`                                      | No       | —                 | Lays the group out. Unset, the items stack in a column; `flex-row` lines them up, `flex-row flex-wrap gap-4` wraps them, `grid grid-cols-2` makes a grid. Equal-width columns: use a grid.                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `attached`                                            | `boolean`                                     | No       | `false`           | Joins card children into one panel, whatever the `className` layout (a row, a column or a grid): no gap (a `gap-*` in `className` is overridden), shared edges, and only the panel's outer corners rounded, including under a short last row. In a flex row the cards share each line equally (`flex-1`; a card `className` such as `flex-none` or `basis-*` overrides it, and a card `min-w-*` sets where `flex-wrap` breaks). The group measures where the cards landed and re-measures when it resizes; before that (on the server) every corner is square. No effect on plain checkboxes. |
-| `maxSelect`                                           | `number`                                      | No       | — (no limit)      | Most options checked at once. At the limit, unchecked options become unavailable — `aria-disabled` with the disabled look, but still focusable — until one is unchecked; checked ones can always be unchecked. A select-all (`value="parent"`) can't select all when there are more options than the limit, but still clears. Controlled and uncontrolled.                                                                                                                                                                                                                                    |
-| `onLimitReached`                                      | `(value: string[]) => void`                   | No       | —                 | Fires with the current values when `maxSelect` refuses a check — e.g. to show a hint.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| `appearance`                                          | `"soft" \| "onColor"`                         | No       | —                 | Unselected look for every `Checkbox` / `CheckboxCard` child; a child's own `appearance` wins.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `disabled`                                            | `boolean`                                     | No       | `false`           | Disables every checkbox in the group.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| `required`                                            | `boolean`                                     | No       | `false`           | Propagated to children via context (unless a child sets its own `required`).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `name`                                                | `string`                                      | No       | —                 | Native `name` shared by checkboxes in the group.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| `aria-label` / `aria-labelledby` / `aria-describedby` | `string`                                      | No       | —                 | Accessible name/description for the `<fieldset>`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| `cTag`                                                | `string`                                      | No       | —                 | Looks up `componentConfig.CheckboxGroup[cTag]` from `IUIContext` and merges it under the group's own props.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| `options`                                             | `CheckboxGroupItem[] \| object[]`             | No       | —                 | Options as data, rendered as `<Checkbox>`s **before** any `children`. Entries may use any key names when `fieldNames` maps them. See [Options from data](#options-from-data).                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `fieldNames`                                          | `{ value?, label?, description?, disabled? }` | No       | default key names | Which keys of each `options` entry hold the value, label, description and disabled flag. Unset keys keep their defaults.                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| Prop                                                  | Type                             | Required | Default      | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| ----------------------------------------------------- | -------------------------------- | -------- | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `children`                                            | `React.ReactNode`                | No       | —            | `Checkbox` / `CheckboxCard` elements, written directly or inside fragments — see [Options as children](#immediate-children-only).                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `value`                                               | `string[] \| undefined`          | No       | —            | Controlled array of selected values. Pair with `onChange`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `defaultValue`                                        | `string[]`                       | No       | `[]`         | Initial selected values for uncontrolled usage. Don't combine with `value`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `onChange`                                            | `(val: string[]) => void`        | No       | —            | Fires when selection changes.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `className`                                           | `string`                         | No       | —            | Lays the group out. Unset, the items stack in a column; `flex-row` lines them up, `flex-row flex-wrap gap-4` wraps them, `grid grid-cols-2` makes a grid. Equal-width columns: use a grid.                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `attached`                                            | `boolean`                        | No       | `false`      | Joins card children into one panel, whatever the `className` layout (a row, a column or a grid): no gap (a `gap-*` in `className` is overridden), shared edges, and only the panel's outer corners rounded, including under a short last row. In a flex row the cards share each line equally (`flex-1`; a card `className` such as `flex-none` or `basis-*` overrides it, and a card `min-w-*` sets where `flex-wrap` breaks). The group measures where the cards landed and re-measures when it resizes; before that (on the server) every corner is square. No effect on plain checkboxes. |
+| `maxSelect`                                           | `number`                         | No       | — (no limit) | Most options checked at once. At the limit, unchecked options become unavailable — `aria-disabled` with the disabled look, but still focusable — until one is unchecked; checked ones can always be unchecked. A select-all (`value="parent"`) can't select all when there are more options than the limit, but still clears. Controlled and uncontrolled.                                                                                                                                                                                                                                    |
+| `onLimitReached`                                      | `(value: string[]) => void`      | No       | —            | Fires with the current values when `maxSelect` refuses a check — e.g. to show a hint.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `appearance`                                          | `"soft" \| "onColor"`            | No       | —            | Unselected look for every `Checkbox` / `CheckboxCard` child; a child's own `appearance` wins.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `disabled`                                            | `boolean`                        | No       | `false`      | Disables every checkbox in the group.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `required`                                            | `boolean`                        | No       | `false`      | Propagated to children via context (unless a child sets its own `required`).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `name`                                                | `string`                         | No       | —            | Native `name` shared by checkboxes in the group.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `aria-label` / `aria-labelledby` / `aria-describedby` | `string`                         | No       | —            | Accessible name/description for the `<fieldset>`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `cTag`                                                | `string`                         | No       | —            | Looks up `componentConfig.CheckboxGroup[cTag]` from `IUIContext` and merges it under the group's own props.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `ref`                                                 | `React.Ref<HTMLFieldSetElement>` | No       | —            | The group's `<fieldset>`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| native attributes                                     | `React.FieldsetHTMLAttributes`   | No       | —            | `id`, `title`, `data-*`, event handlers and the rest land on the `<fieldset>`. `name` and `disabled` stay the group's own (they reach each checkbox); a caller's `onKeyDown` runs before the group's arrow keys.                                                                                                                                                                                                                                                                                                                                                                              |
 
 > [!WARNING]
-> **What reaches the group.** `style` goes on the group's `<fieldset>`; in an `attached` group its `gap`/`rowGap`/`columnGap` are overridden to `0`, like a `gap-*` class. `appearance` reaches every `Checkbox`/`CheckboxCard` child (a child's own prop wins). The per-checkbox `indicator` and `indeterminateIcon` are not group props: set them on each child (or on `options` entries).
+> **What reaches the group.** `style` goes on the group's `<fieldset>`; in an `attached` group its `gap`/`rowGap`/`columnGap` are overridden to `0`, like a `gap-*` class. `appearance` reaches every `Checkbox`/`CheckboxCard` child (a child's own prop wins). The per-checkbox `indeterminateIcon` is not a group prop: set it on the select-all checkbox.
 
-**Group label.** Pass `label` to show a visible label: it renders as the fieldset's `<legend>`, and the group (`role="group"`) is `aria-labelledby` it, so screen readers announce the label when focus enters the group. Your own `aria-labelledby` (e.g. pointing at a heading) or `aria-label` wins over it. Without any of the three, the group has no name.
+### Naming the group
+
+`CheckboxGroup` has no `label` prop and draws no `<legend>`. Name the group (`role="group"`) with `aria-label`, or render your own heading — any element, styled as you like — and point `aria-labelledby` at it, so screen readers announce it when focus enters the group. Without either, the group has no name, and development logs a warning.
 
 ```tsx
-<CheckboxGroup label="Pizza toppings" defaultValue={["cheese"]}>
-  <Checkbox value="cheese" label="Cheese" />
-  <Checkbox value="olives" label="Olives" />
+<Text id="toppings-label" weight="medium">Pizza toppings</Text>
+<CheckboxGroup aria-labelledby="toppings-label" defaultValue={["cheese"]}>
+  <Checkbox value="cheese">
+    <CheckboxIndicator />
+    <CheckboxLabel>Cheese</CheckboxLabel>
+  </Checkbox>
+  <Checkbox value="olives">
+    <CheckboxIndicator />
+    <CheckboxLabel>Olives</CheckboxLabel>
+  </Checkbox>
 </CheckboxGroup>
 ```
 
@@ -238,40 +457,50 @@ Give any child of `CheckboxGroup` `value="parent"` and it becomes a computed sel
 - It's excluded from its own "all values" calculation — `"parent"` is filtered out automatically, so it never counts itself.
 
 ```tsx
-<CheckboxGroup value={selected} onChange={setSelected}>
-  <Checkbox label="Select all" value="parent" />
-  <Checkbox label="Option A" value="a" />
-  <Checkbox label="Option B" value="b" />
-  <Checkbox label="Option C" value="c" />
+<CheckboxGroup aria-label="Options" value={selected} onChange={setSelected}>
+  <Checkbox value="parent">
+    <CheckboxIndicator />
+    <CheckboxLabel>Select all</CheckboxLabel>
+  </Checkbox>
+  <Checkbox value="a">
+    <CheckboxIndicator />
+    <CheckboxLabel>Option A</CheckboxLabel>
+  </Checkbox>
+  <Checkbox value="b">
+    <CheckboxIndicator />
+    <CheckboxLabel>Option B</CheckboxLabel>
+  </Checkbox>
 </CheckboxGroup>
 ```
 
 Passing `indeterminate`/`checked` directly to the `value="parent"` item has no effect — those are computed by the group, not read from props, for that one item.
 
-## Options from data
+## A group from data
 
-Pass `options` instead of (or before) `children` when the options come from data. When the server's keys differ, map them with `fieldNames` — no reshaping on the frontend:
+`CheckboxGroup` takes `Checkbox` / `CheckboxCard` children only — there is no `options` prop.
+Map the data to children; your own `.map` renames the server's keys, so no reshaping is needed:
 
 ```tsx
-// API response: [{ id: 1, name: "Free", summary: "For hobbyists" }, { id: 2, name: "Pro", locked: true }]
-<CheckboxGroup
-  aria-label="Plans"
-  options={plans}
-  fieldNames={{
-    value: "id",
-    label: "name",
-    description: "summary",
-    disabled: "locked",
-  }}
-  onChange={setPlans}
-/>
+// API response:
+// [{ id: 1, name: "Free", summary: "For hobbyists", icon: { type: "icon", name: "savings" } },
+//  { id: 2, name: "Pro", locked: true, icon: { type: "icon", name: "bolt" } }]
+<CheckboxGroup aria-label="Plans" onChange={setPlans}>
+  {plans.map((plan) => (
+    <Checkbox key={plan.id} value={String(plan.id)} disabled={plan.locked}>
+      <CheckboxIndicator />
+      {plan.icon && <Asset value={plan.icon} />}
+      <CheckboxLabel>{plan.name}</CheckboxLabel>
+      {plan.summary && (
+        <CheckboxDescription>{plan.summary}</CheckboxDescription>
+      )}
+    </Checkbox>
+  ))}
+</CheckboxGroup>
 ```
 
-- **Values are strings.** Numeric ids are stringified (`1` → `"1"`), so `value`, `defaultValue` and `onChange` use strings.
-- **Only the four mapped fields are read.** Extra server keys (`id`, `createdAt`, …) never reach the rendered option or the DOM. For per-option styling (`color`, `selectStyle`, cards), write `<Checkbox>` children instead.
-- **An entry without a value is skipped**, with a development warning naming its index.
-- **`options` render first, then `children`**, as one group — keyboard navigation and selection cover both.
-- **A mapped value of `"parent"` is the select-all checkbox**, exactly as with children.
+- **Values are strings.** Stringify numeric ids (`String(plan.id)`), so `value`, `defaultValue` and `onChange` use strings.
+- **Every option is a full `Checkbox`**, so per-option `color`, `selectStyle`, cards and any parts work as written.
+- **A child with `value="parent"` is the select-all checkbox**, mapped or written.
 
 ## Standalone vs grouped behavior
 
@@ -284,9 +513,11 @@ Pass `options` instead of (or before) `children` when the options come from data
 
 <a id="slot-rendered-children"></a>
 
-## Immediate children only
+## Options as children
 
-`CheckboxGroup` works on its **immediate** `Checkbox` / `CheckboxCard` children. Group state reaches them through two channels:
+`CheckboxGroup` works on the `Checkbox` / `CheckboxCard` elements written as its children —
+directly, or inside fragments (`<>…</>`) at any depth, which it opens up. Group state reaches
+them through two channels:
 
 | What                                            | Channel                      | Why                                                                               |
 | ----------------------------------------------- | ---------------------------- | --------------------------------------------------------------------------------- |
@@ -294,7 +525,7 @@ Pass `options` instead of (or before) `children` when the options come from data
 | Roving `tabIndex`, effective `disabled`         | Props cloned onto each child | The group's `disabled` is OR-ed with the child's, so a disabled group always wins |
 
 > [!NOTE]
-> The group reads `value`/`disabled` off the top-level props of its **immediate** children. Wrapping a checkbox in an extra `<div>` (or any other element) hides it from `allValues`, which breaks the `value="parent"` select-all count and arrow-key navigation. Use `className` on the group for layout instead. To build options from data, map them to `<Checkbox>` elements directly (see [Sample JSON configuration](#sample-json-configuration)).
+> The group reads `value`/`disabled` off the top-level props of each option — written directly or inside fragments. Wrapping a checkbox in an extra `<div>` or in a component of your own hides it from `allValues`, which breaks the `value="parent"` select-all count and arrow-key navigation: the group cannot see inside an element until it renders. Use `className` on the group for layout instead. To build options from data, pass them as `options` (see [Options from data](#options-from-data)), or map them to `<Checkbox>` elements directly (see [Sample JSON configuration](#sample-json-configuration)).
 
 ## Sample JSON configuration
 
@@ -306,6 +537,8 @@ Pass `options` instead of (or before) `children` when the options come from data
   { "value": "option4", "label": "Option 4", "description": "Description 4" }
 ]
 ```
+
+Map the entries to checkboxes, adding a select-all or hand-written children as you need:
 
 ```tsx
 import options from "@inventive-ui/components";
@@ -319,9 +552,16 @@ function OptionsForm() {
       onChange={setSelected}
       aria-label="Choose options"
     >
-      <Checkbox label="Select all" value="parent" />
-      {options.map((opt) => (
-        <Checkbox key={opt.value} {...opt} />
+      <Checkbox value="parent">
+        <CheckboxIndicator />
+        <CheckboxLabel>Select all</CheckboxLabel>
+      </Checkbox>
+      {options.map(({ value, label, description }) => (
+        <Checkbox key={value} value={value}>
+          <CheckboxIndicator />
+          <CheckboxLabel>{label}</CheckboxLabel>
+          <CheckboxDescription>{description}</CheckboxDescription>
+        </Checkbox>
       ))}
     </CheckboxGroup>
   );
@@ -330,67 +570,105 @@ function OptionsForm() {
 
 ## Usage examples for every type
 
+Each item below is written with its parts; `…` stands for
+`<CheckboxIndicator /><CheckboxLabel>…</CheckboxLabel>`.
+
 ```tsx
 // Variants (explicit — overrides the checked-state-based default)
-<Checkbox label="Outline" variant="outline" />
-<Checkbox label="Solid" variant="solid" />
-<Checkbox label="Solid Outline" variant="solid-outline" />
+<Checkbox variant="outline">
+  <CheckboxIndicator />
+  <CheckboxLabel>Outline</CheckboxLabel>
+</Checkbox>
+<Checkbox variant="solid">…</Checkbox>
+<Checkbox variant="solid-outline">…</Checkbox>
 
 // Appearances — `appearance` is the unselected look; `selectStyle` the checked one
-<Checkbox label="Soft" appearance="soft" />
-<Checkbox label="On Color" appearance="onColor" />
-<Checkbox label="Soft, checks strong" appearance="soft" selectStyle={{ appearance: "strong" }} />
-<CheckboxCard label="Dual Tone Card" selectStyle={{ appearance: "dualTone" }} />
+<Checkbox appearance="soft">…</Checkbox>
+<Checkbox appearance="onColor">…</Checkbox>
+<Checkbox appearance="soft" selectStyle={{ appearance: "strong" }}>…</Checkbox>
+<CheckboxCard selectStyle={{ appearance: "dualTone" }}>
+  <CheckboxLabel>Dual Tone Card</CheckboxLabel>
+  <CheckboxIndicator />
+</CheckboxCard>
 
 // Sizes
-{["xs", "sm", "base", "lg", "xl"].map((size) => (
-  <Checkbox key={size} size={size} label={size.toUpperCase()} />
+{(["xs", "sm", "base", "lg", "xl"] as const).map((size) => (
+  <Checkbox key={size} size={size}>
+    <CheckboxIndicator />
+    <CheckboxLabel>{size.toUpperCase()}</CheckboxLabel>
+  </Checkbox>
 ))}
 
 // States
-<Checkbox label="Disabled" disabled />
-<Checkbox label="Read-only" readOnly checked />
-<Checkbox label="Invalid" invalid />
-<Checkbox label="Required" required />
+<Checkbox disabled>…</Checkbox>
+<Checkbox readOnly checked>…</Checkbox>
+<Checkbox invalid>…</Checkbox>
+<Checkbox required>…</Checkbox>   {/* the CheckboxLabel shows the required mark */}
 
 // Indeterminate
-<Checkbox label="Some selected" indeterminate />
-<Checkbox label="Custom indeterminate icon" indeterminate indeterminateIcon="square" />
+<Checkbox indeterminate>…</Checkbox>
+<Checkbox indeterminate indeterminateIcon="square">…</Checkbox>
 
 // Standalone, uncontrolled
-<Checkbox label="Subscribe to newsletter" defaultChecked={false} onChange={(checked) => console.log(checked)} />
+<Checkbox defaultChecked={false} onChange={(checked) => console.log(checked)}>
+  <CheckboxIndicator />
+  <CheckboxLabel>Subscribe to newsletter</CheckboxLabel>
+</Checkbox>
 
-// Card with select-all group
-<CheckboxGroup className="flex-row" value={plan} onChange={setPlan}>
-  <CheckboxCard value="starter" label="Starter" description="Up to 5 users" appearance="soft" />
-  <CheckboxCard value="pro" label="Pro" description="Unlimited users" selectStyle={{ variant: "solid", appearance: "strong" }} />
+// The box after the text, and the box alone
+<Checkbox>
+  <CheckboxLabel>Box at the end</CheckboxLabel>
+  <CheckboxIndicator />
+</Checkbox>
+<Checkbox aria-label="Select row" />
+
+// Cards in a group — the box written last, as cards usually show it
+<CheckboxGroup aria-label="Plan" className="flex-row" value={plan} onChange={setPlan}>
+  <CheckboxCard value="starter" appearance="soft">
+    <CheckboxLabel>Starter</CheckboxLabel>
+    <CheckboxDescription>Up to 5 users</CheckboxDescription>
+    <CheckboxIndicator />
+  </CheckboxCard>
+  <CheckboxCard value="pro" selectStyle={{ variant: "solid", appearance: "strong" }}>
+    <CheckboxLabel>Pro</CheckboxLabel>
+    <CheckboxDescription>Unlimited users</CheckboxDescription>
+    <CheckboxIndicator />
+  </CheckboxCard>
 </CheckboxGroup>
 
 // Pick at most two — the rest become unavailable until one is unchecked
-<CheckboxGroup maxSelect={2} onLimitReached={() => showHint("Pick up to 2")}>
-  <Checkbox value="red" label="Red" />
-  <Checkbox value="green" label="Green" />
-  <Checkbox value="blue" label="Blue" />
+<CheckboxGroup
+  aria-label="Colours"
+  maxSelect={2}
+  onLimitReached={() => showHint("Pick up to 2")}
+>
+  {["Red", "Green", "Blue"].map((colour) => (
+    <Checkbox key={colour} value={colour.toLowerCase()}>
+      <CheckboxIndicator />
+      <CheckboxLabel>{colour}</CheckboxLabel>
+    </Checkbox>
+  ))}
 </CheckboxGroup>
 
 // Custom checked icon and hover-preview tick
-<Checkbox label="Custom check" checkedIcon={{ type: "icon", name: "@star" }} />
-<Checkbox label="Hover preview" hoverStyle={{ icon: true }} />
+<Checkbox checkedIcon={{ type: "icon", name: "@star" }}>…</Checkbox>
+<Checkbox hoverStyle={{ indicatorPreview: true }}>…</Checkbox>
 
 // No visible box, selection shown via card styling only
 <CheckboxCard
   value="a"
-  label="Card without indicator"
-  indicator={{ type: "none" }}
   selectStyle={{ variant: "solid", appearance: "strong" }}
-/>
+>
+  <CheckboxLabel>Card without indicator</CheckboxLabel>
+</CheckboxCard>
 
 // Bare check in place of the box, like TagFilter — shown only while selected
-<CheckboxCard
-  value="pro"
-  label="Pro plan"
-  indicator={{ type: "icon", name: "@check", placement: "end" }}
-/>
+<CheckboxCard value="pro">
+  <CheckboxLabel>Pro plan</CheckboxLabel>
+  <CheckboxIndicator>
+    <Asset value={{ type: "icon", name: "@check" }} />
+  </CheckboxIndicator>
+</CheckboxCard>
 ```
 
 ## Accessibility
@@ -408,22 +686,20 @@ function OptionsForm() {
 
 ### Roles, states and properties
 
-| WAI-ARIA requirement                                                         | How `Checkbox` meets it                                                                                                                                                                              |
-| ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The element has role `checkbox`                                              | The native `<input type="checkbox">` has it implicitly; no `role` is set.                                                                                                                            |
-| Named by its visible text                                                    | `label` (or a `CheckboxLabel` part), rendered in the `<label>` wrapping the input. With a `description`, the input is named from the label text alone through `aria-labelledby`.                     |
-| Named by a visible label elsewhere (`aria-labelledby`)                       | Pass `aria-labelledby` with that element's id.                                                                                                                                                       |
-| Named by `aria-label`                                                        | Pass `aria-label`, for a checkbox with no visible label.                                                                                                                                             |
-| Checked: `aria-checked="true"`; unchecked: `aria-checked="false"`            | The native `checked` state (`checked` / `defaultChecked`), which browsers expose as `aria-checked`. `aria-checked` is never set by hand, so it cannot drift from the real state.                     |
-| Partially checked: `aria-checked="mixed"`                                    | `indeterminate` sets the input's DOM `indeterminate` property, exposed as `mixed`. A group's "select all" parent is mixed automatically when only some children are checked.                         |
-| A labelled set of checkboxes is in a `group` labelled with `aria-labelledby` | `CheckboxGroup` renders a `<fieldset>` (implicit role `group`). Its `label` becomes the `<legend>`, and the fieldset's `aria-labelledby` points at it; `aria-label` / `aria-labelledby` override it. |
-| Extra descriptive text is linked with `aria-describedby`                     | A checkbox's `description` (or `CheckboxDescription` part) is linked to the input automatically, merged with any `aria-describedby` you pass. On `CheckboxGroup`, pass `aria-describedby`.           |
+| WAI-ARIA requirement                                                         | How `Checkbox` meets it                                                                                                                                                                                                   |
+| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The element has role `checkbox`                                              | The native `<input type="checkbox">` has it implicitly; no `role` is set.                                                                                                                                                 |
+| Named by its visible text                                                    | A `CheckboxLabel` part, rendered in the `<label>` wrapping the input. The input is named from the label text alone through `aria-labelledby`, so neither the description nor an `Asset` icon is read as part of the name. |
+| Named by a visible label elsewhere (`aria-labelledby`)                       | Pass `aria-labelledby` with that element's id.                                                                                                                                                                            |
+| Named by `aria-label`                                                        | Pass `aria-label`, for a checkbox with no visible label.                                                                                                                                                                  |
+| Checked: `aria-checked="true"`; unchecked: `aria-checked="false"`            | The native `checked` state (`checked` / `defaultChecked`), which browsers expose as `aria-checked`. `aria-checked` is never set by hand, so it cannot drift from the real state.                                          |
+| Partially checked: `aria-checked="mixed"`                                    | `indeterminate` sets the input's DOM `indeterminate` property, exposed as `mixed`. A group's "select all" parent is mixed automatically when only some children are checked.                                              |
+| A labelled set of checkboxes is in a `group` labelled with `aria-labelledby` | `CheckboxGroup` renders a `<fieldset>` (implicit role `group`), named by `aria-label`, or by `aria-labelledby` pointing at a heading of your own. It draws no `<legend>`.                                                 |
+| Extra descriptive text is linked with `aria-describedby`                     | A `CheckboxDescription` part is linked to the input automatically, merged with any `aria-describedby` you pass. On `CheckboxGroup`, pass `aria-describedby`.                                                              |
 
-In development, a `CheckboxGroup` with no name (no `label`, `aria-label` or an `aria-labelledby` pointing at text) logs a warning. Other states map to native attributes: `disabled` (out of the tab order), `readOnly` → `aria-readonly`, `required` → `aria-required` on each checkbox (never on the fieldset, which role `group` does not allow), `invalid` → `aria-invalid`.
+In development, a `CheckboxGroup` with no name (no `aria-label`, or an `aria-labelledby` pointing at no text) logs a warning. Other states map to native attributes: `disabled` (out of the tab order), `readOnly` → `aria-readonly`, `required` → `aria-required` on each checkbox (never on the fieldset, which role `group` does not allow), `invalid` → `aria-invalid`.
 
 ## Special configuration & gotchas
-
-> [!WARNING]
 
 > [!NOTE]
 > **The `"parent"` value is a magic sentinel, not documented inline in the type.** Any child with `value="parent"` automatically becomes a computed select-all/indeterminate control — see [above](#the-select-all-parent-checkbox). There's no separate `SelectAllCheckbox` component; this is how the feature is invoked.
@@ -435,7 +711,7 @@ In development, a `CheckboxGroup` with no name (no `label`, `aria-label` or an `
 > **Arrow-key navigation in `CheckboxGroup` only moves focus — it does not change selection**, unlike `RadioGroup` where arrow keys both move focus and change the selected value. This matches native semantics: radio groups have exactly one selection driven by focus, checkbox groups don't.
 
 > [!NOTE]
-> **Colours paint through a palette scope.** The colour classes are written once against a stand-in palette (`bg-palette-600`, `border-palette-500`, …). The element that owns the colour carries `palette-<color>`, so any palette configured in `theme.config.ts` works, your own accents included. A card's hover look reads a second scope, `interaction-palette-<hoverStyle.color>`, so it can differ from the card's own colour. `white` and `black` have no shade ramp; they use fixed classes and set no scope.
+> **Colours paint through a palette scope.** The colour classes are written once against a stand-in palette (`bg-palette-600`, `border-palette-500`, …). The element that owns the colour carries `palette-<color>`, so any palette configured in `theme.config.ts` works, your own accents included. A card's hover look reads a second scope, `interaction-palette-<hoverStyle.color>`, so it can differ from the card's own colour. `white` and `black` have no shade ramp; they use fixed classes and set no scope. A checkbox whose own `color` is `white` or `black` keeps its label and description in that colour in both themes and on every card appearance (soft and dualTone included) — so place it on a surface it contrasts with.
 
 - **The focus ring tracks the indicator's palette.** It comes from `useStates` (config in `theme.config.ts` → `states.focused`), with the indicator's resolved palette passed as the component color — so a keyboard-focused checkbox is ringed in the same color it is drawn in, `neutral` while unselected. The ring is rendered by the native input, which is stretched invisibly over the control (card included), so it wraps the whole item at the configured offset.
 - **This component depends on `Text`** — it imports `Text` directly to render the label/description.
@@ -443,6 +719,78 @@ In development, a `CheckboxGroup` with no name (no `label`, `aria-label` or an `
 - **`cTag` is optional here**, unlike `Tag`/`Text` where it's required.
 
 ## Changes in this version
+
+### `CheckboxLabel` takes `Label`'s form props
+
+`htmlFor`, `required`, `invalid` and `visuallyHidden` work on `CheckboxLabel` as they do on `Label`.
+
+### `CheckboxLabel` and `CheckboxDescription` take Text's props
+
+Both are a `Text` and take its props (`size`, `weight`, `color`, `as`, `overflow`…);
+a prop you set replaces the part's own look for that property, and unset they look as before.
+No prop was removed. `CheckboxDescription` no longer passes `cTag="checkbox-desc"` to its `Text`, so a `componentConfig.Text["checkbox-desc"]` preset no longer reaches it; preset `componentConfig.CheckboxDescription` instead. See [`CheckboxLabel` and `CheckboxDescription` props](#checkboxlabel-and-checkboxdescription-props).
+
+### `cTag`, `className` and `style` on every part
+
+- `CheckboxIndicator` now takes `className` (after its own classes) and `style` (merged over its own) on the outermost element it draws — the box's wrapper, or on a card the custom glyph's — beside its `cTag`, which can preset them too.
+
+- **`options` and `fieldNames` removed from `CheckboxGroup`**, with `CheckboxGroupItem` and `CheckboxGroupFieldNames`. A group is written from `Checkbox` / `CheckboxCard` children only, as `RadioGroup` and `SwitchGroup` are: `<CheckboxGroup options={plans} fieldNames={{ value: "id", label: "name" }} />` → `<CheckboxGroup>{plans.map((p) => <Checkbox key={p.id} value={String(p.id)}><CheckboxIndicator /><CheckboxLabel>{p.name}</CheckboxLabel></Checkbox>)}</CheckboxGroup>`. See [A group from data](#a-group-from-data).
+- **`CheckboxGroup` forwards `ref` and native attributes.** `ref` reaches the root `<fieldset>`, and `id`, `title`, `data-*` and handlers land on it. `name` and `disabled` still go to each checkbox; a caller's `onKeyDown` / `onFocusCapture` run before the group's own.
+- **Layout is the caller's CSS**, as in Radix or shadcn/ui. A checkbox's `className` lays out
+  its parts: the root is a flex row by default, and the parts inherit its direction, alignment
+  and gap. `className="flex-col items-center text-center"` stacks them; write
+  `<CheckboxIndicator />` first for start or top, last for end or bottom. A card's own
+  `flex flex-col` no longer sits after `className`, so a caller's direction always applies.
+- **`hoverStyle.icon` is now `hoverStyle.indicatorPreview`.** Same behaviour — a preview tick
+  on hover while unselected. The old key is no longer read.
+- **`Slot` removed in favour of `Asset`.** The shared `Slot` part is gone: write the framework's `Asset` among the children the same way. `<Slot slot={x} />` → `<Asset value={x} />`, `<Slot>{el}</Slot>` → write `Avatar` / `Kbd` / Badge parts directly, or wrap other elements in `<Addon>` (`Asset` is for package glyphs only); its `value` is always an object (`{ type: "icon", name: "@check" }`). `CheckboxSlot` (and its props type) is removed, and `componentConfig.Slot` `cTag` presets are no longer read. The `slot` field of `options` entries is unchanged and is drawn as an `Asset`.
+- **Group options inside fragments are found.** `CheckboxGroup` reads options wrapped in `<>…</>` —
+  a conditional branch, a mapped list in a fragment, nested fragments — exactly as if written
+  directly. Before, a fragment hid them from the select-all count, the roving tab stop, the group's `disabled` and `attached`.
+- **Parts inside fragments are found.** `CheckboxIndicator` / `Label` / `Description` / `Asset`
+  wrapped in `<>…</>`, at any depth, now name, describe and lay out the checkbox like parts
+  written directly. Before, a fragment hid them: the checkbox fell back to the bare control
+  and the label no longer named it.
+
+### `label` and `description` props removed
+
+`Checkbox` and `CheckboxCard` are composed from parts only. See
+[Migrating from `label` / `description`](#migrating-from-label--description).
+
+| Before                                                                                     | After                                                                                                                |
+| ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| `label` / `description` props drew the text when no parts were written                     | Removed from the types; sent anyway, they are ignored with a one-time development warning and kept off the `<input>` |
+| `CheckboxGroup`'s `label` rendered a `<legend>` and named the group                        | Removed; sent anyway, it is ignored with a one-time warning. Name the group with `aria-label` or `aria-labelledby`   |
+| With no parts, the box and the prop text                                                   | With no parts, the box alone, then any other children                                                                |
+| On an item, `indicator.placement="end"` reversed the parts                                 | Items follow the written order, like cards                                                                           |
+| A card was named from its label alone only when it also had a description                  | A `CheckboxLabel` always names the input on its own — item and card alike                                            |
+| An empty `CheckboxLabel` / `CheckboxDescription` rendered an empty block and took the name | It renders nothing and neither names nor describes the checkbox                                                      |
+
+### `indicator` prop removed
+
+`CheckboxIndicator` and the order of the parts already did what `indicator` did, so the prop is
+gone from the types and the component.
+
+| Before                                                   | After                                                                                       |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `indicator={{ placement: "start" \| "end" }}`            | write `<CheckboxIndicator />` first or last                                                 |
+| `indicator={{ placement: "top" \| "bottom" }}`           | no column layout: write `<CheckboxIndicator />` first or last in the row                    |
+| `indicator={{ type: "none" }}` on a card                 | leave `<CheckboxIndicator />` out                                                           |
+| `indicator={{ type: "icon", name: "@check" }}` on a card | `<CheckboxIndicator><Asset value={{ type: "icon", name: "@check" }} /></CheckboxIndicator>` |
+| A card with no parts could put its box first             | Without parts a card draws its box after the content; compose to move it                    |
+
+### Naming
+
+| Before                                                                                      | After                                                                                               |
+| ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| With parts, the input was named from the label alone only when there was also a description | A `CheckboxLabel` always names the input on its own, so an `Asset` icon is never read into the name |
+| `label` / `description` documented as `string`                                              | Typed `React.ReactNode` — a string or any node                                                      |
+
+### White and black labels
+
+| Before                                                                              | After                                                                                                     |
+| ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| On a soft or dualTone card, `color="white"` / `"black"` text followed the page tone | White and black label and description text keep their own colour in both themes, on every card appearance |
 
 ### Colour system
 

@@ -7,37 +7,36 @@
 
 - [Overview](#overview)
 - [Import](#import)
-- [Composing with parts](#composing-with-parts)
+- [Composition](#composition)
+  - [Part props](#part-props)
 - [Props](#props)
-- [Basic Usage](#basic-usage)
-- [Compound Parts](#compound-parts)
-  - [Error State](#error-state)
-- [Field with InfoTip](#field-with-infotip)
-- [Label Description](#label-description)
-- [Invalid Field](#invalid-field)
-- [Disabled Field](#disabled-field)
-- [Horizontal Layout](#horizontal-layout)
-- [Other Controls](#other-controls)
-- [Migrating from the slot API](#migrating-from-the-slot-api)
+- [Examples](#examples)
+  - [The shorthand](#the-shorthand)
+  - [Error state](#error-state)
+  - [Label with an Infotip](#label-with-an-infotip)
+  - [Custom message](#custom-message)
+  - [Horizontal layout](#horizontal-layout)
+  - [Other controls](#other-controls)
+- [Changes in this version](#changes-in-this-version)
+  - [cTag, className and style on every part](#ctag-classname-and-style-on-every-part)
+- [Migrating](#migrating)
+  - [This version](#this-version)
 - [Accessibility](#accessibility)
 - [Notes](#notes)
 <!-- toc:end -->
 
 ## Overview
 
-The `Field` component is a composition wrapper that combines a label, form control, and inline message into a single accessible form field structure.
+`Field` groups a label, a form control and its messages, and wires their ids, `aria-*` and
+state (`required`, `disabled`, `invalid`, `size`). Its children are its parts, drawn in the order
+they are written:
 
-It helps maintain consistent spacing, layout, accessibility, and validation behavior across form elements.
+- `FieldLabel` — the `Label`, with `for` and `aria-labelledby` wired
+- `FieldContent` — the control column
+- `FieldControl` — the control element, given the field's id, state and `aria-*`
+- `FieldDescription`, `FieldError`, `FieldMessage` — messages joined to the control's `aria-describedby`
 
-The component supports:
-
-- Label text with label props (description, infotip, indicators)
-- Any form control passed as the child element
-- Inline message support
-- Vertical and horizontal layouts
-- Required, disabled, and invalid states
-- Accessibility attributes
-- Composition from parts: `FieldRoot` with `FieldLabel`, `FieldContent`, `FieldControl`, `FieldDescription`, `FieldError` and `FieldMessage`
+With no `FieldControl` written, the first other element is the control, so `<Field><Input /></Field>` works.
 
 ---
 
@@ -46,7 +45,6 @@ The component supports:
 ```tsx
 import {
   Field,
-  FieldRoot,
   FieldLabel,
   FieldContent,
   FieldControl,
@@ -56,31 +54,36 @@ import {
 } from "@inventive-ui/components";
 ```
 
-Controls are imported from their own part modules, e.g. `import { InputText } from "@inventive-ui/components"`.
-
 ---
 
-## Composing with parts
+## Composition
 
-`Field` takes its label and message as props. When you need a different arrangement (the label
-after the control, several messages, your own wrapper components around a part), build the same
-field from parts instead. `FieldRoot` takes every frame prop of `Field` (`as`, `size`, `spacing`,
-`required`, `disabled`, `invalid`, `orientation`, `id`, `aria-*`) except the content ones
-(`label`, `labelProps`, `inlineMessageProps`), and its children render where they are written.
+```text
+Field                           frame: id, size, spacing, orientation, state, aria-*
+├── FieldLabel                  the Label (text, LabelDescription, LabelIndicator, Infotip)
+└── FieldContent                the control column
+    ├── FieldControl            the control (or the first loose element)
+    ├── FieldDescription        helper text
+    ├── FieldError              only while invalid
+    └── FieldMessage            an InlineMessage; danger while invalid
+```
+
+| Part               | What it is                                                         | How you write it                                                             |
+| ------------------ | ------------------------------------------------------------------ | ---------------------------------------------------------------------------- |
+| `Field`            | The frame: id, size, spacing, orientation and state for every part | The outer element                                                            |
+| `FieldLabel`       | The `Label`, wired to the control                                  | Text and `Label`'s parts as children; other `Label` props                    |
+| `FieldContent`     | The control column (no element in a horizontal field)              | Wraps the control and its messages                                           |
+| `FieldControl`     | The control, given id, state and `aria-*`                          | Wraps one element; optional: a loose element is wrapped for you              |
+| `FieldDescription` | Helper text (`InlineMessage`), in `aria-describedby`               | Text as children                                                             |
+| `FieldError`       | The validation message, only while `invalid`; assertive            | Text as children                                                             |
+| `FieldMessage`     | A message with `InlineMessage`'s props; danger while invalid       | Text or `InlineMessage` parts as children                                    |
+| Required marker    | The label's required or optional mark                              | Drawn for you from `required`; a `LabelIndicator` in `FieldLabel` changes it |
 
 ```tsx
-import {
-  FieldRoot,
-  FieldLabel,
-  FieldContent,
-  FieldControl,
-  FieldDescription,
-  FieldError,
-} from "@inventive-ui/components";
-
-<FieldRoot invalid required>
-  <FieldLabel description="Use the address you sign in with.">
+<Field invalid required>
+  <FieldLabel>
     Work email
+    <LabelDescription>Use the address you sign in with.</LabelDescription>
   </FieldLabel>
   <FieldContent>
     <FieldControl>
@@ -89,232 +92,200 @@ import {
     <FieldDescription>We never share your email.</FieldDescription>
     <FieldError>Enter a valid email address.</FieldError>
   </FieldContent>
-</FieldRoot>;
+</Field>
 ```
 
-| Part               | Renders                                                                                                                                                                                                 |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `FieldLabel`       | The `Label`, with `for` pointing at the control and its id in the control's `aria-labelledby`. Takes `Label`'s props (`description`, `infotip`, indicators…); a `description` joins `aria-describedby`. |
-| `FieldContent`     | The control column: the control and its messages stacked with the field's spacing. In a horizontal field it adds no element (the parts take their own grid cells).                                      |
-| `FieldControl`     | The control element, given the field's id, `required`, `disabled` and `aria-*` (and, for a component, `invalid` and `size`). Props set on the element win. Its `id` becomes the label's `for`.          |
-| `FieldDescription` | Helper text (`InlineMessage`), in the control's `aria-describedby`.                                                                                                                                     |
-| `FieldError`       | The validation message, only while the field is `invalid`: a danger, assertive alert in the control's `aria-describedby`.                                                                               |
-| `FieldMessage`     | `Field`'s `inlineMessageProps` as a part (`InlineMessage` props). While invalid it defaults to the danger colour, `role="alert"` and `aria-live="assertive"`.                                           |
+> [!IMPORTANT]
+> **Parts must be written directly** in `Field`, or in a `FieldContent` written in it (fragments
+> are opened). The field reads them before it renders to wire the control's `aria-labelledby`,
+> `aria-describedby` and the label's `for`. A part inside a component of your own is still drawn,
+> but nothing is wired to it. Build optional parts with a plain function call, not a component.
 
-- **`Field` is these parts.** The props API renders exactly `FieldLabel` then `FieldContent`
-  holding `FieldControl` and `FieldMessage`, so a composed field looks and behaves the same.
-- **Nothing inspects the children.** Parts find the root through context and register their ids
-  with it, so the control's `aria-labelledby` / `aria-describedby` and the label's `for` follow
-  whichever parts are shown, in any order and inside your own wrapper components. The control is
-  described in a fixed order: your `aria-describedby`, the label description, `FieldDescription`,
-  `FieldError`, then `FieldMessage`.
-- **Horizontal fields.** The label takes the first column; the control and each message take the
-  second, whether or not they sit in `FieldContent`.
-- A part outside `FieldRoot` throws an error naming the part.
-- Every part takes a `cTag` (`componentConfig.FieldLabel`, `FieldControl`…) and, except
-  `FieldControl`, a `className` applied after its own classes. `FieldRoot` merges
-  `componentConfig.Field[cTag]`, as `Field` does; content props in that preset are ignored.
-- Composed parts register in a layout effect: on the server the first render of a composed field
-  has no `aria-labelledby` / `aria-describedby` yet. `Field`'s props API is wired from the first
-  render.
+### Part props
+
+Every part's `cTag` merges `componentConfig.<Part>[cTag]` under its props (explicit props win); a
+preset `id` is wired into the control's `aria-*` and the label's `for` like a written one.
+`className` lands after the part's own classes and `style` on the same element (`FieldContent`
+draws no element in a horizontal field, so neither applies there).
+
+| Part               | Props                                                                                                                                                                                                                         |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `FieldLabel`       | `children` (text and `Label`'s parts), `cTag`, `id`, and `Label`'s props: `color`, `colon`, `align`, `spacing`, `as`, `visuallyHidden`, `htmlFor`, `required`, `invalid`, `disabled`, `size`, `className`, `style`, `onClick` |
+| `FieldContent`     | `children`, `cTag`, `id`, `className`, `style`                                                                                                                                                                                |
+| `FieldControl`     | `children` (required, one element), `cTag`, `id`, `className`, `style`                                                                                                                                                        |
+| `FieldDescription` | `children`, `cTag`, `id` (default `${fieldId}-description`), `className`, `style`                                                                                                                                             |
+| `FieldError`       | `children`, `cTag`, `id` (default `${fieldId}-error`), `className`, `style`                                                                                                                                                   |
+| `FieldMessage`     | `children` (text or `InlineMessage` parts), `cTag`, and `InlineMessage`'s props: `id` (default `${fieldId}-message`), `color`, `truncate`, `size`, `spacing`, `role`, `aria-live`, `className`…                               |
+
+The label's first `LabelDescription` gets `${labelId}-description`, which the control is also
+described by.
 
 ---
 
 ## Props
 
-| Prop               | Type                                           | Required | Default      | Description                                                                                                       |
-| ------------------ | ---------------------------------------------- | -------- | ------------ | ----------------------------------------------------------------------------------------------------------------- |
-| cTag               | `string`                                       | No       | `"field"`    | Written to `data-ctag` on the root. Also merges `componentConfig.Field[cTag]` under the props (direct props win). |
-| id                 | `string`                                       | No       | generated    | Base id: the control gets it, the label `${id}-label`, the message `${id}-message`.                               |
-| as                 | `FieldAs` (`"div" \| "fieldset" \| "section"`) | No       | `"div"`      | Root element. Any other tag falls back to `div` with a development warning.                                       |
-| className          | `string`                                       | No       | -            | Custom CSS class name.                                                                                            |
-| size               | `"xs" \| "sm" \| "base" \| "lg" \| "xl"`       | No       | `"base"`     | Field size, passed to the label, the control and the messages.                                                    |
-| spacing            | `"compact" \| "standard" \| "spacious"`        | No       | theme        | Spacing between field elements.                                                                                   |
-| required           | `boolean`                                      | No       | `false`      | Marks the field as required.                                                                                      |
-| disabled           | `boolean`                                      | No       | `false`      | Applies disabled state styling and behavior.                                                                      |
-| invalid            | `boolean`                                      | No       | `false`      | Applies invalid/error state styling.                                                                              |
-| children           | `React.ReactNode`                              | No       | -            | The control element, or parts (rendered where written).                                                           |
-| label              | `React.ReactNode`                              | No       | -            | Label text, rendered through `Label`.                                                                             |
-| labelProps         | `FieldLabelConfig`                             | No       | -            | Props for the label (`description`, `infotip`, `className`, `id`…). Label props minus `label`.                    |
-| inlineMessageProps | `InlineMessageProps`                           | No       | -            | Props for the message under the control (`description`, `color`, `slot`, `id`…).                                  |
-| orientation        | `"vertical" \| "horizontal"`                   | No       | `"vertical"` | Controls field layout direction.                                                                                  |
-| aria-label         | `string`                                       | No       | -            | Accessible name for the control when there is no label.                                                           |
-| aria-labelledby    | `string`                                       | No       | -            | References another element as the label.                                                                          |
-| aria-describedby   | `string`                                       | No       | -            | Extra description ids, merged with the field's own.                                                               |
-| aria-invalid       | `boolean`                                      | No       | -            | Overrides the control's `aria-invalid`.                                                                           |
-| aria-required      | `boolean`                                      | No       | -            | Overrides the control's `aria-required`.                                                                          |
-| role               | `string`                                       | No       | -            | Accessibility role of the root.                                                                                   |
-| aria-atomic        | `boolean`                                      | No       | -            | Default `aria-atomic` of the inline message when the field is valid.                                              |
+| Prop             | Type                                           | Required | Default      | Description                                                                                                       |
+| ---------------- | ---------------------------------------------- | -------- | ------------ | ----------------------------------------------------------------------------------------------------------------- |
+| cTag             | `string`                                       | No       | `"field"`    | Written to `data-ctag` on the root. Also merges `componentConfig.Field[cTag]` under the props (direct props win). |
+| id               | `string`                                       | No       | generated    | Base id: the control gets it, the label `${id}-label`, `FieldMessage` `${id}-message`.                            |
+| as               | `FieldAs` (`"div" \| "fieldset" \| "section"`) | No       | `"div"`      | Root element. Any other tag falls back to `div` with a development warning.                                       |
+| className        | `string`                                       | No       | -            | Custom CSS class name on the root.                                                                                |
+| size             | `"xs" \| "sm" \| "base" \| "lg" \| "xl"`       | No       | `"base"`     | Field size, passed to the label, the control and the messages.                                                    |
+| spacing          | `"compact" \| "standard" \| "spacious"`        | No       | theme        | Spacing between field elements (theme `globalSpacing`, else `standard`).                                          |
+| required         | `boolean`                                      | No       | -            | Marks the field as required.                                                                                      |
+| disabled         | `boolean`                                      | No       | -            | Applies disabled state styling and behavior.                                                                      |
+| invalid          | `boolean`                                      | No       | `false`      | Applies invalid/error state styling.                                                                              |
+| children         | `React.ReactNode`                              | No       | -            | The parts, in written order. With no `FieldControl` written, the first other element is the control.              |
+| orientation      | `"vertical" \| "horizontal"`                   | No       | `"vertical"` | Controls field layout direction.                                                                                  |
+| aria-label       | `string`                                       | No       | -            | Accessible name for the control when there is no label.                                                           |
+| aria-labelledby  | `string`                                       | No       | -            | References another element as the label (replaces the field label's id).                                          |
+| aria-describedby | `string`                                       | No       | -            | Extra description ids, merged with the field's own.                                                               |
+| aria-invalid     | `React.AriaAttributes["aria-invalid"]`         | No       | -            | Overrides the control's `aria-invalid`.                                                                           |
+| aria-required    | `React.AriaAttributes["aria-required"]`        | No       | -            | Overrides the control's `aria-required`.                                                                          |
+| role             | `string`                                       | No       | -            | Accessibility role of the root.                                                                                   |
+| aria-atomic      | `boolean`                                      | No       | -            | Default `aria-atomic` of `FieldMessage` while the field is valid.                                                 |
 
-The child element receives `id`, `required`, `disabled` and the `aria-*` wiring. A component child also receives `invalid` and `size`; a native element (`<input>`) does not, so they never reach the DOM. Props set on the child always win.
+Other HTML attributes go on the root element; the ref is the root element.
+
+The control receives `id`, `required`, `disabled` and the `aria-*` wiring. A component control also receives `invalid` and `size`; a native element (`<input>`) does not, so they never reach the DOM. Props set on the control always win.
 
 ---
 
-## Basic Usage
+## Examples
+
+### The shorthand
 
 ```tsx
-<Field
-  label="Email Address"
-  inlineMessageProps={{
-    description: "We will never share your email.",
-    color: "neutral",
-  }}
->
+<Field required>
+  <FieldLabel>Email Address</FieldLabel>
   <InputText placeholder="Enter your email" />
+  <FieldMessage>We will never share your email.</FieldMessage>
+</Field>
+
+<Field aria-label="Search">
+  <InputSearch />
 </Field>
 ```
 
----
-
-## Compound Parts
-
-| Component          | Description                                    |
-| ------------------ | ---------------------------------------------- |
-| `FieldLabel`       | Renders the field label.                       |
-| `FieldControl`     | Wraps the control element; its `id` wins.      |
-| `FieldDescription` | Renders helper or descriptive text.            |
-| `FieldError`       | Renders error messaging, only while `invalid`. |
-
-Each part accepts `children`, `id` and `cTag` (`FieldControl` takes no `className`; the others do). A part's `cTag` merges `componentConfig.FieldLabel` / `FieldControl` / `FieldDescription` / `FieldError` `[cTag]` under its props. Given several children, `Field` renders them where they are written, as `FieldRoot` does (see [Composing with parts](#composing-with-parts)); wrap the control and messages in `FieldContent` for `Field`'s own column.
+### Error state
 
 ```tsx
-<Field required size="sm">
+<Field invalid>
   <FieldLabel>Email Address</FieldLabel>
-
-  <FieldControl>
-    <InputEmail placeholder="Enter your email" />
-  </FieldControl>
-
-  <FieldDescription>We will never share your email.</FieldDescription>
+  <FieldContent>
+    <InputEmail />
+    <FieldMessage>Please enter a valid email address.</FieldMessage>
+  </FieldContent>
 </Field>
 ```
 
-### Error State
+While `invalid`, a `FieldMessage` turns into a danger, assertive alert; a `FieldError` shows only then.
+
+### Label with an Infotip
 
 ```tsx
-<Field invalid required>
-  <FieldLabel>Email Address</FieldLabel>
-
-  <FieldControl>
-    <InputEmail placeholder="Enter your email" />
-  </FieldControl>
-
-  <FieldError>Please enter a valid email address.</FieldError>
-</Field>
-```
-
----
-
-## Field with InfoTip
-
-```tsx
-<Field
-  label="Password"
-  labelProps={{
-    infotip: {
-      icon: "@info",
-      placement: "end",
-      tooltipProps: {
-        description:
-          "Must contain at least 8 characters, including numbers and symbols.",
-        placement: "top",
-      },
-    },
-  }}
->
+<Field>
+  <FieldLabel>
+    Password
+    <Infotip tooltip={{ placement: "top" }}>
+      <TooltipContent>
+        <TooltipDescription>
+          Must contain at least 8 characters, including numbers and symbols.
+        </TooltipDescription>
+      </TooltipContent>
+    </Infotip>
+  </FieldLabel>
   <InputPassword placeholder="Enter password" />
 </Field>
 ```
 
----
-
-## Label Description
+### Custom message
 
 ```tsx
-<Field label="Email" labelProps={{ description: "Use your work email." }}>
-  <InputEmail placeholder="Enter email" />
+<Field>
+  <FieldLabel>Username</FieldLabel>
+  <FieldContent>
+    <InputText />
+    <FieldMessage color="success">Available</FieldMessage>
+  </FieldContent>
 </Field>
 ```
 
-The description gets the id `${labelId}-description` and is added to the control's `aria-describedby`. In the horizontal layout a label with a description aligns the row to the top.
-
----
-
-## Invalid Field
+### Horizontal layout
 
 ```tsx
-<Field
-  invalid
-  label="Email Address"
-  inlineMessageProps={{ description: "Please enter a valid email address." }}
->
-  <InputText placeholder="Enter email" />
+<Field orientation="horizontal">
+  <FieldLabel>First Name</FieldLabel>
+  <InputText />
 </Field>
 ```
 
-While `invalid`, the message defaults to `color="danger"`, `role="alert"`, `aria-live="assertive"` and `aria-atomic`.
-
----
-
-## Disabled Field
+### Other controls
 
 ```tsx
-<Field disabled label="Account ID">
-  <InputText value="ACC-12345" />
+<Field>
+  <FieldLabel>Framework</FieldLabel>
+  <Select options={options} />
+</Field>
+
+<Field>
+  <FieldLabel>Contact</FieldLabel>
+  <FieldContent>
+    <RadioGroup>…</RadioGroup>
+    <FieldMessage>Pick one.</FieldMessage>
+  </FieldContent>
 </Field>
 ```
 
----
-
-## Horizontal Layout
-
-```tsx
-<Field orientation="horizontal" label="First Name">
-  <InputText placeholder="Enter first name" />
-</Field>
-```
+Checkbox, Radio and Switch carry their own text as parts (`CheckboxLabel`…), so leave
+`FieldLabel` out for a single one and use a `FieldMessage` for the message.
 
 ---
 
-## Other Controls
+## Changes in this version
 
-```tsx
-<Field label="Framework">
-  <Select listboxProps={{ options: [{ label: "React", value: "react" }] }} />
-</Field>
+### `cTag`, `className` and `style` on every part
 
-<Field label="Contact" inlineMessageProps={{ description: "Pick one." }}>
-  <RadioGroup>
-    <Radio value="email" label="Email" />
-    <Radio value="phone" label="Phone" />
-  </RadioGroup>
-</Field>
-
-<Field label="Native">
-  <input placeholder="Plain input" />
-</Field>
-```
+`FieldControl`, `FieldContent`, `FieldDescription` and `FieldError` take `cTag`, merging
+`componentConfig.<Part>[cTag]` under their props; they already took `className` and `style`.
+`FieldLabel` and `FieldMessage` already took all three.
 
 ---
 
-## Migrating from the slot API
+## Migrating
 
-| Before                                                             | After                                                          |
-| ------------------------------------------------------------------ | -------------------------------------------------------------- |
-| `label={{ type: "label", label: "Email", description }}`           | `label="Email" labelProps={{ description }}`                   |
-| `label={{ …, infoTip: { … } }}`                                    | `labelProps={{ infotip: { … } }}`                              |
-| `input={{ type: "input-text", placeholder: "x" }}`                 | `<InputText placeholder="x" />` as the child                   |
-| `inlineMessage={{ type: "inline-message", description }}`          | `inlineMessageProps={{ description }}`                         |
-| `Field.Label`, `Field.Control`, `Field.Description`, `Field.Error` | `FieldLabel`, `FieldControl`, `FieldDescription`, `FieldError` |
-| `<SlotRenderer slot={{ type: "input-email" }} />`                  | `<InputEmail />`                                               |
+| Before                                                             | After                                                                  |
+| ------------------------------------------------------------------ | ---------------------------------------------------------------------- |
+| `labelProps={{ description }}`, `labelProps={{ infotip }}`         | `<FieldLabel>` holding `LabelDescription` / `Infotip`                  |
+| `inlineMessageProps={{ description }}`                             | `<FieldMessage>…</FieldMessage>` (with `InlineMessage` props)          |
+| `label={{ type: "label", label: "Email", description }}`           | `<FieldLabel>Email<LabelDescription>…</LabelDescription></FieldLabel>` |
+| `label={{ …, infoTip: { … } }}`                                    | An `<Infotip>` child of `FieldLabel`                                   |
+| `input={{ type: "input-text", placeholder: "x" }}`                 | `<InputText placeholder="x" />` as the child                           |
+| `inlineMessage={{ type: "inline-message", description }}`          | `<FieldMessage>…</FieldMessage>`                                       |
+| `Field.Label`, `Field.Control`, `Field.Description`, `Field.Error` | `FieldLabel`, `FieldControl`, `FieldDescription`, `FieldError`         |
+| `cTag` on `FieldControl`, `FieldDescription`, `FieldError`         | Merges `componentConfig.<Part>[cTag]` (see Changes in this version)    |
+| `<SlotRenderer slot={{ type: "input-email" }} />`                  | `<InputEmail />`                                                       |
+
+---
+
+### This version
+
+| Before                                                         | After                                                                                   |
+| -------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `<Field label="Email" helperText="Hint">{input}</Field>`       | `<Field><FieldLabel>Email</FieldLabel>{input}<FieldMessage>Hint</FieldMessage></Field>` |
+| `FieldRoot`                                                    | `Field`                                                                                 |
+| `<FieldMessage message="Hint" />`                              | `<FieldMessage>Hint</FieldMessage>`                                                     |
+| Parts registered from effects, inside wrappers too             | Read from the written children before render; not seen inside your own components       |
+| Several children with no `FieldControl`: a development warning | The first loose element is the control                                                  |
+| A `Field` preset's `label` was stripped                        | Give the text on `componentConfig.FieldLabel[cTag].children`                            |
 
 ---
 
 ## Accessibility
 
 - The label's `for` and the control's `aria-labelledby` point at each other.
-- `aria-describedby` on the control merges the consumer's ids, the label description, `FieldDescription`, `FieldError` (when shown) and the inline message.
-- `aria-label` on the Field reaches the control only when there is no label.
+- `aria-describedby` on the control merges the consumer's ids, the label description, `FieldDescription`, `FieldError` (when shown) and `FieldMessage`.
+- `aria-label` on the Field reaches the control only when there is no label (and no `aria-labelledby`).
 - `aria-invalid` and `aria-required` follow `invalid` and `required` unless set explicitly.
 - Invalid messages are announced assertively.
 
@@ -322,6 +293,7 @@ While `invalid`, the message defaults to `color="danger"`, `role="alert"`, `aria
 
 ## Notes
 
-- `Field` renders `Label` and `InlineMessage` itself; any other control is an element you pass.
+- `Field`'s parts render `Label` and `InlineMessage`; the control is an element you pass.
 - Use `orientation="horizontal"` for side-by-side layouts (from the `md` breakpoint).
 - Use `required`, `disabled`, and `invalid` to keep the label, control and message in sync.
+- Set the control's id in one place: an id on the element itself wins for the element, while `FieldControl`'s `id` wins for the label's `for`.

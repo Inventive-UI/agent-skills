@@ -8,9 +8,10 @@ A progress indicator in four flavours (continuous bar, segmented bar, striped ba
 
 - [Which API do I use?](#which-api-do-i-use)
 - [Import & setup](#import--setup)
+- [Composition](#composition)
 - [Quick usage](#quick-usage)
 - [Props reference](#props-reference)
-- [Parts: label and description](#parts-label-and-description)
+- [Parts and layout](#parts-and-layout)
 - [The value read-out](#the-value-read-out)
 - [Segments](#segments)
 - [Sample JSON configuration](#sample-json-configuration)
@@ -31,17 +32,17 @@ flowchart TD
     Q -->|yes| Shape{"Shape?"}
     Shape -->|"tight space"| Cir["ProgressCircular"]
     Shape -->|"countable steps"| Dash["ProgressDashed"]
-    Shape -->|"ongoing transfer"| Str["Progress hasStripe"]
+    Shape -->|"ongoing transfer"| Str["Progress striped"]
     Shape -->|"plain bar"| Bar["Progress"]
 ```
 
-| Component              | Use it for                                                                                                                                              | Reports a value?           |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
-| `<Progress />`         | The bar: a known value out of a known maximum; `indeterminate` makes it sweep, `hasStripe` stripes the fill for visibly ongoing work (transfers, syncs) | ✅ (❌ when indeterminate) |
-| `<ProgressDashed />`   | Countable progress: steps, files, chunks                                                                                                                | ✅                         |
-| `<ProgressCircular />` | Tight spaces; a spinner when `indeterminate`, a tick scale when `dashed`                                                                                | ✅ (❌ when spinning)      |
+| Component              | Use it for                                                                                                                                            | Reports a value?           |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
+| `<Progress />`         | The bar: a known value out of a known maximum; `indeterminate` makes it sweep, `striped` stripes the fill for visibly ongoing work (transfers, syncs) | ✅ (❌ when indeterminate) |
+| `<ProgressDashed />`   | Countable progress: steps, files, chunks                                                                                                              | ✅                         |
+| `<ProgressCircular />` | Tight spaces; a spinner when `indeterminate`, a tick scale when `stepped`                                                                             | ✅ (❌ when spinning)      |
 
-Every flavour shares one shell (layout, colour, sizing, ARIA), so props mean the same thing on all of them. Each flavour is exported by name: `Progress`, `ProgressDashed`, `ProgressCircular`, `ProgressLabel`, `ProgressDescription`. `ProgressLinear` and `ProgressStriped` were removed: use `Progress`, and `<Progress hasStripe />` for a striped fill.
+Every flavour shares one shell (layout, colour, sizing, ARIA), so props mean the same thing on all of them. Each flavour is exported by name: `Progress`, `ProgressDashed`, `ProgressCircular`, and the parts `ProgressLabel`, `ProgressDescription`, `ProgressValue`, `ProgressContent`, `ProgressTrack`. `ProgressLinear` and `ProgressStriped` were removed: use `Progress`, and `<Progress striped />` for a striped fill.
 
 ## Import & setup
 
@@ -53,15 +54,64 @@ import { Progress } from "@inventive-ui/components/Progress";
 > Colors, radius, spacing and typography come from `theme.config.ts`, applied by the bootstrap that `iui init` wires into the app entry. No per-component setup call is needed. See the `iui-setup` and `iui-config` skills.
 
 > [!NOTE]
-> `ProgressLabel` and `ProgressDescription` render through the design system's `Text` (the `text` slot), so `Text` must be registered. That is automatic in the published package.
+> `ProgressLabel` and `ProgressDescription` render through the design system's `Text`, which they import directly.
+
+## Composition
+
+A progress indicator is written as one element with props (`Progress`, `ProgressDashed` or `ProgressCircular`), optionally with **text parts as children**, rendered in the order written: before the bar is above it, after it is below. With no children it draws the bar or ring alone.
+
+```text
+Progress | ProgressDashed | ProgressCircular
+├── ProgressLabel               written order = drawn order
+├── ProgressContent             optional group, direction="row"
+│   ├── ProgressLabel
+│   ├── ProgressTrack           where the bar or ring goes
+│   └── ProgressValue
+├── ProgressTrack               or drawn for you
+├── ProgressValue               nothing while indeterminate
+└── ProgressDescription
+```
+
+| Piece                 | What it is                                                   | How you write it                                                   |
+| --------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------ |
+| Bar or ring           | The track and fill                                           | Drawn for you; place it with `ProgressTrack`                       |
+| `ProgressTrack`       | Where the bar or ring sits among the parts                   | `<ProgressTrack />`; without one it follows the leading text parts |
+| `ProgressLabel`       | Names the bar                                                | `<ProgressLabel>Uploading</ProgressLabel>`                         |
+| `ProgressDescription` | Describes the bar                                            | `<ProgressDescription>3 of 8 files</ProgressDescription>`          |
+| `ProgressValue`       | The value read-out; nothing while `indeterminate`            | `<ProgressValue />`; its own `format`, `color` or literal children |
+| `ProgressContent`     | A group of parts, laid out in a row with `direction="row"`   | `<ProgressContent direction="row">…</ProgressContent>`             |
+| Segments              | The dashes of `ProgressDashed` and dashed `ProgressCircular` | `steps` and `stepStates`                                           |
+
+```tsx
+<Progress value={75}>
+  <ProgressContent direction="row" className="items-center justify-between">
+    <ProgressLabel>Uploading file</ProgressLabel>
+    <ProgressValue />
+  </ProgressContent>
+  <ProgressDescription>3 of 8 files</ProgressDescription>
+</Progress>
+```
+
+Around the bar: `ProgressDashed` and `ProgressCircular` take the same parts. `ProgressLabel` and `ProgressDescription` render through `Text`. Parts must be written directly, or inside fragments, `ProgressContent` or plain DOM elements; the bar cannot see into your own components.
 
 ## Quick usage
 
 ```tsx
-<Progress value={75} valueDisplay={{ placement: "end" }}>
-  <ProgressLabel>Uploading file</ProgressLabel>
+import {
+  Progress,
+  ProgressContent,
+  ProgressDescription,
+  ProgressLabel,
+  ProgressValue,
+} from "@inventive-ui/components/Progress";
+
+<Progress value={75}>
+  <ProgressContent direction="row" className="items-center justify-between">
+    <ProgressLabel>Uploading file</ProgressLabel>
+    <ProgressValue />
+  </ProgressContent>
   <ProgressDescription>3 of 8 files</ProgressDescription>
-</Progress>
+</Progress>;
 ```
 
 ## Props reference
@@ -76,64 +126,85 @@ import { Progress } from "@inventive-ui/components/Progress";
 | `variant`           | `"solid" \| "solid-outline" \| "outline" \| "ghost"` | No       | `"solid"`               | How the unfilled track (or ring) is drawn.                                                                                                                                                                           |
 | `appearance`        | `"strong" \| "dualTone" \| "onColor"`                | No       | `"dualTone"`            | `strong` tints the track in the bar's colour; `dualTone` keeps it neutral; `onColor` is white on colour.                                                                                                             |
 | `color`             | palette name                                         | No       | theme global colour     | Any palette in `theme.config.ts`. An unknown name falls back to `brand`.                                                                                                                                             |
-| `animation`         | `boolean`                                            | No       | `true`                  | Whether the fill animates.                                                                                                                                                                                           |
+| `animated`          | `boolean`                                            | No       | `true`                  | Whether the fill animates.                                                                                                                                                                                           |
 | `animationDuration` | `number` (ms)                                        | No       | `300` / `1000` / `1500` | Transition 300; stripe travel 1000; indeterminate sweep and spinner 1500.                                                                                                                                            |
-| `radius`            | `"none" \| "sm" \| "md" \| "lg" \| "full"`           | No       | theme radius            | Corner rounding for track and fill. `ProgressCircular` takes `"none"` or `"full"` only — an SVG line cap is square or round.                                                                                         |
+| `radius`            | `"none" \| "sm" \| "md" \| "lg" \| "full"`           | No       | `"full"`                | Corner rounding for track and fill. `ProgressCircular` takes `"none"` or `"full"` only — an SVG line cap is square or round.                                                                                         |
 | `spacing`           | `"compact" \| "standard" \| "spacious"`              | No       | theme spacing           | Gap between the label, the bar and the description.                                                                                                                                                                  |
 | `thickness`         | `number` (px)                                        | No       | from `size`             | Band thickness past the `size` scale: track height on a bar (width when vertical), stroke on a ring.                                                                                                                 |
-| `trackColor`        | `ProgressColor`                                      | No       | —                       | Palette for the unfilled track — the tint a `strong` track of that palette paints, in any appearance (`onColor` keeps its on-colour track). Follows dark mode.                                                       |
+| `trackColor`        | `ProgressColor`                                      | No       | —                       | Palette for the unfilled track — the tint a `strong` track of that palette paints, in any appearance (`onColor` keeps its on-colour track). Follows dark mode. `white` / `black` paint that colour itself.           |
 | `announce`          | `boolean \| { interval?: number }`                   | No       | `true` (every 25%)      | Speaks the bar to screen readers through a polite live region beside it: "started", each `interval` percent, "complete". `false` turns it off. See [Accessibility](#accessibility).                                  |
 | `as`                | `"div" \| "span"`                                    | No       | `"div"`                 | Root element. The root is `role="progressbar"`, which `li`/`section` may not carry (axe `aria-allowed-role`) — wrap the bar in your `<li>`/`<section>` instead. Any other value falls back to `"div"` (dev warning). |
 | `cTag`              | `string`                                             | No       | —                       | Component-config lookup key: merges `componentConfig.<Flavour>[cTag]` (e.g. `componentConfig.ProgressDashed`) under the props.                                                                                       |
 
 ### Per flavour
 
-| Prop            | Type                                | Default                                                  | Applies to                                  |
-| --------------- | ----------------------------------- | -------------------------------------------------------- | ------------------------------------------- |
-| `value`         | `number`                            | `0`                                                      | All but indeterminate                       |
-| `max`           | `number`                            | `100`                                                    | All but indeterminate                       |
-| `valueDisplay`  | see [read-out](#the-value-read-out) | —                                                        | All but indeterminate                       |
-| `orientation`   | `"horizontal" \| "vertical"`        | `"horizontal"`                                           | Bars only; vertical fills bottom to top     |
-| `indeterminate` | `boolean`                           | `false`                                                  | `Progress`, `ProgressCircular`              |
-| `dashes`        | `{ count?, gap? }`                  | bar `{ count: 5, gap: 4 }`, ring `{ count: 40, gap: 2 }` | `ProgressDashed`, dashed `ProgressCircular` |
-| `dashStates`    | `boolean[]`                         | derived from `value`                                     | `ProgressDashed`, dashed `ProgressCircular` |
-| `dashed`        | `boolean`                           | `false`                                                  | `ProgressCircular`                          |
-| `hasStripe`     | `boolean`                           | `false`                                                  | `Progress`; ignored while indeterminate     |
-| `stripeSize`    | `number`                            | the bar's thickness                                      | `Progress` with `hasStripe`                 |
+| Prop            | Type                         | Default                                                  | Applies to                                   |
+| --------------- | ---------------------------- | -------------------------------------------------------- | -------------------------------------------- |
+| `value`         | `number`                     | `0`                                                      | All but indeterminate                        |
+| `max`           | `number`                     | `100`                                                    | All but indeterminate                        |
+| `orientation`   | `"horizontal" \| "vertical"` | `"horizontal"`                                           | Bars only; vertical fills bottom to top      |
+| `indeterminate` | `boolean`                    | `false`                                                  | `Progress`, `ProgressCircular`               |
+| `steps`         | `{ count?, gap? }`           | bar `{ count: 5, gap: 4 }`, ring `{ count: 40, gap: 2 }` | `ProgressDashed`, stepped `ProgressCircular` |
+| `stepStates`    | `boolean[]`                  | derived from `value`                                     | `ProgressDashed`, stepped `ProgressCircular` |
+| `stepped`       | `boolean`                    | `false`                                                  | `ProgressCircular`                           |
+| `striped`       | `boolean`                    | `false`                                                  | `Progress`; ignored while indeterminate      |
+| `stripeSize`    | `number`                     | the bar's thickness                                      | `Progress` with `striped`                    |
 
-## Parts: label and description
+## Parts and layout
 
-Text is composed, not configured. Put `ProgressLabel` and `ProgressDescription` inside any flavour; JSX order doesn't matter, because each part's `placement` decides where it goes.
+Text is composed, not configured. The parts go inside any flavour and render **in the order they are written**, in one column: before the bar is above it, after it is below.
+
+| Part                  | Purpose                                                                                                                                 |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `ProgressLabel`       | Names the bar (`aria-labelledby`)                                                                                                       |
+| `ProgressDescription` | Describes the bar (`aria-describedby`)                                                                                                  |
+| `ProgressValue`       | The value read-out; renders nothing while indeterminate                                                                                 |
+| `ProgressContent`     | A group spaced by the bar's density; `direction="row"` lines its parts up                                                               |
+| `ProgressTrack`       | Where the bar or ring goes. Optional: without one it follows the leading label/value/groups. On a ring, its children draw in the centre |
 
 ```tsx
+// Label above, description below
 <Progress value={40}>
   <ProgressLabel>Uploading report.pdf</ProgressLabel>
-  <ProgressDescription placement="bottom-end">
-    12.4 MB of 18.2 MB
-  </ProgressDescription>
+  <ProgressDescription align="end">12.4 MB of 18.2 MB</ProgressDescription>
+</Progress>
+
+// Label and value on one line above the bar
+<Progress value={40}>
+  <ProgressContent direction="row" className="items-center justify-between">
+    <ProgressLabel>Uploading</ProgressLabel>
+    <ProgressValue />
+  </ProgressContent>
+</Progress>
+
+// Label, bar and value side by side
+<Progress value={40}>
+  <ProgressContent direction="row" className="items-center">
+    <ProgressLabel>Disk</ProgressLabel>
+    <ProgressTrack />
+    <ProgressValue />
+  </ProgressContent>
 </Progress>
 ```
 
-| Prop        | Type                         | Default                                                                                                         | Description                                                                                                                                                                                                                          |
-| ----------- | ---------------------------- | --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `placement` | twelve-point set or `"none"` | Label `"top-start"`, Description `"bottom-start"`                                                               | Side of the bar, then alignment along it.                                                                                                                                                                                            |
-| `as`        | `"span" \| "p"`              | —                                                                                                               | Element of the text, `<ProgressLabel as="p">`. Headings are refused: the block sits inside `role="progressbar"`, whose children are presentational, so a heading would be dropped. Name the bar with `aria-label`/`aria-labelledby`. |
-| `size`      | Text size                    | follows the bar's `size`                                                                                        | Opt this block out of the size cascade.                                                                                                                                                                                              |
-| `weight`    | Text weight                  | Text's `label` / `caption` weight                                                                               | Override the weight.                                                                                                                                                                                                                 |
-| `color`     | `ProgressColor`              | A palette paints `-700`, and `-300` in dark mode; `white`/`black` paint as named. Defaults to the bar's colour. | Override the colour the bar's appearance gives.                                                                                                                                                                                      |
-| `cTag`      | `string`                     | —                                                                                                               | Merges `componentConfig.ProgressLabel[cTag]` / `componentConfig.ProgressDescription[cTag]` under the props (a configured `placement` is honoured).                                                                                   |
+`ProgressLabel` / `ProgressDescription` take [Text's props](Text.md) (`ProgressLabelProps` / `ProgressDescriptionProps`, both `ProgressTextPartProps`) — `size`, `weight`, `italic`, `textTransform`, `overflow`, `fontFamily`, `lineHeight`, `letterSpacing`, `underline`, `strikethrough`, `block`, `color`, `align`, `as` — as `AccordionTitle` does. Text's props style the text inside the block; everything else lands on the block. What each draws with when a prop is unset:
 
-Anything else a `div` accepts (`className`, `id`, …) lands on the part.
+| Prop       | Default                                                       | Notes                                                                                                                                                                                                                                       |
+| ---------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `as`       | `"span"`                                                      | Narrowed to `"span" \| "p"`. The block sits inside `role="progressbar"`, whose children are presentational, so a heading would be dropped: any other element — or the one a `variant` such as `h3` brings — renders a `span` (dev warning). |
+| `size`     | follows the bar's `size` (table below)                        | Setting it opts this block out of the cascade.                                                                                                                                                                                              |
+| `weight`   | `"medium"` (label), `"normal"` (description)                  | Text's `label` / `caption` weights.                                                                                                                                                                                                         |
+| `align`    | `"start"`; `"center"` on a vertical bar or a ring             | Aligns the block and the text (logical); `"justify"` too.                                                                                                                                                                                   |
+| `color`    | `"current"` — the colour the bar's appearance gives the block | A palette token or CSS colour paints the text.                                                                                                                                                                                              |
+| `overflow` | `"wrap"`                                                      |                                                                                                                                                                                                                                             |
+| `cTag`     | —                                                             | Merges `componentConfig.ProgressLabel[cTag]` / `componentConfig.ProgressDescription[cTag]` under the props (Text props included). Never passed on to Text.                                                                                  |
 
-| `placement`                              | Renders                                                             |
-| ---------------------------------------- | ------------------------------------------------------------------- |
-| `top-start` · `top` · `top-end`          | Above the bar, spanning its width; the suffix aligns the text       |
-| `bottom-start` · `bottom` · `bottom-end` | Below the bar, same rule                                            |
-| `start-top` · `start` · `start-bottom`   | Beside the bar on the inline start; the suffix aligns it vertically |
-| `end-top` · `end` · `end-bottom`         | Beside the bar on the inline end, same rule                         |
-| `none`                                   | Not rendered                                                        |
+Anything else a `div` accepts (`className`, `style`, `id`, `aria-*`, handlers…) lands on the block. `ProgressValue` takes `format`, `align` and `cTag`; `ProgressContent` takes `direction` (`"column"` default, `"row"`) and `cTag`; `ProgressTrack` takes `cTag`, `className` and `style`.
 
-The label renders as Text's `label` variant and the description as `caption`. Both scale with the bar:
+> [!WARNING]
+> **Parts are found before render.** The bar walks into fragments, `ProgressContent` and plain DOM elements, but not into your own components. A `ProgressTrack` inside a component of yours renders nothing (the bar is placed by default, with a dev warning), and a `ProgressLabel` inside one doesn't name the bar. Only the first `ProgressTrack` renders.
+
+The label draws at Text's `label` scale (medium) and the description at `caption`'s (normal). Both scale with the bar:
 
 | Bar `size`  | `xs` | `sm` | `base` | `lg` | `xl` | `2xl` | `3xl` | `4xl` |
 | ----------- | ---- | ---- | ------ | ---- | ---- | ----- | ----- | ----- |
@@ -144,41 +215,55 @@ The last three columns are reachable from `ProgressCircular` only.
 
 ## The value read-out
 
+`<ProgressValue />` prints the value where it is written, and its own props say how.
+
 ```tsx
-<Progress
-  value={7}
-  max={12}
-  valueDisplay={{
-    placement: "top-end",
-    format: (value, max) => `${value}/${max}`,
-  }}
-/>
+<Progress value={7} max={12}>
+  <ProgressContent direction="row" className="items-center">
+    <ProgressTrack />
+    <ProgressValue format={(value, max) => `${value}/${max}`} color="success" />
+  </ProgressContent>
+</Progress>
 ```
 
-| Field       | Type                                                                           | Description                                                                                                                                                                                                                                                                    |
-| ----------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `placement` | eight points per orientation or `"none"` (bars); `"inside"` or `"none"` (ring) | Where the read-out goes. Defaults to `"none"`, so nothing renders until you set it. A horizontal bar drops `start-top`/`start-bottom`/`end-top`/`end-bottom`; a vertical one drops `top-start`/`top-end`/`bottom-start`/`bottom-end` — they look the same as the centred side. |
-| `text`      | `string`                                                                       | Fixed text. Wins over `format`.                                                                                                                                                                                                                                                |
-| `format`    | `(value, max) => string`                                                       | Custom text. Wins over the default rounded percentage.                                                                                                                                                                                                                         |
-| `color`     | `ProgressColor`                                                                | A palette paints `-700`, and `-300` in dark mode; `white`/`black` paint as named. Defaults to the bar's colour.                                                                                                                                                                |
-| `className` | `string`                                                                       | Applied after the read-out's own classes.                                                                                                                                                                                                                                      |
+| `ProgressValue` prop | Type                           | Description                                                                                                       |
+| -------------------- | ------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| `children`           | `ReactNode`                    | Literal text in place of the value. Wins over `format`.                                                           |
+| `format`             | `(value, max) => string`       | Custom text. Wins over the default rounded percentage.                                                            |
+| `color`              | `ProgressColor`                | A palette paints `-700`, and `-300` in dark mode; `white`/`black` paint as named. Unset, neutral `-700` / `-300`. |
+| `className`          | `string`                       | Applied after the read-out's own classes.                                                                         |
+| `align`              | `"start" \| "center" \| "end"` | How the text aligns in its block.                                                                                 |
+
+On `ProgressCircular`, a `ProgressValue` written inside the `ProgressTrack` is drawn in the ring's centre, in the ring's type size:
+
+```tsx
+<ProgressCircular value={65}>
+  <ProgressTrack>
+    <ProgressValue />
+  </ProgressTrack>
+</ProgressCircular>
+```
+
+A bar has no centre and ignores the track's children.
 
 ## Segments
 
-`ProgressDashed` and dashed `ProgressCircular` draw discrete segments and share one vocabulary: `dashes` (`{ count, gap }`) and `dashStates`.
+`ProgressDashed` and stepped `ProgressCircular` draw discrete segments and share one vocabulary: `steps` (`{ count, gap }`) and `stepStates`.
 
 ```tsx
 // Countable steps: the segments are the units
-<ProgressDashed value={60} dashes={{ count: 5 }} />
+<ProgressDashed value={60} steps={{ count: 5 }} />
 
 // A tick scale: more segments, a tighter gap, square corners, a taller band
-<ProgressDashed value={60} dashes={{ count: 32, gap: 2 }} thickness={24} radius="none" />
+<ProgressDashed value={60} steps={{ count: 32, gap: 2 }} thickness={24} radius="none" />
 
 // The ring as a dial
-<ProgressCircular dashed value={25} size="2xl" valueDisplay={{ placement: "inside" }} />
+<ProgressCircular stepped value={25} size="2xl"><ProgressTrack>
+<ProgressValue />
+</ProgressTrack></ProgressCircular>
 
 // Explicit lit segments, out of order
-<ProgressDashed dashStates={[true, false, true, true, false]} />
+<ProgressDashed stepStates={[true, false, true, true, false]} />
 ```
 
 An unlit segment is drawn as track, so it follows `variant`, `appearance` and `trackColor`. A `ghost` or `outline` ring draws only its lit ticks. Ticks thin as the gap widens but never drop below a 1px hairline.
@@ -197,7 +282,7 @@ Every prop except `format`, `as` and `ref` is JSON-serialisable:
   "color": "success",
   "radius": "full",
   "spacing": "standard",
-  "valueDisplay": { "placement": "top-end", "color": "success" }
+  "animated": true
 }
 ```
 
@@ -211,10 +296,12 @@ Every prop except `format`, `as` and `ref` is JSON-serialisable:
 <ProgressCircular indeterminate />
 
 // Striped transfer
-<Progress hasStripe value={55} color="info" />
+<Progress striped value={55} color="info" />
 
 // Ring with the value inside
-<ProgressCircular value={65} size="lg" valueDisplay={{ placement: "inside" }} />
+<ProgressCircular value={65} size="lg"><ProgressTrack>
+<ProgressValue />
+</ProgressTrack></ProgressCircular>
 
 // Neutral track, coloured fill
 <Progress value={30} appearance="dualTone" color="warning" />
@@ -248,7 +335,7 @@ Every prop except `format`, `as` and `ref` is JSON-serialisable:
 
 `aria-valuenow`, `aria-valuemin`, `aria-valuemax`, `aria-live` and `aria-busy` are not props: the bar computes the first three from `value`, `max` and `indeterminate`, announces through its own live region (`announce`), and is never itself busy (set `aria-busy` on the region being loaded). Values passed for them are dropped. `role` defaults to `progressbar` but is yours to override (e.g. `role="meter"` for a gauge); `aria-valuetext` stays open, e.g. to translate the indeterminate `"Loading"`.
 
-An `aria-label`, `aria-labelledby` or `aria-describedby` you pass yourself always wins. Every part gets an id (the first of each kind takes the generated id, later ones a numbered suffix; an `id` you set is kept) and joins the space-separated reference list, so a second label adds to the bar's name rather than rendering unannounced. A part with `placement="none"` is skipped.
+An `aria-label`, `aria-labelledby` or `aria-describedby` you pass yourself always wins. Every part gets an id (the first of each kind takes the generated id, later ones a numbered suffix; an `id` you set is kept) and joins the space-separated reference list, so a second label adds to the bar's name rather than rendering unannounced. Parts nested in a `ProgressContent` or a plain element count too.
 
 **Announcements.** A `progressbar` is neither focusable nor a live region, so on its own a screen reader reads it only when the user navigates onto it (it is skipped by Tab), and never speaks when it starts, moves or finishes. So every flavour also renders a visually hidden polite live region **beside** the bar (inside it, it would be dropped: a progressbar's children are presentational). It speaks the bar's name with "started" once (or its percentage, if it mounts part-way), then the percentage each time it crosses another 25% (`announce={{ interval: 10 }}` to change that), then "complete" at `max` — e.g. "Loading news article, started" … "Loading news article, complete". An indeterminate bar says only "started" and "complete". Give the bar a name that says what is happening to what ("Loading news article", "Refreshing page"); without one it is announced as "Progress". Pass `announce={false}` for a bar that should stay silent, such as a decorative or rapidly repeating one.
 
@@ -264,21 +351,59 @@ An `aria-label`, `aria-labelledby` or `aria-describedby` you pass yourself alway
 > **Colours paint through a palette scope.** The colour classes are written once against a stand-in palette (`bg-palette-600`, `bg-palette-100`, …), and the bar carries `palette-<color>`, which points them at the real palette. Any palette in `theme.config.ts` works, your own accents included. `white` and `black` have no shade ramp and use fixed classes.
 
 - **Dark classes are always emitted.** On `onColor` the dark half inverts rather than shifting shade (white-on-colour becomes black-on-colour), since the surface underneath is yours and doesn't change with the theme. The circular rail stays light in both themes.
-- **`strong` and `dualTone` differ in the track, not the fill.** Both fill at the shared 3:1 shades, `-600` / `dark:-400` (the greys use `-600` / `dark:-300` under `dualTone` to clear its neutral track); `strong` tints the track in the bar's colour, `dualTone` keeps it neutral.
+- **`strong` and `dualTone` differ in the track, not the fill.** Both fill with the palette's fill role, `bg-palette-fill`, in both themes — the theme's exact colour, as Slider's fill; `strong` tints the track in the bar's colour, `dualTone` keeps it neutral. `white` and `black` fill in their own colour under `strong` and borrow neutral under `dualTone`.
 - **`size` stops at a 12px band** on bars. Use `thickness` for anything taller, such as a tick scale.
 - **Colours are classes; geometry is inline.** Thickness, radius and alignment are inline `style`, so no size or orientation needs a generated class. Colours stay classes, because an inline colour would beat the `dark:` variant.
 
 ## Changes in this version
 
+### Label and description take Text's props
+
+`ProgressLabel` and `ProgressDescription` take every [Text prop](Text.md) (`italic`, `textTransform`, `overflow`, `lineHeight`…), not only `as`, `size`, `weight`, `color` and `align`; nothing was removed or renamed, and unset they render exactly as before. `as` stays `"span" | "p"`, and a heading `variant` renders a `span` too. `color` takes any Text colour (it was palette tokens only), and `align` takes `"justify"`. The new `ProgressLabelProps` / `ProgressDescriptionProps` name the props.
+
+### Renamed props, and `valueDisplay` removed
+
+| Before         | After                                                                               | On                                                                   |
+| -------------- | ----------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `hasStripe`    | `striped`                                                                           | `Progress`                                                           |
+| `animation`    | `animated`                                                                          | every flavour                                                        |
+| `dashes`       | `steps`                                                                             | `ProgressDashed`, `ProgressCircular`                                 |
+| `dashStates`   | `stepStates`                                                                        | `ProgressDashed`, `ProgressCircular`                                 |
+| `dashed`       | `stepped`                                                                           | `ProgressCircular`                                                   |
+| `valueDisplay` | `ProgressValue`'s own `format`, `color`, `className`, and children for literal text | every flavour; on the ring, a `ProgressValue` inside `ProgressTrack` |
+
+The value read-out is **neutral by default** (`neutral-700`, `-300` in dark mode): it no longer takes the bar's `color`. Give it one with `<ProgressValue color="…" />`. On `appearance="onColor"` it keeps the on-colour text.
+
+The types follow: `ProgressDashes` is `ProgressSteps`, `ProgressDashGeometry` is `ProgressStepGeometry`, and `ProgressValueConfig`, `ProgressCircularValueConfig` and `ProgressValueText` are removed. The old names are removed outright, with no aliases.
+
+### Type names, root typing, parts and validation
+
+- **Type names follow the parts.** `ProgressValueProps` now types the `ProgressValue` part (it was `ProgressValuePartProps`, which is removed). The value-tracking bar's shape that used the name is now `ProgressValueBarProps`.
+- **A `span` root is typed as one.** `ref` and native attributes on `Progress`, `ProgressDashed` and `ProgressCircular` are typed for `HTMLElement`, so `as="span"` takes an `HTMLSpanElement` ref. A `useRef<HTMLDivElement>()` still fits.
+- **Every part renders nothing outside a Progress**, with a development warning: `ProgressLabel`, `ProgressDescription` and `ProgressContent` now do, as `ProgressValue` and `ProgressTrack` already did.
+- **Validation warnings are development-only** and run after render, once per change of `value`, `max`, `animationDuration` or `steps.count` (they ran on every render, in production too).
+
+### Parts in document order
+
+`placement` is gone from `ProgressLabel` / `ProgressDescription`, and no flavour takes `valueDisplay`. Parts render in the order they are written, as Slider's do: before the bar is above it, after it is below, and a `ProgressContent direction="row"` holding a `ProgressTrack` puts them beside it. The read-out is the new `ProgressValue` part. `ProgressPlacement`, `ProgressValuePlacement`, `ProgressHorizontalValuePlacement` and `ProgressVerticalValuePlacement` are removed; `ProgressTextAlign` is new. On `ProgressCircular`, a `ProgressValue` inside the `ProgressTrack` is the centred read-out. See the README's migration table.
+
 ### Colour System migration
 
-| Before                                                                                                                                                                                                                              | After                                                                                               |
-| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `adaptive` prop (default `true`) and the `data-adaptive` attribute                                                                                                                                                                  | Removed. Dark classes are always emitted                                                            |
-| Fill and ring arc `{p}-500` in both themes (2.65:1 against the light tint)                                                                                                                                                          | `{p}-600` / `dark:{p}-400`, the shared 3:1 shades: 3.2:1 or better against every track, both themes |
-| Value read-out `text-{p}-600 dark:text-{p}-400` (rose 600 is 3.75:1 on white)                                                                                                                                                       | `text-{p}-700 dark:text-{p}-300`, the shared page-text shades                                       |
-| Tracks, hairlines, rails, neutral label/description, `onColor`, `white` / `black`                                                                                                                                                   | Unchanged                                                                                           |
-| Style helpers `getRailClasses(adaptive, …)`, `getRingBorderClasses(adaptive, …)`, `getLabelClasses(appearance, adaptive, …)`, `getDescriptionClasses(appearance, adaptive, …)`, `getValueColorClasses(color, appearance, adaptive)` | The `adaptive` (and now unused `appearance`) argument dropped                                       |
+| Before                                                                                                                                                                                                                              | After                                                                                                               |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `adaptive` prop (default `true`) and the `data-adaptive` attribute                                                                                                                                                                  | Removed. Dark classes are always emitted                                                                            |
+| Fill and ring arc `{p}-500` in both themes (2.65:1 against the light tint)                                                                                                                                                          | The fill role, `bg-palette-fill` / `text-palette-fill`, in both themes — the theme's exact colour, as Slider's fill |
+| Value read-out `text-{p}-600 dark:text-{p}-400` (rose 600 is 3.75:1 on white)                                                                                                                                                       | `text-{p}-700 dark:text-{p}-300`, the shared page-text shades                                                       |
+| Tracks, hairlines, rails, neutral label/description, `onColor`, `white` / `black`                                                                                                                                                   | Unchanged                                                                                                           |
+| Style helpers `getRailClasses(adaptive, …)`, `getRingBorderClasses(adaptive, …)`, `getLabelClasses(appearance, adaptive, …)`, `getDescriptionClasses(appearance, adaptive, …)`, `getValueColorClasses(color, appearance, adaptive)` | The `adaptive` (and now unused `appearance`) argument dropped                                                       |
+
+### White and black tracks
+
+| Before                                                                                                                                                                     | After                                                                                                                                                  |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `trackColor="white"` / `"black"` painted a neutral step from the opposite end (`neutral-900` for white)                                                                    | The colour itself: `bg-white` / `bg-black` (`text-white` / `text-black` on the ring)                                                                   |
+| A strong `outline` track in `white` / `black` took a neutral hairline                                                                                                      | The colour itself (`border-white` / `border-black`), as Button's strong outline                                                                        |
+| `color="white"` / `"black"` strong `solid` / `solid-outline`: a track from the opposite end — near-black under white on a light page, near-white under black on a dark one | Neutral's track in both themes: `neutral-100` / `50` with a `neutral-300` hairline on light, `900` / `950` with `700` on dark. Same on the ring's rail |
 
 ## Related docs
 

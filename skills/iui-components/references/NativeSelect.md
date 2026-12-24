@@ -7,42 +7,50 @@
 
 - [Overview](#overview)
 - [Import](#import)
+- [Composition](#composition)
 - [Props](#props)
   - [NativeSelect-specific props](#nativeselect-specific-props)
-  - [NativeSelectOption](#nativeselectoption)
+  - [Children](#children)
   - [Commonly used inherited Input props](#commonly-used-inherited-input-props)
+  - [Removed props](#removed-props)
 - [System and accessibility props](#system-and-accessibility-props)
 - [Basic Usage](#basic-usage)
 - [Controlled NativeSelect](#controlled-nativeselect)
 - [Multiple Selection](#multiple-selection)
+- [Option Groups](#option-groups)
 - [NativeSelect with Disabled Options](#nativeselect-with-disabled-options)
+- [Clear Button](#clear-button)
 - [Required NativeSelect](#required-nativeselect)
 - [Disabled NativeSelect](#disabled-nativeselect)
 - [Invalid NativeSelect](#invalid-nativeselect)
-- [NativeSelect with Helper Text](#nativeselect-with-helper-text)
+- [NativeSelect with an Inline Message](#nativeselect-with-an-inline-message)
 - [NativeSelect with Infotip](#nativeselect-with-infotip)
 - [Loading State](#loading-state)
 - [Full Width NativeSelect](#full-width-nativeselect)
-- [Using Custom Option Children](#using-custom-option-children)
-- [JSON Configuration Example](#json-configuration-example)
+- [Options from Data](#options-from-data)
 - [Dependencies](#dependencies)
 - [Accessibility](#accessibility)
 - [Notes](#notes)
+- [Changes in this version](#changes-in-this-version)
+  - [Options, clear button and infotip are children](#options-clear-button-and-infotip-are-children)
+  - [allowClear is clearable](#allowclear-is-clearable)
 <!-- toc:end -->
 
 ## Overview
 
-The `NativeSelect` component provides a native HTML `<select>` dropdown built on top of the Input system. It supports single and multiple selection, controlled values, disabled options, placeholder options, validation states, loading states, helper text, status messaging, and Input-system styling.
+The `NativeSelect` component provides a native HTML `<select>` dropdown built on top of the Input system. It supports single and multiple selection, controlled values, disabled options, option groups, placeholder options, validation states, loading states, inline messages, an infotip, and Input-system styling.
 
 Features include:
 
 - Single and multiple selection
 - Controlled selection and default browser selection behavior
+- Native `<option>` and `<optgroup>` children
 - Disabled options
 - Placeholder support for single selection
 - Validation and required states
 - Loading state
-- Helper text and control status
+- Inline message and infotip
+- Optional clear button (`<SelectClear />`, single select)
 - Input styling variants and appearances
 - Accessibility attributes and keyboard navigation
 - Integration with form controls
@@ -53,7 +61,64 @@ Features include:
 
 ```tsx
 import { NativeSelect } from "@inventive-ui/components";
+import type {
+  NativeSelectProps,
+  NativeSelectRadius,
+} from "@inventive-ui/components";
+
+// Optional parts
+import { SelectClear } from "@inventive-ui/components";
+import { Infotip } from "@inventive-ui/components";
+import { TooltipContent, TooltipDescription } from "@inventive-ui/components";
 ```
+
+---
+
+## Composition
+
+Children are what gets drawn; props are data and behaviour.
+
+```text
+NativeSelect
+├── select
+│   ├── placeholder option      single mode only
+│   └── <option> / <optgroup>   children
+├── <SelectClear />             child, single mode only
+├── chevron                     single mode only
+├── <Infotip>                   child
+├── Loader                      while loading=
+└── inlineMessage=              under the field
+```
+
+| Piece          | What it is                                            | How you write it                                                       |
+| -------------- | ----------------------------------------------------- | ---------------------------------------------------------------------- |
+| Options        | The choices in the native `<select>`                  | `<option>` children                                                    |
+| Option groups  | A heading with its options                            | `<optgroup label>` children                                            |
+| Placeholder    | A disabled first option, in single mode               | Drawn for you; change it with `placeholder`                            |
+| Chevron        | The arrow that replaces the browser's, in single mode | Drawn for you                                                          |
+| Clear button   | Resets a chosen value, in single mode                 | A `<SelectClear />` child; an `<Asset>` inside it changes the icon     |
+| Loader         | Shown, with the select disabled, while `loading`      | The `loading` prop                                                     |
+| Infotip        | A help tip beside the field                           | An `<Infotip>` child                                                   |
+| Inline message | A line of text under the field                        | The `inlineMessage` prop; hide it with `showValidationMessage={false}` |
+
+```tsx
+<NativeSelect
+  aria-label="Framework"
+  placeholder="Select a framework"
+  inlineMessage={{ description: "Required", state: "error" }}
+>
+  <option value="react">React</option>
+  <option value="vue">Vue</option>
+  <SelectClear />
+  <Infotip color="neutral" as="button">
+    <TooltipContent>
+      <TooltipDescription>Used for new projects</TooltipDescription>
+    </TooltipContent>
+  </Infotip>
+</NativeSelect>
+```
+
+Put the select in a **`Field`** to give it a visible label. The chevron, clear button, loader and message are the Input system's own pieces, so they match every other field.
 
 ---
 
@@ -61,23 +126,27 @@ import { NativeSelect } from "@inventive-ui/components";
 
 ### NativeSelect-specific props
 
-| Prop       | Type                                          | Required | Default     | Description                                                                    |
-| ---------- | --------------------------------------------- | -------- | ----------- | ------------------------------------------------------------------------------ |
-| `options`  | `NativeSelectOption[]`                        | No       | `[]`        | Options rendered when `children` is not provided.                              |
-| `value`    | `string \| string[]`                          | No       | `undefined` | Selected value for single selection or selected values for multiple selection. |
-| `multiple` | `boolean`                                     | No       | `false`     | Enables native multiple selection.                                             |
-| `onChange` | `React.ChangeEventHandler<HTMLSelectElement>` | No       | —           | Called when the selection changes, unless changes are blocked by `readOnly`.   |
-| `onBlur`   | `React.FocusEventHandler<HTMLSelectElement>`  | No       | —           | Called when the select loses focus.                                            |
-| `onFocus`  | `React.FocusEventHandler<HTMLSelectElement>`  | No       | —           | Called when the select receives focus.                                         |
-| `children` | `React.ReactNode`                             | No       | —           | Custom option elements. When provided, these take precedence over `options`.   |
+| Prop           | Type                                          | Required | Default     | Description                                                                                                         |
+| -------------- | --------------------------------------------- | -------- | ----------- | ------------------------------------------------------------------------------------------------------------------- |
+| `value`        | `string \| string[]`                          | No       | `undefined` | Selected value (single) or values (multiple). With `multiple`, pass an array.                                       |
+| `defaultValue` | `string \| string[]`                          | No       | —           | Initial value when uncontrolled.                                                                                    |
+| `multiple`     | `boolean`                                     | No       | `false`     | Enables native multiple selection.                                                                                  |
+| `onChange`     | `React.ChangeEventHandler<HTMLSelectElement>` | No       | —           | Called when the selection changes, unless changes are blocked by `readOnly`.                                        |
+| `onBlur`       | `React.FocusEventHandler<HTMLSelectElement>`  | No       | —           | Called when the select loses focus.                                                                                 |
+| `onFocus`      | `React.FocusEventHandler<HTMLSelectElement>`  | No       | —           | Called when the select receives focus.                                                                              |
+| `children`     | `React.ReactNode`                             | No       | —           | `<option>`, `<optgroup>`, `<SelectClear />` and `<Infotip>`.                                                        |
+| `radius`       | `NativeSelectRadius`                          | No       | theme       | `"none" \| "sm" \| "md" \| "lg" \| "full"`. `"full"` on a `multiple` list box is capped so the rows stay inside it. |
 
-### NativeSelectOption
+### Children
 
-| Property   | Type      | Required | Description                                 |
-| ---------- | --------- | -------- | ------------------------------------------- |
-| `label`    | `string`  | Yes      | Text displayed for the option.              |
-| `value`    | `string`  | Yes      | Value submitted or selected for the option. |
-| `disabled` | `boolean` | No       | Prevents the option from being selected.    |
+| Child             | Props                                                         | Draws                                       |
+| ----------------- | ------------------------------------------------------------- | ------------------------------------------- |
+| `<option>`        | `value`, `disabled`, text children                            | One option, with the field's option colours |
+| `<optgroup>`      | `label`, `disabled`                                           | A heading with its options                  |
+| `<SelectClear />` | `label` (default `"Clear input"`), `onClear`, `<Asset>` child | The clear button, once a value is chosen    |
+| `<Infotip>`       | Infotip props, `<TooltipContent>` child                       | The info icon                               |
+
+Option text is plain text: the browser draws the open list, so options can't hold icons or `<Text>`. Use Select for rich rows.
 
 ---
 
@@ -85,32 +154,44 @@ import { NativeSelect } from "@inventive-ui/components";
 
 `NativeSelect` reuses Input-system props where they are compatible with a native `<select>`. Refer to the component's exported TypeScript type for the complete supported API.
 
-| Prop           | Type                    | Description                                                                                                                                                                   |
-| -------------- | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `placeholder`  | `string`                | Text shown by the placeholder option when no value is selected in single-select mode.                                                                                         |
-| `loading`      | `boolean`               | Enables the Input-system loading state.                                                                                                                                       |
-| `disabled`     | `boolean`               | Disables the select control.                                                                                                                                                  |
-| `invalid`      | `boolean`               | Applies invalid-state styling and sets `aria-invalid`.                                                                                                                        |
-| `required`     | `boolean`               | Marks the select as required for form validation.                                                                                                                             |
-| `readOnly`     | `boolean`               | Prevents selection changes through the component's change handler. This is not a native read-only attribute; verify the intended interaction behavior in your implementation. |
-| `fullWidth`    | `boolean`               | Expands the component to the available width, when supported by the Input wrapper.                                                                                            |
-| `appearance`   | `string`                | Controls the Input-system appearance, when supported.                                                                                                                         |
-| `variant`      | `string`                | Controls the visual variant.                                                                                                                                                  |
-| `color`        | `SemanticInputColor`    | Controls the semantic color theme, when supported.                                                                                                                            |
-| `size`         | `Size`                  | Controls component sizing.                                                                                                                                                    |
-| `radius`       | `NativeSelectRadius`    | Corner radius: `"none" \| "sm" \| "md" \| "lg" \| "full"`. On a `multiple` list box, `"full"` is capped so the rows stay inside it.                                           |
-| `spacing`      | `ComponentSpacing`      | Controls internal spacing.                                                                                                                                                    |
-| `font`         | `ComponentFont`         | Controls typography, when supported.                                                                                                                                          |
-| `state`        | `InputState`            | Controls the Input-system visual state, when supported.                                                                                                                       |
-| `focused`      | `boolean`               | Controls or reflects focused styling, depending on the wrapper implementation.                                                                                                |
-| `hovered`      | `boolean`               | Controls or reflects hovered styling, depending on the wrapper implementation.                                                                                                |
-| `selected`     | `boolean`               | Controls or reflects selected styling, depending on the wrapper implementation.                                                                                               |
-| `helperText`   | `React.ReactNode`       | Displays supplementary guidance below the field, when supported.                                                                                                              |
-| `infotipProps` | `Partial<InfotipProps>` | Shows an Infotip next to the field.                                                                                                                                           |
-| `className`    | `string`                | Adds CSS classes to the field wrapper around the select element.                                                                                                              |
-| `style`        | `React.CSSProperties`   | Applies inline styles to the select element.                                                                                                                                  |
+| Prop                    | Type                   | Default              | Description                                                                                                                           |
+| ----------------------- | ---------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `placeholder`           | `string`               | `"Choose an option"` | Text of the disabled placeholder option shown first in single-select mode. Also the select's `aria-label` when nothing else names it. |
+| `loading`               | `boolean`              | `false`              | Shows the loader and disables the select while loading.                                                                               |
+| `disabled`              | `boolean`              | `false`              | Disables the select control.                                                                                                          |
+| `invalid`               | `boolean`              | `false`              | Applies invalid-state styling and sets `aria-invalid`.                                                                                |
+| `required`              | `boolean`              | `false`              | Marks the select as required for form validation.                                                                                     |
+| `readOnly`              | `boolean`              | `false`              | Ignores selection changes in the change handler and hides the clear button. Not set as a native attribute (a `<select>` has none).    |
+| `fullWidth`             | `boolean`              | —                    | Expands the field to the available width.                                                                                             |
+| `appearance`            | `"soft" \| "dualTone"` | `"dualTone"`         | Input-system appearance.                                                                                                              |
+| `variant`               | `ExtendedVariant`      | `"outline"`          | `"solid" \| "outline" \| "solid-outline" \| "underline" \| "solid-underline" \| "ghost"`. `"underline"` drops the inline padding.     |
+| `color`                 | `InputColor`           | theme `globalColor`  | Palette colour.                                                                                                                       |
+| `size`                  | `Size`                 | `"base"`             | `"xs" \| "sm" \| "base" \| "lg" \| "xl"`.                                                                                             |
+| `spacing`               | `ComponentSpacing`     | theme spacing        | `"compact" \| "standard" \| "spacious"`; unknown values fall back to `"standard"`.                                                    |
+| `state`                 | `InputState`           | —                    | `"success" \| "error" \| "warning" \| "info"`.                                                                                        |
+| `focused`               | `boolean`              | —                    | Forces focused styling.                                                                                                               |
+| `hovered`               | `boolean`              | —                    | Forces hovered styling.                                                                                                               |
+| `selected`              | `boolean`              | —                    | Forces selected styling.                                                                                                              |
+| `focusStyle`            | `object`               | —                    | `{ variant, appearance, color }` used while focused.                                                                                  |
+| `inlineMessage`         | `Record<string, any>`  | —                    | Message under the field: `{ description, state }`. An `"error"` state also puts the field in its error state.                         |
+| `showValidationMessage` | `boolean`              | `true`               | `false` hides the inline message.                                                                                                     |
+| `className`             | `string`               | —                    | Adds CSS classes to the field wrapper around the select element.                                                                      |
+| `style`                 | `React.CSSProperties`  | —                    | Applies inline styles to the select element.                                                                                          |
+| `onKeyDown` / `onKeyUp` | keyboard handlers      | —                    | Passed to the `<select>`.                                                                                                             |
 
 Other compatible native select attributes may be available, including `name`, `autoFocus`, `form`, `tabIndex`, and ARIA attributes.
+
+### Removed props
+
+These are ignored, kept off the DOM, and warn once in development.
+
+| Before          | Now                                                                   |
+| --------------- | --------------------------------------------------------------------- |
+| `options={[…]}` | `<option>` children                                                   |
+| `infotip={{…}}` | An `<Infotip>` child                                                  |
+| `clearable`     | A `<SelectClear />` child                                             |
+| `clearIcon`     | An `<Asset>` inside `<SelectClear>`                                   |
+| `floatingLabel` | Not supported: use `aria-label`, a `<label htmlFor>` or a Field label |
 
 ---
 
@@ -118,20 +199,20 @@ Other compatible native select attributes may be available, including `name`, `a
 
 The following attributes may be available through the component's native select attributes or its Input wrapper. Check the exported types for the exact API.
 
-| Prop               | Type                                                      | Description                                           |
-| ------------------ | --------------------------------------------------------- | ----------------------------------------------------- |
-| `id`               | `string`                                                  | Identifies the select element.                        |
-| `name`             | `string`                                                  | Form field name.                                      |
-| `ref`              | `React.Ref<HTMLDivElement>`                               | References the field wrapper around the select.       |
-| `cTag`             | `string`                                                  | Analytics or design-system configuration tag.         |
-| `aria-label`       | `string`                                                  | Provides an accessible name.                          |
-| `aria-labelledby`  | `string`                                                  | References the element that labels the select.        |
-| `aria-describedby` | `string`                                                  | References supplementary descriptive content.         |
-| `aria-invalid`     | `boolean \| "true" \| "false" \| "grammar" \| "spelling"` | Indicates whether the field is invalid.               |
-| `aria-required`    | `boolean \| "true" \| "false"`                            | Communicates required status to assistive technology. |
-| `role`             | `React.AriaRole`                                          | Specifies an ARIA role when appropriate.              |
+| Prop               | Type                                                      | Description                                                           |
+| ------------------ | --------------------------------------------------------- | --------------------------------------------------------------------- |
+| `id`               | `string`                                                  | Identifies the select element.                                        |
+| `name`             | `string`                                                  | Form field name.                                                      |
+| `ref`              | `React.Ref<HTMLDivElement>`                               | References the field wrapper around the select.                       |
+| `cTag`             | `string`                                                  | Merges `componentConfig.NativeSelect[cTag]`; rendered as `data-ctag`. |
+| `aria-label`       | `string`                                                  | Provides an accessible name.                                          |
+| `aria-labelledby`  | `string`                                                  | References the element that labels the select.                        |
+| `aria-describedby` | `string`                                                  | References supplementary descriptive content.                         |
+| `aria-invalid`     | `boolean \| "true" \| "false" \| "grammar" \| "spelling"` | Indicates whether the field is invalid.                               |
+| `aria-required`    | `boolean \| "true" \| "false"`                            | Communicates required status to assistive technology.                 |
+| `role`             | `React.AriaRole`                                          | Specifies an ARIA role when appropriate.                              |
 
-The component supplies an accessible label using `aria-label`, `placeholder`, or a fallback label. Prefer a meaningful visible label or an explicit `aria-label` for production forms.
+When nothing else names the select, its `aria-label` falls back to the placeholder text and a development warning is logged. Name it with `aria-label`, an `aria-labelledby` that points at text, a `<label htmlFor>` pointing at its `id`, or a Field label.
 
 ---
 
@@ -140,14 +221,11 @@ The component supplies an accessible label using `aria-label`, `placeholder`, or
 ```tsx
 function BasicNativeSelect() {
   return (
-    <NativeSelect
-      placeholder="Select a framework"
-      options={[
-        { label: "React", value: "react" },
-        { label: "Vue", value: "vue" },
-        { label: "Angular", value: "angular" },
-      ]}
-    />
+    <NativeSelect aria-label="Framework" placeholder="Select a framework">
+      <option value="react">React</option>
+      <option value="vue">Vue</option>
+      <option value="angular">Angular</option>
+    </NativeSelect>
   );
 }
 ```
@@ -166,14 +244,14 @@ function ControlledNativeSelect() {
 
   return (
     <NativeSelect
+      aria-label="Framework"
       value={value}
       onChange={(event) => setValue(event.currentTarget.value)}
-      options={[
-        { label: "React", value: "react" },
-        { label: "Vue", value: "vue" },
-        { label: "Angular", value: "angular" },
-      ]}
-    />
+    >
+      <option value="react">React</option>
+      <option value="vue">Vue</option>
+      <option value="angular">Angular</option>
+    </NativeSelect>
   );
 }
 ```
@@ -192,22 +270,45 @@ function MultipleNativeSelect() {
 
   return (
     <NativeSelect
+      aria-label="Frameworks"
       multiple
       value={values}
-      onChange={(event) => {
-        const selectedValues = Array.from(
-          event.currentTarget.selectedOptions,
-          (option) => option.value,
-        );
+      onChange={(event) =>
+        setValues(
+          Array.from(
+            event.currentTarget.selectedOptions,
+            (option) => option.value,
+          ),
+        )
+      }
+    >
+      <option value="react">React</option>
+      <option value="vue">Vue</option>
+      <option value="angular">Angular</option>
+    </NativeSelect>
+  );
+}
+```
 
-        setValues(selectedValues);
-      }}
-      options={[
-        { label: "React", value: "react" },
-        { label: "Vue", value: "vue" },
-        { label: "Angular", value: "angular" },
-      ]}
-    />
+---
+
+## Option Groups
+
+Group options under a heading with `<optgroup>`. A disabled group disables all its options.
+
+```tsx
+function NativeSelectWithGroups() {
+  return (
+    <NativeSelect aria-label="City" placeholder="Choose a city">
+      <optgroup label="India">
+        <option value="che">Chennai</option>
+        <option value="blr">Bengaluru</option>
+      </optgroup>
+      <optgroup label="USA">
+        <option value="nyc">New York</option>
+        <option value="sfo">San Francisco</option>
+      </optgroup>
+    </NativeSelect>
   );
 }
 ```
@@ -219,17 +320,43 @@ function MultipleNativeSelect() {
 ```tsx
 function NativeSelectWithDisabledOptions() {
   return (
-    <NativeSelect
-      placeholder="Choose a framework"
-      options={[
-        { label: "React", value: "react" },
-        { label: "Vue", value: "vue", disabled: true },
-        { label: "Angular", value: "angular" },
-      ]}
-    />
+    <NativeSelect aria-label="Framework" placeholder="Choose a framework">
+      <option value="react">React</option>
+      <option value="vue" disabled>
+        Vue
+      </option>
+      <option value="angular">Angular</option>
+    </NativeSelect>
   );
 }
 ```
+
+---
+
+## Clear Button
+
+Write `<SelectClear />` to show a clear button once a value is chosen. It works in single mode only.
+
+```tsx
+import { Asset } from "@inventive-ui/framework/assets";
+
+function NativeSelectWithClear() {
+  return (
+    <NativeSelect aria-label="Framework" defaultValue="react">
+      <option value="react">React</option>
+      <option value="vue">Vue</option>
+      <SelectClear
+        label="Clear framework"
+        onClear={() => console.log("cleared")}
+      >
+        <Asset value={{ type: "icon", name: "@close" }} />
+      </SelectClear>
+    </NativeSelect>
+  );
+}
+```
+
+`label`, `onClear` and the `<Asset>` child are all optional; `<SelectClear />` alone is enough.
 
 ---
 
@@ -239,14 +366,14 @@ function NativeSelectWithDisabledOptions() {
 function RequiredNativeSelect() {
   return (
     <NativeSelect
+      aria-label="Framework"
       required
       placeholder="Select a framework"
-      options={[
-        { label: "React", value: "react" },
-        { label: "Vue", value: "vue" },
-        { label: "Angular", value: "angular" },
-      ]}
-    />
+    >
+      <option value="react">React</option>
+      <option value="vue">Vue</option>
+      <option value="angular">Angular</option>
+    </NativeSelect>
   );
 }
 ```
@@ -258,14 +385,10 @@ function RequiredNativeSelect() {
 ```tsx
 function DisabledNativeSelect() {
   return (
-    <NativeSelect
-      disabled
-      value="react"
-      options={[
-        { label: "React", value: "react" },
-        { label: "Vue", value: "vue" },
-      ]}
-    />
+    <NativeSelect aria-label="Framework" disabled value="react">
+      <option value="react">React</option>
+      <option value="vue">Vue</option>
+    </NativeSelect>
   );
 }
 ```
@@ -277,34 +400,33 @@ function DisabledNativeSelect() {
 ```tsx
 function InvalidNativeSelect() {
   return (
-    <NativeSelect
-      invalid
-      placeholder="Select an option"
-      options={[
-        { label: "React", value: "react" },
-        { label: "Vue", value: "vue" },
-      ]}
-    />
+    <NativeSelect aria-label="Framework" invalid placeholder="Select an option">
+      <option value="react">React</option>
+      <option value="vue">Vue</option>
+    </NativeSelect>
   );
 }
 ```
 
 ---
 
-## NativeSelect with Helper Text
+## NativeSelect with an Inline Message
 
 ```tsx
-function NativeSelectWithHelperText() {
+function NativeSelectWithInlineMessage() {
   return (
     <NativeSelect
+      aria-label="Framework"
       placeholder="Select a framework"
-      helperText="Choose the framework used in your project."
-      options={[
-        { label: "React", value: "react" },
-        { label: "Vue", value: "vue" },
-        { label: "Angular", value: "angular" },
-      ]}
-    />
+      inlineMessage={{
+        description: "Choose the framework used in your project.",
+        state: "info",
+      }}
+    >
+      <option value="react">React</option>
+      <option value="vue">Vue</option>
+      <option value="angular">Angular</option>
+    </NativeSelect>
   );
 }
 ```
@@ -314,27 +436,27 @@ function NativeSelectWithHelperText() {
 ## NativeSelect with Infotip
 
 ```tsx
+import {
+  TooltipContent,
+  TooltipDescription,
+  TooltipTitle,
+} from "@inventive-ui/components";
+
 function NativeSelectWithInfotip() {
   return (
-    <NativeSelect
-      placeholder="Select a framework"
-      infotipProps={{
-        icon: "@info",
-        color: "neutral",
-        tooltipProps: {
-          title: "Framework Selection",
-          description: "Select the primary framework used in your application.",
-          placement: "bottom",
-          trigger: "hover",
-          showArrow: true,
-        },
-      }}
-      options={[
-        { label: "React", value: "react" },
-        { label: "Vue", value: "vue" },
-        { label: "Angular", value: "angular" },
-      ]}
-    />
+    <NativeSelect aria-label="Framework" placeholder="Select a framework">
+      <option value="react">React</option>
+      <option value="vue">Vue</option>
+      <option value="angular">Angular</option>
+      <Infotip color="neutral" as="button">
+        <TooltipContent>
+          <TooltipTitle>Framework Selection</TooltipTitle>
+          <TooltipDescription>
+            Select the primary framework used in your application.
+          </TooltipDescription>
+        </TooltipContent>
+      </Infotip>
+    </NativeSelect>
   );
 }
 ```
@@ -345,7 +467,13 @@ function NativeSelectWithInfotip() {
 
 ```tsx
 function LoadingNativeSelect() {
-  return <NativeSelect loading placeholder="Loading options..." options={[]} />;
+  return (
+    <NativeSelect
+      aria-label="Framework"
+      loading
+      placeholder="Loading options..."
+    />
+  );
 }
 ```
 
@@ -357,32 +485,12 @@ function LoadingNativeSelect() {
 function FullWidthNativeSelect() {
   return (
     <NativeSelect
+      aria-label="Framework"
       fullWidth
       placeholder="Select a framework"
-      options={[
-        { label: "React", value: "react" },
-        { label: "Vue", value: "vue" },
-      ]}
-    />
-  );
-}
-```
-
----
-
-## Using Custom Option Children
-
-Provide native `<option>` elements through `children` when you need custom option markup or want to manage options directly. When `children` is provided, it takes precedence over the `options` array.
-
-```tsx
-function NativeSelectWithChildren() {
-  return (
-    <NativeSelect placeholder="Select a framework">
+    >
       <option value="react">React</option>
       <option value="vue">Vue</option>
-      <option value="angular" disabled>
-        Angular
-      </option>
     </NativeSelect>
   );
 }
@@ -390,21 +498,31 @@ function NativeSelectWithChildren() {
 
 ---
 
-## JSON Configuration Example
+## Options from Data
+
+Options are children, so map your data to `<option>` elements.
 
 ```tsx
-const frameworkNativeSelectConfig = {
-  placeholder: "Choose a framework",
-  fullWidth: true,
-  options: [
-    { label: "React", value: "react" },
-    { label: "Vue", value: "vue" },
-    { label: "Angular", value: "angular" },
-  ],
-};
+const frameworks = [
+  { label: "React", value: "react" },
+  { label: "Vue", value: "vue" },
+  { label: "Angular", value: "angular", disabled: true },
+];
 
 function FrameworkSelect() {
-  return <NativeSelect {...frameworkNativeSelectConfig} />;
+  return (
+    <NativeSelect
+      aria-label="Framework"
+      placeholder="Choose a framework"
+      fullWidth
+    >
+      {frameworks.map((item) => (
+        <option key={item.value} value={item.value} disabled={item.disabled}>
+          {item.label}
+        </option>
+      ))}
+    </NativeSelect>
+  );
 }
 ```
 
@@ -414,9 +532,12 @@ function FrameworkSelect() {
 
 NativeSelect uses the following parts of the component system:
 
-- **Input** — Provides the base field structure, context, and styling.
-- **Native `<select>` and `<option>` elements** — Provide browser-native selection and keyboard interaction.
-- **Framework utilities** — Provide styling and theme support.
+- **Input**: provides the base field structure, context, and styling (`InputConfigProvider`, `Outer`, `ClearBtn`, `ControlStatus`, `Loader`, `InlineMessage`).
+- **Select**: `SelectClear`, the clear button part.
+- **Infotip**: drawn from an `<Infotip>` child.
+- **`@expand` icon asset**: the single-select chevron.
+- **Native `<select>`, `<option>` and `<optgroup>` elements**: provide browser-native selection and keyboard interaction.
+- **Framework utilities**: provide styling and theme support.
 
 ---
 
@@ -429,7 +550,8 @@ NativeSelect supports native select keyboard interaction and form semantics, alo
 - Required and disabled states
 - Invalid-state indication through `aria-invalid`
 - Native keyboard navigation
-- Disabled option handling
+- Disabled option and group handling
+- A named clear button (`"Clear input"` by default; change it with `label`)
 - Integration with labels and form controls
 
 Use a visible `<label>` or a reliable accessible name for every select. For multiple selection, explain to users how to select multiple options when the interaction may not be obvious.
@@ -439,15 +561,36 @@ Use a visible `<label>` or a reliable accessible name for every select. For mult
 ## Notes
 
 - `NativeSelect` renders a native HTML `<select>` element.
-- `options` should contain unique values.
+- Option values should be unique.
 - Disabled options cannot be selected through normal browser interaction.
-- When `children` is provided, it takes precedence over `options`.
+- Written `<option>`s keep the field's option colours; you don't add classes.
 - `onChange` receives a `React.ChangeEvent<HTMLSelectElement>`.
 - For single selection, read the selected value from `event.currentTarget.value`.
 - For multiple selection, read selected values from `event.currentTarget.selectedOptions`.
-- In single-select mode a disabled placeholder option is always rendered first, before `options` or `children`.
+- In single-select mode a disabled placeholder option is always rendered first, before your options.
+- The clear button shows only when `<SelectClear />` is written, and only once a value is chosen. It clears after a short delay (120 ms).
+- `<SelectClear />` on a `multiple` select is ignored, with a development warning.
+- Text written directly as a child (outside an `<option>`) is not drawn, with a development warning.
 - The component's `readOnly` behavior is implemented by its change handler; it is not a native HTML select attribute.
-- Use `helperText` for supplementary guidance and `infotipProps` for an Infotip next to the field.
-- Use `fullWidth` when supported by the Input wrapper to expand the field.
+- Use `inlineMessage` for a message under the field and an `<Infotip>` child for an Infotip next to the field.
+- Use `fullWidth` to expand the field.
+- The placeholder option, chevron and clear button exist only in single-select mode.
+- In `multiple` mode pass an array `value` (`[]` for none); without one the select gets `""` and React warns.
+- The forwarded `ref` points at the field's outer `<div>`.
 - Check the exported TypeScript types for the definitive list of inherited and overridden props.
 - Refer to the Input documentation for shared styling and configuration details.
+
+## Changes in this version
+
+### Options, clear button and infotip are children
+
+`options`, `infotip`, `clearable` and `clearIcon` are removed. Write `<option>` / `<optgroup>`
+children, a `<SelectClear />` child (an `<Asset>` inside it changes the icon) and an `<Infotip>`
+child. Passed anyway, the old props are ignored and warn once in development. `NativeSelectGroup`
+puts add-ons before and after the select.
+
+### `allowClear` is `clearable`
+
+`allowClear` is renamed `clearable`, the same name in every component that has a clear button
+(Input, Textarea, Select, NativeSelect, Cascader, TreeSelect, Rating). No alias: TypeScript
+rejects `allowClear`. On NativeSelect it has since been replaced by `<SelectClear />` (above).

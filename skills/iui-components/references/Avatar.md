@@ -13,8 +13,8 @@ One component family for user identity: a single `Avatar` (image, initials, or i
 - [Composing with parts](#composing-with-parts)
 - [Props reference](#props-reference)
 - [Variants, appearances & sizes](#variants-appearances--sizes)
-- [Composition — `AvatarGroup`](#composition--avatargroup)
-- [Corner slots & backdrop layer](#corner-slots--backdrop-layer)
+- [Composition](#composition)
+- [Corners & backdrop layer](#corners--backdrop-layer)
 - [Accessibility](#accessibility)
 - [Common patterns](#common-patterns)
 - [Do / don't](#do--dont)
@@ -30,11 +30,11 @@ flowchart TD
     B -->|Single identity| C["Avatar"]
     B -->|Team / attendees / stack| D["AvatarGroup"]
     C --> E{What content?}
-    E -->|Photo| F["img={{ src, alt }}"]
+    E -->|Photo| F["<AvatarImage src alt />"]
     E -->|Name / initials| G["children text"]
-    E -->|Glyph only| H["icon={{ type: 'icon', name }}"]
+    E -->|Glyph only| H["<Asset value={{ type: 'icon', name: '@user' }} />"]
     D --> I{Layout?}
-    I -->|Overlapping stack| J["layout: last-on-top / first-on-top / spaced"]
+    I -->|Overlapping stack| J["layout: last-on-top / first-on-top / spread"]
     I -->|Rows of avatars| K["layout: grid"]
     I -->|Merged quadrant view| L["layout: pie"]
 ```
@@ -42,10 +42,27 @@ flowchart TD
 ## Import & setup
 
 ```tsx
-import { Avatar, AvatarGroup } from "@inventive-ui/components";
-// Types (optional). The root entry exports only AvatarProps / AvatarGroupProps;
+import {
+  Avatar,
+  AvatarGroup,
+  AvatarImage,
+  AvatarFallback,
+  AvatarCorner,
+  AvatarGroupOverflow,
+} from "@inventive-ui/components";
+import { Asset } from "@inventive-ui/framework/assets";
+// Types (optional). The root entry exports only the component props types;
 // the rest come from the component subpath:
-import type { AvatarProps, AvatarGroupProps } from "@inventive-ui/components";
+import type {
+  AvatarProps,
+  AvatarGroupProps,
+  AvatarImageProps,
+  AvatarFallbackProps,
+  AvatarCornerProps,
+  AvatarCornerPlacement,
+  AvatarGroupOverflowProps,
+  AvatarGroupOverflowRenderArgs,
+} from "@inventive-ui/components";
 import type {
   AvatarSize,
   AvatarShape,
@@ -54,11 +71,8 @@ import type {
   AvatarGroupLayout,
   AvatarVariant,
   AvatarColor,
-  AvatarSlots,
-  AvatarSlotPosition,
   AvatarPieOptions,
   AvatarPieSlice,
-  AvatarGridOptions,
 } from "@inventive-ui/components/Avatar";
 ```
 
@@ -69,12 +83,9 @@ import type {
 
 ```tsx
 // Image avatar
-<Avatar
-  size="lg"
-  shape="circle"
-  img={{ src: "/users/jane.jpg", alt: "Jane Doe" }}
-  aria-label="Jane Doe"
-/>
+<Avatar size="lg" shape="circle" aria-label="Jane Doe">
+  <AvatarImage src="/users/jane.jpg" alt="Jane Doe" />
+</Avatar>
 
 // Initials from children (falls back when image fails or is omitted)
 <Avatar color="brand" appearance="strong" variant="solid">
@@ -82,28 +93,34 @@ import type {
 </Avatar>
 
 // Icon-only avatar
-<Avatar
-  icon={{ type: "icon", name: "@user", library: "lucide" }}
-  aria-label="Guest user"
-/>
+<Avatar aria-label="Guest user">
+  <Asset value={{ type: "icon", name: "@user" }} />
+</Avatar>
 
 // Interactive avatar (renders as <button>)
-<Avatar
-  img={{ src: "/users/jane.jpg", alt: "Jane Doe" }}
-  aria-label="Open Jane's profile"
-  onClick={openProfile}
-/>
+<Avatar aria-label="Open Jane's profile" onClick={openProfile}>
+  <AvatarImage src="/users/jane.jpg" alt="Jane Doe" />
+</Avatar>
+
+// Status on a corner
+<Avatar name="Jane Doe" aria-label="Jane Doe, online">
+  <AvatarImage src="/users/jane.jpg" alt="Jane Doe" />
+  <AvatarCorner placement="bottom-end">
+    <BadgeStatusIndicator status="online" />
+  </AvatarCorner>
+</Avatar>
 
 // Group with overflow counter
 <AvatarGroup
   size="base"
   layout="last-on-top"
-  max={3} counter={{ color: "brand" }}
+  max={3}
 >
   <Avatar aria-label="Ada Lovelace">AL</Avatar>
   <Avatar aria-label="Grace Hopper">GH</Avatar>
   <Avatar aria-label="Alan Turing">AT</Avatar>
   <Avatar aria-label="Katherine Johnson">KJ</Avatar>
+  <AvatarGroupOverflow color="brand" />
 </AvatarGroup>
 ```
 
@@ -113,58 +130,57 @@ A single avatar picks **one** visual in this order:
 
 ```mermaid
 flowchart TD
-    A[Avatar content] --> B{Valid img.src and image loaded?}
+    A[Avatar content] --> B{AvatarImage with a valid src, loaded?}
     B -->|Yes| C[Render photo]
     B -->|No| D{Text from name or children?}
     D -->|Yes| E[Render initials / truncated text]
     D -->|No| D2{Element children?}
     D2 -->|Yes| E2[Render the element]
-    D2 -->|No| F{icon prop?}
-    F -->|Yes| G[Render icon slot]
+    D2 -->|No| F{"<Asset> child?"}
+    F -->|Yes| G[Render the glyph]
     F -->|No| H["Default @user icon"]
 ```
 
 | Priority | Source                   | Notes                                                                                                                     |
 | -------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
-| 1        | `img.src`                | Skipped on load error or unsafe URL; then falls through                                                                   |
+| 1        | `AvatarImage` `src`      | Skipped on load error or unsafe URL; then falls through                                                                   |
 | 2        | `name` / text `children` | `name` wins over text `children`. Initials: 1 char for `xs`/`sm`, up to 2 for larger sizes. Multi-word names use initials |
-| 3        | Element `children`       | A React element passed as `children` is rendered as-is                                                                    |
-| 4        | `icon`                   | Icon descriptor (`type: "icon"`), `"@alias"`, other asset or your own element                                             |
+| 3        | Element `children`       | A React element written as a child (not a part, not an `<Asset>`) is rendered as-is                                       |
+| 4        | `<Asset>` child          | Icon descriptor (`type: "icon"`) or other asset object                                                                    |
 | 5        | Default                  | Built-in `@user` icon from the icon registry                                                                              |
 
-Image load failures call `onImageError` (if provided) and fall back to initials/icon. While an image is loading, fallback initials or icon are displayed until load succeeds (matching Radix and Chakra). Image load successes call `onImageLoad` (if provided).
+Image load failures call `AvatarImage`'s `onError` (if provided) and fall back to initials/icon. While an image is loading, fallback initials or icon are displayed until load succeeds (matching Radix and Chakra). Image load successes call its `onLoad`.
 
 ## Composing with parts
 
-`Avatar` is built from parts, and you can build one yourself: `AvatarRoot` owns the frame and the parts draw the content, **where you write them**, inside the avatar's clipped visual. `Avatar` itself is a fixed arrangement of the same parts (`AvatarFallback`, then `AvatarImage`), so the two APIs render identical DOM.
+`Avatar`'s children are its content, matched by kind rather than position: text (the initials), an `<Asset>` (the fallback glyph), `AvatarImage` (the photo), `AvatarFallback` (the fallback as a part) and `AvatarCorner` (what sits on a corner).
 
 ```tsx
-import { AvatarRoot, AvatarImage, AvatarFallback } from "@inventive-ui/components";
-
-<AvatarRoot name="Ada Lovelace" size="4xl" statusText="online"
-  slots={{ bottomEnd: <BadgeStatusIndicator color="success" /> }}>
-  <AvatarFallback />
+<Avatar name="Ada Lovelace" size="4xl" aria-label="Ada Lovelace, online">
   <AvatarImage src="/ada.png" alt="Ada Lovelace" onError={report} />
-</AvatarRoot>
+  <AvatarCorner placement="bottom-end">
+    <BadgeStatusIndicator color="success" />
+  </AvatarCorner>
+</Avatar>
 
-<AvatarRoot onClick={openProfile} aria-label="Open profile">
-  <AvatarFallback icon="@star" />
-</AvatarRoot>
+<Avatar onClick={openProfile} aria-label="Open profile">
+  <Asset value={{ type: "icon", name: "@star" }} />
+</Avatar>
 ```
 
-| Part             | Renders                                                                                                                  | Props                                                                |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------- |
-| `AvatarRoot`     | The element, role and accessible name, colours, shape, size, interaction, disabled state, corner `slots` and `layer`     | `Avatar`'s props except `img`, `icon`, `onImageLoad`, `onImageError` |
-| `AvatarImage`    | The photo (`alt=""`, `aria-hidden`): invisible over the fallback while loading, then replaces it; not drawn on error     | `src`, `alt`, `loading`, `onLoad`, `onError`, `className`, `cTag`    |
-| `AvatarFallback` | Initials of its text children (else of the root's `name`), else an element child, else its `icon`, else the `@user` icon | `children`, `icon`, `className`, `cTag`                              |
+| Part             | Renders                                                                                                                         | Props                                                                                                                                                      |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `AvatarImage`    | The photo (`alt=""`, `aria-hidden`): invisible over the fallback while loading, then replaces it; not drawn on error            | `src`, `alt`, `loading`, `onLoad`, `onError`, `className`, `style`, `cTag`                                                                                 |
+| `AvatarFallback` | Optional. The fallback as a part, for its `className` / `cTag`; its children work as the avatar's loose ones                    | `children`, `className`, `style`, `cTag`                                                                                                                   |
+| `AvatarCorner`   | What sits on a corner, beside the avatar's role element; a Badge dot, counter or status is kept in flow with a white `sm` layer | `placement` (`top-start`, `top-end`, `bottom-start`, `bottom-end`; default `bottom-end`), `children`, `className`, `style` (on the corner wrapper), `cTag` |
 
 Rules:
 
-- **Parts must sit inside `AvatarRoot`** (directly or through your own wrapper components). Outside it they throw `<AvatarImage> must be used inside <AvatarRoot>.`
-- **The root is named from its parts**, with the same precedence as `Avatar`: `aria-label` > `name` > `AvatarFallback` text > `AvatarImage` `alt` > "User avatar" (or "User avatar icon" with a fallback `icon`), plus `, <statusText>`. Fallback text or an image `alt` also makes an unlabelled avatar informational (`role="img"`) instead of decorative. Parts register this before paint, so nothing flashes.
-- **The image is always decorative**; its `alt` names the root. A failed or invalid `src` leaves the fallback in place, and the root's hover colours switch off only once the image has loaded.
-- **Corner slots stay the root's `slots` prop**: they render beside the role element (not inside it), so a badge's own control stays reachable. There is no slot part.
-- Parts take `className` (after their own classes) and a `cTag` (`componentConfig.AvatarImage` / `AvatarFallback`). `AvatarRoot` reads `componentConfig.Avatar[cTag]`, dropping any content props (`img`, `icon`, …) a shared preset carries.
+- **Parts are written directly inside `Avatar`** (fragments are opened). Rendered anywhere else they throw `<AvatarImage> must be written directly inside <Avatar>.`
+- **The avatar is named from its content**: `aria-label` > `name` > fallback text > `AvatarImage` `alt` > "User avatar" (or "User avatar icon" with an `<Asset>`). Put a status shown only by a corner badge in `aria-label` (`"Jane Doe, online"`). Fallback text or an image `alt` also makes an unlabelled avatar informational (`role="img"`) instead of decorative.
+- **The image is always decorative**; its `alt` names the avatar. A failed or invalid `src` leaves the fallback in place, and the avatar's hover colours switch off only once the image has loaded.
+- **Corners render beside the role element** (not inside it), so a badge's own control stays reachable.
+- `AvatarImage` and `AvatarFallback` take `className` (after their own classes), `style` (on the same element) and a `cTag` (`componentConfig.AvatarImage` / `AvatarFallback`).
 
 ## Props reference
 
@@ -172,10 +188,8 @@ Rules:
 
 | Prop         | Type                                                        | Required | Default                                | Description                                                                                                                                                                                                                                                                                                                                                             |
 | ------------ | ----------------------------------------------------------- | -------- | -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `children`   | `ReactNode`                                                 | No       | —                                      | Text content used for initials / label (e.g. `"JD"` or `"Jane Doe"`)                                                                                                                                                                                                                                                                                                    |
+| `children`   | `ReactNode`                                                 | No       | —                                      | Content: text (the initials and name), an `<Asset>` glyph, `AvatarImage`, `AvatarFallback`, `AvatarCorner`, or an element drawn as the fallback                                                                                                                                                                                                                         |
 | `name`       | `string`                                                    | No       | —                                      | Name used for initials and the auto label; takes precedence over text `children`                                                                                                                                                                                                                                                                                        |
-| `img`        | `{ src; alt?; loading?: "lazy" \| "eager" }`                | No       | —                                      | Image source. `loading` defaults to `"lazy"`                                                                                                                                                                                                                                                                                                                            |
-| `icon`       | `AvatarIconSlotConfig`                                      | No       | —                                      | Icon content when no image/initials. `{ type: "icon", name, library?, filled?, … }`, `"@alias"`, other asset or element                                                                                                                                                                                                                                                 |
 | `size`       | `AvatarSize`                                                | No       | `"base"`                               | T-shirt size from `xs`…`10xl` (see [sizes](#sizes))                                                                                                                                                                                                                                                                                                                     |
 | `shape`      | `"circle" \| "square"`                                      | No       | `"circle"`                             | Circle is fully radius; square uses theme radius                                                                                                                                                                                                                                                                                                                        |
 | `variant`    | `AvatarVariant` (`"solid" \| "solid-outline" \| "outline"`) | No       | `"solid"`                              | Fill / border treatment                                                                                                                                                                                                                                                                                                                                                 |
@@ -191,63 +205,62 @@ Rules:
 
 ### `Avatar` — interaction, a11y & overlays
 
-| Prop            | Type                                               | Required | Default | Description                                                                                                                                                                                                                                                                |
-| --------------- | -------------------------------------------------- | -------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `a11yMode`      | `"decorative" \| "informational" \| "interactive"` | No       | auto    | See [Accessibility](#accessibility). Auto: interactive if `onClick`; informational if `aria-label`/`name`/`img.alt`/text present; else decorative                                                                                                                          |
-| `decorative`    | `boolean`                                          | No       | —       | Hides the avatar like a decorative Divider: `aria-hidden="true"`, no role, no `aria-label` (`img` keeps `alt=""`). Same as `a11yMode="decorative"`; `false` exposes a named image. Ignored, with a dev warning, on a control (`onClick`, `as="button"`, `as="a"` + `href`) |
-| `onClick`       | `MouseEventHandler`                                | No       | —       | Makes the avatar interactive (`<button>`)                                                                                                                                                                                                                                  |
-| `onKeyDown`     | `KeyboardEventHandler`                             | No       | —       | Forwarded on interactive avatars                                                                                                                                                                                                                                           |
-| `aria-label`    | `string`                                           | No       | auto    | Overrides the accessible name (ignored when decorative)                                                                                                                                                                                                                    |
-| `statusText`    | `string`                                           | No       | —       | Appended to the accessible name (e.g. `"online"` → `"Jane Doe, online"`)                                                                                                                                                                                                   |
-| `slots`         | `AvatarSlots`                                      | No       | —       | Corner overlays: `topStart` / `topEnd` / `bottomStart` / `bottomEnd`                                                                                                                                                                                                       |
-| `onImageError`  | `() => void`                                       | No       | —       | Called when the image fails to load                                                                                                                                                                                                                                        |
-| `onImageLoad`   | `() => void`                                       | No       | —       | Called when the image loads successfully                                                                                                                                                                                                                                   |
-| `layer`         | `AvatarLayer`                                      | No       | —       | Configuration object `{ color, size }` for the solid backdrop layer.                                                                                                                                                                                                       |
-| `aria-disabled` | `boolean`                                          | No       | —       | Sets `aria-disabled` on an interactive avatar (the disabled state also sets it)                                                                                                                                                                                            |
+| Prop            | Type                   | Required | Default | Description                                                                                                                 |
+| --------------- | ---------------------- | -------- | ------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `onClick`       | `MouseEventHandler`    | No       | —       | Makes the avatar interactive (`<button>`)                                                                                   |
+| `onKeyDown`     | `KeyboardEventHandler` | No       | —       | Forwarded on interactive avatars                                                                                            |
+| `aria-label`    | `string`               | No       | auto    | Overrides the accessible name; include a colour-only status (`"Jane Doe, online"`). Ignored when decorative                 |
+| `aria-hidden`   | `boolean`              | No       | —       | Decorative: hidden from assistive technology, no role or name. Ignored on an interactive avatar (a control is never hidden) |
+| `layer`         | `AvatarLayer`          | No       | —       | Configuration object `{ color, size }` for the solid backdrop layer.                                                        |
+| `aria-disabled` | `boolean`              | No       | —       | Sets `aria-disabled` on an interactive avatar (the disabled state also sets it)                                             |
 
 ### `AvatarGroup`
 
-| Prop                           | Type                                                                                   | Required | Default                                  | Description                                                                                                                                                                                                |
-| ------------------------------ | -------------------------------------------------------------------------------------- | -------- | ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `children`                     | `ReactNode`                                                                            | No       | —                                        | `Avatar` elements to group                                                                                                                                                                                 |
-| `size`                         | `AvatarSize`                                                                           | No       | `"base"`                                 | Applied to all children unless overridden                                                                                                                                                                  |
-| `shape`                        | `AvatarShape`                                                                          | No       | `"circle"`                               | Applied to all children unless overridden                                                                                                                                                                  |
-| `variant`                      | `AvatarGroupVariant` — `"solid" \| "solid-outline"`                                    | No       | `"solid"`                                | Applied to all children unless overridden. No `outline` in a group: a member's `variant="outline"` renders solid                                                                                           |
-| `appearance`                   | `AvatarAppearance`                                                                     | No       | `"strong"`                               | Applied to all children unless overridden                                                                                                                                                                  |
-| `color`                        | `AvatarColor`                                                                          | No       | theme global                             | Group default color; children can override                                                                                                                                                                 |
-| `radius`                       | `AvatarRadius` (`"none" \| "sm" \| "md" \| "lg" \| "full"`)                            | No       | theme global                             | Corner radius preset                                                                                                                                                                                       |
-| `spacing`                      | `AvatarSpacing` (`"compact" \| "standard" \| "spacious"`)                              | No       | theme global                             | Density preset; also drives the stacked overlap                                                                                                                                                            |
-| `disabled`                     | `boolean`                                                                              | No       | `false`                                  | Disables the group and children                                                                                                                                                                            |
-| `layout`                       | `AvatarGroupLayout` (`"spaced" \| "last-on-top" \| "first-on-top" \| "grid" \| "pie"`) | No       | `"last-on-top"`                          | Arrangement of avatars                                                                                                                                                                                     |
-| `gridOptions`                  | `{ columns?: number }`                                                                 | No       | `columns: 4`                             | Grid layout options; the visible count is `max`                                                                                                                                                            |
-| `pieOptions`                   | `Partial<AvatarPieOptions>` (pie config, with `avatars` / `children` slices)           | No       | —                                        | Pie layout options (only when `layout="pie"`)                                                                                                                                                              |
-| `max`                          | `number`                                                                               | No       | — (all shown)                            | Visible slots in every layout (stacked, spaced, grid, pie), counter included: with more children than `max`, `max - 1` avatars + `+N` (or `max` avatars with `counter={false}`). Unset, every avatar shows |
-| `counter`                      | `false \| { max?; color?; showAddIndicator? }`                                         | No       | on                                       | The `+N` counter shown when `max` cuts avatars. `false` turns it off; the object styles it                                                                                                                 |
-| `renderCounter`                | `(count, isAddIcon?) => ReactNode`                                                     | No       | built-in                                 | Custom overflow / add indicator                                                                                                                                                                            |
-| `renderOverflow`               | `(args) => ReactNode`                                                                  | No       | —                                        | When provided, replaces the default counter node. Receives `{ count, profiles, counter }`                                                                                                                  |
-| `aria-label`                   | `string`                                                                               | No       | `"Group of N users"`                     | Accessible name for the group (`role="img"`, or `role="toolbar"` when interactive)                                                                                                                         |
-| `role`                         | `string`                                                                               | No       | auto (`"toolbar"` / `"group"` / `"img"`) | ARIA role for the group container (`"toolbar"` when children are interactive, `"group"` when only `renderOverflow` is set, `"img"` otherwise)                                                              |
-| `decorative`                   | `boolean`                                                                              | No       | `false`                                  | Hides the whole group: `aria-hidden="true"`, no role, no `aria-label`, members decorative. Ignored, with a dev warning, while the group holds interactive avatars                                          |
-| `layer`                        | same as Avatar                                                                         | No       | —                                        | Applied to **every** sub-avatar and the counter (overrides child layer props)                                                                                                                              |
-| `className` / `style` / `cTag` | same idea as Avatar                                                                    | No       | —                                        | Wrapper styling / config tag                                                                                                                                                                               |
+| Prop                           | Type                                                                                   | Required | Default                                  | Description                                                                                                                                                                                                                                  |
+| ------------------------------ | -------------------------------------------------------------------------------------- | -------- | ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `children`                     | `ReactNode`                                                                            | No       | —                                        | `Avatar` elements, and an optional `AvatarGroupOverflow`                                                                                                                                                                                     |
+| `size`                         | `AvatarSize`                                                                           | No       | `"base"`                                 | Applied to all children unless overridden                                                                                                                                                                                                    |
+| `shape`                        | `AvatarShape`                                                                          | No       | `"circle"`                               | Applied to all children unless overridden                                                                                                                                                                                                    |
+| `variant`                      | `AvatarGroupVariant` — `"solid" \| "solid-outline"`                                    | No       | `"solid"`                                | Applied to all children unless overridden. No `outline` in a group: a member's `variant="outline"` renders solid                                                                                                                             |
+| `appearance`                   | `AvatarAppearance`                                                                     | No       | `"strong"`                               | Applied to all children unless overridden                                                                                                                                                                                                    |
+| `color`                        | `AvatarColor`                                                                          | No       | theme global                             | Group default color; children can override                                                                                                                                                                                                   |
+| `radius`                       | `AvatarRadius` (`"none" \| "sm" \| "md" \| "lg" \| "full"`)                            | No       | theme global                             | Corner radius preset                                                                                                                                                                                                                         |
+| `spacing`                      | `AvatarSpacing` (`"compact" \| "standard" \| "spacious"`)                              | No       | theme global                             | Density preset; also drives the stacked overlap                                                                                                                                                                                              |
+| `disabled`                     | `boolean`                                                                              | No       | `false`                                  | Disables the group and children                                                                                                                                                                                                              |
+| `layout`                       | `AvatarGroupLayout` (`"spread" \| "last-on-top" \| "first-on-top" \| "grid" \| "pie"`) | No       | `"last-on-top"`                          | Arrangement of avatars                                                                                                                                                                                                                       |
+| `gridColumns`                  | `number`                                                                               | No       | `4`                                      | Avatars per row in the grid layout; the visible count is `max`                                                                                                                                                                               |
+| `pieOptions`                   | `Partial<AvatarPieOptions>` (pie config, with `avatars` slices)                        | No       | —                                        | Pie layout options (only when `layout="pie"`)                                                                                                                                                                                                |
+| `max`                          | `number`                                                                               | No       | — (all shown)                            | Visible slots in every layout (stacked, spread, grid, pie), counter included: with more children than `max`, `max - 1` avatars + `+N` (or `max` avatars with `<AvatarGroupOverflow>{null}</AvatarGroupOverflow>`). Unset, every avatar shows |
+| `aria-label`                   | `string`                                                                               | No       | `"Group of N users"`                     | Accessible name for the group (`role="img"`, or `role="toolbar"` when interactive)                                                                                                                                                           |
+| `role`                         | `string`                                                                               | No       | auto (`"toolbar"` / `"group"` / `"img"`) | ARIA role for the group container (`"toolbar"` when children are interactive, `"group"` when an `AvatarGroupOverflow` replaces the counter, `"img"` otherwise)                                                                               |
+| `aria-hidden`                  | `boolean`                                                                              | No       | —                                        | Hides the whole group: no role, no `aria-label`, members decorative. Ignored, with a dev warning, while the group holds interactive avatars                                                                                                  |
+| `layer`                        | same as Avatar                                                                         | No       | —                                        | Applied to **every** sub-avatar and the counter (overrides child layer props)                                                                                                                                                                |
+| `className` / `style` / `cTag` | same idea as Avatar                                                                    | No       | —                                        | Wrapper styling / config tag                                                                                                                                                                                                                 |
 
-#### `counter` object
+#### `AvatarGroupOverflow`
 
-| Field              | Type          | Default     | Description                                                   |
-| ------------------ | ------------- | ----------- | ------------------------------------------------------------- |
-| `max`              | `number`      | `99`        | Upper limit on counter before showing `{max}+` (e.g. `99+`)   |
-| `color`            | `AvatarColor` | `"neutral"` | Counter avatar color, in every layout (the pie's counter too) |
-| `showAddIndicator` | `boolean`     | `false`     | Show `+` placeholder when nothing is hidden                   |
+Written among the group's children. Unwritten, the default `+N` counter shows; written, its props configure it and its children replace it; `<AvatarGroupOverflow>{null}</AvatarGroupOverflow>` turns it off.
+
+| Prop               | Type                                                              | Default     | Description                                                                                                                    |
+| ------------------ | ----------------------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `max`              | `number`                                                          | `99`        | Upper limit on counter before showing `{max}+` (e.g. `99+`)                                                                    |
+| `color`            | `AvatarColor`                                                     | `"neutral"` | Counter avatar color, in every layout (the pie's counter too)                                                                  |
+| `showAddIndicator` | `boolean`                                                         | `false`     | Show `+` placeholder when nothing is hidden                                                                                    |
+| `children`         | `ReactNode \| (args: AvatarGroupOverflowRenderArgs) => ReactNode` | the counter | A node replaces the counter; a function gets `{ count, profiles, counter, isAddIcon }`, e.g. to put a popover around `counter` |
+| `cTag`             | `string`                                                          | —           | Merges `componentConfig.AvatarGroupOverflow[cTag]` under these props                                                           |
+| `className`        | `string`                                                          | —           | Classes after the overflow slot's own (the element holding the counter; in the pie, the counter overlay)                       |
+| `style`            | `CSSProperties`                                                   | —           | Inline styles on the same element, merged over its own                                                                         |
 
 #### `pieOptions` (when `layout="pie"`)
 
 | Field                                                    | Type                                                           | Default                        | Description                                                                               |
 | -------------------------------------------------------- | -------------------------------------------------------------- | ------------------------------ | ----------------------------------------------------------------------------------------- |
-| `avatars` / `children`                                   | `AvatarPieSlice[]`                                             | derived from `Avatar` children | Slice data: `{ img?, name?, color?, onImageError?, onImageLoad? }`                        |
+| `avatars`                                                | `AvatarPieSlice[]`                                             | derived from `Avatar` children | Slice data: `{ img?, name?, color?, onImageError?, onImageLoad? }`                        |
 | `size` / `shape` / `variant` / `appearance` / `disabled` | same as Avatar (`variant`: `AvatarGroupVariant`, no `outline`) | inherit group                  | Pie container overrides                                                                   |
 | `color`                                                  | `AvatarColor`                                                  | `"neutral"`                    | Pie surface color for slices without their own `color` (does not inherit the group color) |
 | `renderCounter`                                          | `(count) => ReactNode`                                         | built-in `+N`                  | Custom pie overflow badge                                                                 |
 | `className`                                              | `string`                                                       | —                              | Extra classes on the pie container                                                        |
+| `style`                                                  | `CSSProperties`                                                | —                              | Inline styles on the pie container, over its own                                          |
 
 ### Public style helpers (advanced)
 
@@ -315,7 +328,48 @@ Most apps should prefer the React components rather than composing these helpers
 }
 ```
 
-## Composition — `AvatarGroup`
+## Composition
+
+An avatar is one `Avatar` whose children are its content: text (initials), an `<Asset>` glyph, `AvatarImage`, an optional `AvatarFallback` and `AvatarCorner`s. Several avatars are then grouped with `AvatarGroup`, whose overflow counter is the `AvatarGroupOverflow` part.
+
+```text
+AvatarGroup                     optional: stacks, spaces, grids or pies avatars
+├── Avatar
+│   ├── text / <Asset>          the fallback: initials, or a glyph (or <AvatarFallback>)
+│   ├── <AvatarImage>           the photo; replaces the fallback once loaded
+│   ├── <AvatarCorner>          top-start · top-end · bottom-start · bottom-end
+│   └── layer=                  backdrop ring
+└── <AvatarGroupOverflow>       optional: configures or replaces the +N counter
+```
+
+| Piece            | What it is                                                       | How you write it                                                             |
+| ---------------- | ---------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `Avatar`         | The frame: element, role, name, colour, shape, size, interaction | The element itself, with its content as children                             |
+| `AvatarImage`    | The photo; replaces the fallback once loaded                     | `<AvatarImage src alt />`                                                    |
+| Fallback         | Initials, an element, a glyph or the default `@user` icon        | Text children, `name`, an `<Asset>`, or `<AvatarFallback>` for a `className` |
+| `AvatarCorner`   | Badges, dots or controls pinned beside the avatar's four corners | `<AvatarCorner placement="bottom-end">…</AvatarCorner>`                      |
+| Backdrop layer   | A ring or tint behind the avatar                                 | The `layer` prop                                                             |
+| Overflow counter | `+N` (or an add indicator) in a group when `max` cuts avatars    | Drawn for you; configure or replace it with `<AvatarGroupOverflow>`          |
+
+```tsx
+<Avatar name="Ada Lovelace">
+  <AvatarImage src="/ada.png" alt="Ada Lovelace" />
+  <AvatarCorner placement="bottom-end">
+    <BadgeStatusIndicator color="success" />
+  </AvatarCorner>
+</Avatar>
+
+<AvatarGroup aria-label="Reviewers" max={3}>
+  <Avatar name="Grace Hopper" />
+  <Avatar name="Alan Turing" />
+</AvatarGroup>
+```
+
+Around the avatar: **`AvatarGroup`** (below) stacks, spaces, grids or pies its avatars and hands them group-wide `size`, `shape`, `variant`, `appearance`, `color`, `layer`. `Avatar` does not read `Asset`; icons go through `icon` or `AvatarFallback`'s `icon`. A corner badge keeps its own props (`BadgeStatusIndicator`, `BadgeCounter`).
+
+See [Composing with parts](#composing-with-parts) for the part rules.
+
+### `AvatarGroup`
 
 ```mermaid
 flowchart LR
@@ -331,8 +385,8 @@ flowchart LR
       M --> O
       C --> O
     end
-    V --> Stack[spaced / last-on-top / first-on-top]
-    V --> Grid[grid + gridOptions]
+    V --> Stack[spread / last-on-top / first-on-top]
+    V --> Grid[grid + gridColumns]
     V --> Pie[pie + pieOptions]
 ```
 
@@ -342,8 +396,8 @@ flowchart LR
 | -------------- | ------------------------------------------------------------------------------------------------- |
 | `last-on-top`  | Overlapping stack; later avatars sit above earlier ones (default)                                 |
 | `first-on-top` | Overlapping stack; earlier avatars sit above                                                      |
-| `spaced`       | Non-overlapping row with theme spacing                                                            |
-| `grid`         | CSS grid; `gridOptions.columns` (default 4). The visible count is `max`                           |
+| `spread`       | Non-overlapping row with theme spacing                                                            |
+| `grid`         | CSS grid; `gridColumns` per row (default 4). The visible count is `max`                           |
 | `pie`          | Merged multi-person disc (1–4 quadrants). Supply `pieOptions.avatars` or nest `<Avatar>` children |
 
 ### Overflow rules
@@ -354,42 +408,40 @@ flowchart LR
    and summarizes the rest in its counter.
 2. With more children than `max`, `max - 1` avatars show and the last slot is the `+N`
    counter, on by default.
-3. `counter={false}` keeps the cut but drops the counter: `max` avatars show.
+3. `<AvatarGroupOverflow>{null}</AvatarGroupOverflow>` keeps the cut but drops the counter: `max` avatars show.
 
-`counter.color` colours the counter everywhere, the pie's included.
+`AvatarGroupOverflow`'s `color` colours the counter everywhere, the pie's included.
 
 ### Group examples
 
 ```tsx
 // Stacked with overflow counter
-<AvatarGroup
-  layout="last-on-top"
-  size="lg"
-  max={3}
-  counter={{ color: "neutral", showAddIndicator: true }}
->
-  <Avatar aria-label="Ada" img={{ src: "/a.jpg", alt: "Ada" }} />
+<AvatarGroup layout="last-on-top" size="lg" max={3}>
+  <Avatar aria-label="Ada">
+    <AvatarImage src="/a.jpg" alt="Ada" />
+  </Avatar>
   <Avatar aria-label="Grace">GH</Avatar>
   <Avatar aria-label="Alan">AT</Avatar>
   <Avatar aria-label="Kat">KJ</Avatar>
+  <AvatarGroupOverflow color="neutral" showAddIndicator />
 </AvatarGroup>
 
-// Optional: custom overflow UI via renderOverflow
-<AvatarGroup
-  max={3}
-  renderOverflow={({ count, profiles, counter }) => (
-    <button type="button" aria-label={`Show ${count} more`}>
-      {counter}
-    </button>
-  )}
->
+// Optional: custom overflow UI: give AvatarGroupOverflow a function
+<AvatarGroup max={3}>
   {/* …avatars */}
+  <AvatarGroupOverflow>
+    {({ count, profiles, counter }) => (
+      <button type="button" aria-label={`Show ${count} more`}>
+        {counter}
+      </button>
+    )}
+  </AvatarGroupOverflow>
 </AvatarGroup>
 
 // Grid
 <AvatarGroup
   layout="grid"
-  gridOptions={{ columns: 3 }}
+  gridColumns={3}
   max={5}
 >
   {/* …avatars */}
@@ -413,41 +465,43 @@ flowchart LR
 
 // Pie from Avatar children
 <AvatarGroup layout="pie" size="5xl" max={4}>
-  <Avatar aria-label="Ada" color="brand" img={{ src: "/a.jpg" }} />
+  <Avatar aria-label="Ada" color="brand">
+    <AvatarImage src="/a.jpg" />
+  </Avatar>
   <Avatar aria-label="Grace" color="info">GH</Avatar>
   <Avatar aria-label="Alan" color="success">AT</Avatar>
 </AvatarGroup>
 ```
 
-## Corner slots & backdrop layer
+## Corners & backdrop layer
 
-### Corner slots
+### Corners
 
 Positions use **logical** names (`start`/`end` follow writing direction):
 
-| Position      | LTR placement |
-| ------------- | ------------- |
-| `topStart`    | Top-left      |
-| `topEnd`      | Top-right     |
-| `bottomStart` | Bottom-left   |
-| `bottomEnd`   | Bottom-right  |
+| `placement`    | LTR placement          |
+| -------------- | ---------------------- |
+| `top-start`    | Top-left               |
+| `top-end`      | Top-right              |
+| `bottom-start` | Bottom-left            |
+| `bottom-end`   | Bottom-right (default) |
 
-Slots render **beside** the avatar's own element, in a wrapper with no role, not inside it. A control in a slot (an edit button, a link) stays reachable and focusable even when the avatar is an image (`role="img"`), decorative (`aria-hidden`) or itself a button. Badges in slots are visual: say the status in `statusText` so it reaches the avatar's name. A badge has no `disabled` prop: when the avatar is `disabled`, its slots take its disabled opacity and become `inert`, so a slot control can no longer be pointed at or focused (inside an `AvatarGroup` that fades the whole group, the slots are only made inert).
+Corners render **beside** the avatar's own element, in a wrapper with no role, not inside it. A control in a corner (an edit button, a link) stays reachable and focusable even when the avatar is an image (`role="img"`), decorative (`aria-hidden`) or itself a button. Badges in corners are visual: say the status in the avatar's `aria-label` (`"Jane Doe, online"`) so it reaches its name. A badge has no `disabled` prop: when the avatar is `disabled`, its corners take its disabled opacity and become `inert`, so a corner control can no longer be pointed at or focused (inside an `AvatarGroup` that fades the whole group, the corners are only made inert).
 
 Any React node works; badge components (`BadgeDot`, `BadgeStatusIndicator`, `BadgeCounter`) are normalized automatically with a small layer so they sit cleanly on the avatar edge.
 
 ```tsx
 import { BadgeCounter, BadgeStatusIndicator } from "@inventive-ui/components";
 
-<Avatar
-  aria-label="Jane Doe"
-  img={{ src: "/jane.jpg", alt: "Jane Doe" }}
-  statusText="online"
-  slots={{
-    bottomEnd: <BadgeStatusIndicator color="success" />,
-    topEnd: <BadgeCounter count={3} color="danger" />,
-  }}
-/>;
+<Avatar aria-label="Jane Doe, online">
+  <AvatarImage src="/jane.jpg" alt="Jane Doe" />
+  <AvatarCorner placement="bottom-end">
+    <BadgeStatusIndicator color="success" />
+  </AvatarCorner>
+  <AvatarCorner placement="top-end">
+    <BadgeCounter count={3} color="danger" />
+  </AvatarCorner>
+</Avatar>;
 ```
 
 ### Backdrop layer (`layer`)
@@ -470,35 +524,50 @@ import { BadgeCounter, BadgeStatusIndicator } from "@inventive-ui/components";
 
 ```mermaid
 flowchart TD
-    A[Resolve a11yMode] --> B{a11yMode prop set?}
-    B -->|Yes| C[Use explicit mode]
-    B -->|No| D{onClick?}
+    A[Resolve the mode] --> D{onClick, as=button, or as=a with href?}
     D -->|Yes| E[interactive]
-    D -->|No| F{ariaLabel / name / text children / img.alt?}
+    D -->|No| B{aria-hidden?}
+    B -->|Yes| H[decorative]
+    B -->|No| F{aria-label / name / text children / img.alt?}
     F -->|Yes| G[informational]
     F -->|No| H[decorative]
 ```
 
 | Mode            | Root behavior                                                                              | When to use                                    |
 | --------------- | ------------------------------------------------------------------------------------------ | ---------------------------------------------- |
-| `decorative`    | `aria-hidden`, not focusable                                                               | Avatar sits next to a visible name/label       |
+| `"decorative"`  | `aria-hidden`, not focusable                                                               | Avatar sits next to a visible name/label       |
 | `informational` | `role="img"` + accessible name                                                             | Avatar alone conveys identity                  |
 | `interactive`   | Native `<button>` (or `role="button"` on a `div`/`span` `as`, a link on `as="a"` + `href`) | Click opens profile/menu; provide `aria-label` |
 
-A decorative avatar (`decorative`, or `a11yMode="decorative"`) is `aria-hidden="true"` with no role and no `aria-label` (so its initials and fallback icon are not read next to the visible name) and its `<img>` always has `alt=""`, so a file name is never announced. A control is never hidden: `onClick`, `as="button"` and `as="a"` with `href` make the avatar interactive even with `a11yMode="decorative"`, and a dev warning flags the conflict.
+There is no mode prop: the element and standard attributes decide. To make an avatar a control, give it `onClick` or render it as (or wrap it in) a `<button>` or `<a>`. A decorative avatar (`aria-hidden`, or one with no name at all) is `aria-hidden="true"` with no role and no `aria-label` (so its initials and fallback icon are not read next to the visible name) and its `<img>` always has `alt=""`, so a file name is never announced. A control is never hidden: `onClick`, `as="button"` and `as="a"` with `href` make the avatar interactive even with `aria-hidden`.
 
-An interactive avatar is in the Tab order, Enter and Space activate it (natively on a `<button>`, by Avatar on a `role="button"` widget), and it shows the theme focus ring on `:focus-visible`, following its shape. `onClick` implies it; `a11yMode="interactive"` sets it explicitly.
+An interactive avatar is in the Tab order, Enter and Space activate it (natively on a `<button>`, by Avatar on a `role="button"` widget), and it shows the theme focus ring on `:focus-visible`, following its shape. `onClick`, `as="button"` and `as="a"` with `href` make it interactive.
 
 **Single avatar tips**
 
 - Prefer `aria-label` for a stable name; `name`, text `children` and `img.alt` also feed the auto label.
-- Use `statusText` whenever status is only shown via a colored badge (e.g. online/busy).
+- Put a status in `aria-label` whenever it is only shown via a coloured badge (`"Jane Doe, busy"`).
 - Decorative mode is the default when there is no identity signal — pair the avatar with visible text in the UI.
 
 **Group tips**
 
-- The group root uses `role="img"` with `aria-label` (default `"Group of N users"`). With interactive avatars it is a `role="toolbar"`; with only a `renderOverflow` node, a `role="group"`. The pie layout always defaults to `role="img"`.
-- Child avatars inside a group are forced decorative for AT unless they are interactive (`onClick`, `a11yMode="interactive"`, `as="button"`, or `as="a"` with `href`).
+- The group root uses `role="img"` with `aria-label` (default `"Group of N users"`). With interactive avatars it is a `role="toolbar"`; with an `AvatarGroupOverflow` replacing the counter, a `role="group"`. The pie layout always defaults to `role="img"`.
+- Child avatars inside a group are forced decorative for AT unless they are interactive (`onClick`, `as="button"`, or `as="a"` with `href`) or wrapped (below).
+- **A member may be wrapped** in a `Tooltip` (or a link, or a component of your own). The group's look (`size`, `shape`, `variant`, `color`, `appearance`, `disabled`) reaches the avatar inside through context, and the `AvatarGroupOverflow` profiles read its name. A wrapped avatar is named (`informational`), since the wrapper is the control and takes its name from it, and the group becomes a `role="toolbar"`. A tooltip that only repeats the name takes `aria-describedby=""`:
+
+  ```tsx
+  <AvatarGroup aria-label="Team" max={4}>
+    {team.map((person) => (
+      <Tooltip key={person.id} aria-describedby="">
+        <TooltipTrigger>
+          <Avatar name={person.name} />
+        </TooltipTrigger>
+        <TooltipContent>{person.name}</TooltipContent>
+      </Tooltip>
+    ))}
+  </AvatarGroup>
+  ```
+
 - **Keyboard:** interactive members share one Tab stop (roving tabindex). Tab enters the group on the last-focused avatar (the first, initially) and Tab again leaves it.
 
   | Key                         | Action                                                                 |
@@ -508,54 +577,56 @@ An interactive avatar is in the Tab order, Enter and Space activate it (natively
   | `↓` / `↑` (`layout="grid"`) | Same column, next / previous row; a row layout leaves them to the page |
   | `Enter` / `Space`           | Activates the focused avatar                                           |
 
-  A focusable `renderOverflow` node (a "+3 more" button) is part of the order; disabled members are skipped. The focused avatar rises above its neighbours in a stacked layout, so its focus ring is never covered.
+  A focusable `AvatarGroupOverflow` node (a "+3 more" button) is part of the order; disabled members are skipped. The focused avatar rises above its neighbours in a stacked layout, so its focus ring is never covered.
 
 ## Common patterns
 
 ```tsx
 // Next to a name (decorative)
 <div className="flex items-center gap-2">
-  <Avatar img={{ src: user.avatarUrl, alt: "" }} a11yMode="decorative" />
+  <Avatar aria-hidden>
+    <AvatarImage src={user.avatarUrl} alt="" />
+  </Avatar>
   <span>{user.name}</span>
 </div>
 
 // Standalone identity (informational)
-<Avatar img={{ src: user.avatarUrl, alt: user.name }} aria-label={user.name} />
+<Avatar aria-label={user.name}>
+  <AvatarImage src={user.avatarUrl} alt={user.name} />
+</Avatar>
 
 // Clickable profile chip
 <Avatar
-  img={{ src: user.avatarUrl, alt: user.name }}
   aria-label={`View ${user.name}`}
   onClick={() => navigate(`/users/${user.id}`)}
-/>
+>
+  <AvatarImage src={user.avatarUrl} alt={user.name} />
+</Avatar>
 
 // Presence
-<Avatar
-  aria-label={user.name}
-  statusText={user.presence}
-  slots={{
-    bottomEnd: (
-      <BadgeStatusIndicator
-        color={user.presence === "online" ? "success" : "neutral"}
-      />
-    ),
-  }}
->
+<Avatar aria-label={`${user.name}, ${user.presence}`}>
   {user.name}
+  <AvatarCorner placement="bottom-end">
+    <BadgeStatusIndicator
+      color={user.presence === "online" ? "success" : "neutral"}
+    />
+  </AvatarCorner>
 </Avatar>
 
 // Custom overflow renderer
-<AvatarGroup
-  max={2}
-  renderCounter={(count, isAdd) =>
-    isAdd ? <button type="button">Add</button> : <span>+{count}</span>
-  }
->
+<AvatarGroup max={2}>
   {/* … */}
+  <AvatarGroupOverflow showAddIndicator>
+    {({ count, isAddIcon }) =>
+      isAddIcon ? <button type="button">Add</button> : <span>+{count}</span>
+    }
+  </AvatarGroupOverflow>
 </AvatarGroup>
 
 // Config preset via cTag (from iui / componentConfig.Avatar)
-<Avatar cTag="compact" img={{ src: "/u.jpg", alt: "User" }} />
+<Avatar cTag="compact">
+  <AvatarImage src="/u.jpg" alt="User" />
+</Avatar>
 ```
 
 ## Do / don't
@@ -563,16 +634,16 @@ An interactive avatar is in the Tab order, Enter and Space activate it (natively
 | Do                                                                  | Don't                                                                              |
 | ------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
 | Pass `aria-label` (or visible adjacent text) for meaningful avatars | Rely on a photo alone with no name in UI or AT                                     |
-| Use `a11yMode="decorative"` when the name is already on screen      | Mark decorative avatars `informational` without a unique label                     |
-| Set `statusText` when status is color-only                          | Convey critical status only with a badge color                                     |
-| Use `AvatarGroup` + `counter` for overflow UI                       | Manually clip children without a counter when users need to discover hidden people |
+| Use `aria-hidden` when the name is already on screen                | Mark decorative avatars `informational` without a unique label                     |
+| Put a colour-only status in `aria-label`                            | Convey critical status only with a badge color                                     |
+| Use `AvatarGroup` + `AvatarGroupOverflow` for overflow UI           | Manually clip children without a counter when users need to discover hidden people |
 | Prefer `img.alt` / `aria-label` over inventing labels in CSS        | Put essential identity only in `title` attributes                                  |
 | Let the group set shared `size` / `shape` / `variant`               | Fight group inheritance with one-off styles unless intentional                     |
 
 ## Special configuration & gotchas
 
 > [!IMPORTANT]
-> **Interactive avatars need a clear accessible name.** When `onClick` is set (or `a11yMode="interactive"`), provide `aria-label` — the control is a button and must announce who/what it activates.
+> **Interactive avatars need a clear accessible name.** When `onClick` is set (or the avatar is a `<button>` / `<a href>`), provide `aria-label` — the control is a button and must announce who/what it activates.
 
 > [!NOTE]
 > **Disabled/focus styling is centralized.** Avatar uses shared `useStates` from `@inventive-ui/framework` (opacity, cursor, focus ring). Override globally via `states` in `theme.config.ts`, not one-off CSS, when you need product-wide consistency. See `src/components/README.md`.
@@ -593,6 +664,50 @@ An interactive avatar is in the Tab order, Enter and Space activate it (natively
 - `README.md` — repo setup, `theme.config.ts`, tree-shaking.
 
 ## Changes in this version
+
+### `cTag`, `className` and `style` on every part
+
+`AvatarCorner` and `AvatarGroupOverflow` now take `className` and `style` (they already took
+`cTag`). An `AvatarCorner`'s land on the wrapper drawn on its corner; an `AvatarGroupOverflow`'s
+on the slot holding the counter (in the pie layout, the counter overlay). Both merge after the
+part's own classes and styles, and a `cTag` preset can carry them.
+
+### Group look through context
+
+`AvatarGroup` hands its look to members through context instead of cloning props onto each
+child. A clone reached only the direct child, so a member wrapped in a `Tooltip` lost the group's
+shape, size and colour (they landed on the Tooltip, colouring it), stayed hidden inside a
+`role="img"` group while its wrapper was focusable (axe `nested-interactive`), and was listed as
+"User N" in the overflow. Plain `<Avatar>` members render exactly as before; the group's values
+still win over a member's `cTag` preset. An avatar nested inside a member (in a corner) does not
+take the group's look.
+
+### Parts composition
+
+| Before                                                                                        | After                                                                                                      |
+| --------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `AvatarRoot` (frame) beside `Avatar` (props)                                                  | One `Avatar`; `AvatarRoot` and `AvatarRootProps` are removed                                               |
+| `img={{ src, alt, loading }}`, `onImageLoad`, `onImageError`                                  | `<AvatarImage src alt loading onLoad onError />`                                                           |
+| `icon={…}`; `AvatarFallback` `icon`                                                           | an `<Asset value={…} />` child                                                                             |
+| `corners={{ bottomEnd: <BadgeStatusIndicator /> }}`, `AvatarCorners`, `AvatarSlotPosition`    | `<AvatarCorner placement="bottom-end"><BadgeStatusIndicator /></AvatarCorner>`, `AvatarCornerPlacement`    |
+| `decorative` on `Avatar` and `AvatarGroup`                                                    | `aria-hidden`                                                                                              |
+| `counter={false}` / `counter={{ max, color, showAddIndicator }}`                              | `<AvatarGroupOverflow>{null}</AvatarGroupOverflow>` / `<AvatarGroupOverflow max color showAddIndicator />` |
+| `renderCounter={(count, isAdd) => …}`, `renderOverflow={({ count, profiles, counter }) => …}` | `<AvatarGroupOverflow>{({ count, profiles, counter, isAddIcon }) => …}</AvatarGroupOverflow>`              |
+| `pieOptions.children`                                                                         | `pieOptions.avatars`                                                                                       |
+| An untyped `ariaLabel`, `state`, `showCounter`, `counterColor` kept off the DOM               | Removed outright: an old prop reaches the DOM like any unknown prop                                        |
+
+The bodies, styles and helpers moved to `core/`; the entry files re-export them with named exports.
+
+### Accessibility and group props
+
+| Before                                              | After                                                |
+| --------------------------------------------------- | ---------------------------------------------------- |
+| `statusText="online"`                               | in the `aria-label`: `aria-label="Jane Doe, online"` |
+| `decorative` on `AvatarGroup`                       | `aria-hidden`                                        |
+| `layout="spaced"`                                   | `layout="spread"`                                    |
+| `gridOptions={{ columns: 3 }}`, `AvatarGridOptions` | `gridColumns={3}`                                    |
+
+All removed outright, with no aliases.
 
 ### Colour system
 

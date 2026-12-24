@@ -2,14 +2,16 @@
 
 # Pagination — Component Usage
 
-Moves through pages of a list. A named `<nav>` holds the page buttons (or links, with `getHref`); the current page is `aria-current="page"`. A range text, a page-size select and a page jumper are optional parts that combine.
+Moves through pages of a list. A named `<nav>` holds the parts written inside it, in the order written: the page buttons (or links, with `getPageUrl`) with the current page `aria-current="page"`, and optionally a range text, a page-size select and a page jumper.
 
 ## Table of contents
 
 - [Import](#import)
+- [Composition](#composition)
 - [Quick usage](#quick-usage)
 - [Props](#props)
-- [Parts and layouts](#parts-and-layouts)
+- [Parts](#parts)
+- [Layouts](#layouts)
 - [Page numbers](#page-numbers)
 - [Looks](#looks)
 - [Accessibility](#accessibility)
@@ -18,9 +20,71 @@ Moves through pages of a list. A named `<nav>` holds the page buttons (or links,
 ## Import
 
 ```tsx
-import { Pagination } from "@inventive-ui/components";
+import {
+  Pagination,
+  PaginationPages,
+  PaginationFirst,
+  PaginationPrev,
+  PaginationNext,
+  PaginationLast,
+  PaginationTotal,
+  PaginationPageSize,
+  PaginationJumper,
+} from "@inventive-ui/components";
 import type { PaginationProps } from "@inventive-ui/components";
 ```
+
+## Composition
+
+`Pagination` holds its parts as children, **drawn in the order written**. With nothing written it draws `<PaginationPages />`: previous, the page buttons, next.
+
+```text
+Pagination
+├── PaginationTotal             optional, anywhere
+├── PaginationPages             the button row
+│   ├── PaginationFirst         only when written
+│   ├── PaginationPrev
+│   ├── page buttons | simple=  "3 / 10"   before the first Next / Last
+│   ├── PaginationNext
+│   └── PaginationLast          only when written
+├── PaginationPageSize          optional, anywhere
+└── PaginationJumper            optional, anywhere
+```
+
+| Piece            | What it is                            | How you write it                                                                   |
+| ---------------- | ------------------------------------- | ---------------------------------------------------------------------------------- |
+| Page buttons     | The numbered pages, with "…" for gaps | Drawn by `PaginationPages`; the count with `siblingCount`, links with `getPageUrl` |
+| Previous, next   | Arrow buttons                         | `PaginationPrev`, `PaginationNext`; drawn for you in an empty `PaginationPages`    |
+| First, last      | Jump-to-end arrow buttons             | `PaginationFirst`, `PaginationLast`                                                |
+| Simple status    | "3 / 10" in place of the page buttons | The `simple` prop                                                                  |
+| Range text       | "41–50 of 195"                        | `PaginationTotal`                                                                  |
+| Page-size select | A select of items per page            | `PaginationPageSize options={…}`                                                   |
+| Jumper           | A select that jumps to any page       | `PaginationJumper`                                                                 |
+
+```tsx
+<Pagination
+  aria-label="Results"
+  total={195}
+  value={page}
+  onChange={setPage}
+  pageSize={pageSize}
+  onPageSizeChange={setPageSize}
+>
+  <PaginationTotal />
+  <PaginationPages>
+    <PaginationFirst />
+    <PaginationPrev />
+    <PaginationNext />
+    <PaginationLast />
+  </PaginationPages>
+  <PaginationPageSize options={[10, 20, 50]} />
+</Pagination>
+```
+
+> [!IMPORTANT]
+> The nav and `PaginationPages` recognise parts only when they are written directly among their children (fragments are opened). A component of your own that returns `<PaginationPages>` is not one; inside `PaginationPages` an unrecognised element is drawn where written but does not mark where the page buttons go. Write the parts directly, or call your helper as a function.
+
+Internally the arrows are icon-only `Button`s and the page buttons are `Button`s, in a `ButtonGroup` when `attached`; the selects are `NativeSelect`. Style them with `variant`, `appearance`, `color`, `selectStyle` (current page) and `hoverStyle`.
 
 ## Quick usage
 
@@ -37,61 +101,112 @@ const [pageSize, setPageSize] = useState(10);
   onChange={setPage}
   pageSize={pageSize}
   onPageSizeChange={setPageSize}
-  pageSizeOptions={[10, 20, 50]}
-  showTotal
-/>
+>
+  <PaginationTotal />
+  <PaginationPages />
+  <PaginationPageSize options={[10, 20, 50]} />
+</Pagination>
 
 // Links, for routing and crawlable pages
-<Pagination total={195} value={page} getHref={(p) => `/results?page=${p}`} />
+<Pagination total={195} value={page} getPageUrl={(p) => `/results?page=${p}`} />
 ```
 
 ## Props
 
-| Prop                             | Type                                         | Default                                            | Description                                                                        |
-| -------------------------------- | -------------------------------------------- | -------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `total`                          | `number`                                     | required                                           | The number of items being paged.                                                   |
-| `value`                          | `number`                                     | —                                                  | The current page, from 1 (controlled). Pair with `onChange`. Clamped to the pages. |
-| `defaultValue`                   | `number`                                     | `1`                                                |                                                                                    |
-| `onChange`                       | `(page: number) => void`                     | —                                                  | Called with the page the user moved to.                                            |
-| `pageSize`                       | `number`                                     | —                                                  | Items per page (controlled). Pair with `onPageSizeChange`.                         |
-| `defaultPageSize`                | `number`                                     | `10`                                               |                                                                                    |
-| `onPageSizeChange`               | `(size: number) => void`                     | —                                                  | Called with the new size; the page moves to keep the first item in view.           |
-| `siblingCount`                   | `number`                                     | `1`                                                | Page buttons on each side of the current one.                                      |
-| `compact`                        | `boolean`                                    | `false`                                            | "3 / 10" between previous and next, instead of page buttons.                       |
-| `attached`                       | `boolean`                                    | `false`                                            | Joins the buttons into one group.                                                  |
-| `showFirstLast`                  | `boolean`                                    | `false`                                            | Adds first and last page buttons.                                                  |
-| `showTotal`                      | `boolean`                                    | `false`                                            | The range of items on the page ("41–50 of 195").                                   |
-| `pageSizeOptions`                | `number[]`                                   | —                                                  | A page-size select with these sizes.                                               |
-| `showJumper`                     | `boolean`                                    | `false`                                            | A select that jumps to any page.                                                   |
-| `getHref`                        | `(page: number) => string`                   | —                                                  | Renders the page and arrow buttons as links to these URLs.                         |
-| `align`                          | `"start" \| "center" \| "end"`               | `"start"`                                          |                                                                                    |
-| `size`                           | `"xs" \| "sm" \| "base" \| "lg" \| "xl"`     | `"base"`                                           | As Button.                                                                         |
-| `spacing`                        | `"compact" \| "standard" \| "spacious"`      | theme spacing                                      | The gaps between parts and buttons, and the buttons' density.                      |
-| `radius`                         | `"none" \| "sm" \| "md" \| "lg" \| "full"`   | theme radius                                       | Button corners.                                                                    |
-| `color`                          | `PaletteName`                                | theme colour                                       | Colour of the current page.                                                        |
-| `variant` / `appearance`         | `PaginationVariant` / `PaginationAppearance` | `"ghost"` (`"outline"` when `attached`) / `"soft"` | Look of the page and arrow buttons.                                                |
-| `selectStyle`                    | `{ variant?, appearance?, color? }`          | `{ variant: "solid", appearance: "strong" }`       | Look of the current page.                                                          |
-| `hoverStyle`                     | `{ variant?, appearance?, color? }`          | —                                                  | Look the buttons hover into.                                                       |
-| `disabled`                       | `boolean`                                    | `false`                                            | Nothing works, and the component fades.                                            |
-| `labels`                         | `Partial<PaginationLabels>`                  | English                                            | Replaces the built-in strings (see [Accessibility](#accessibility)).               |
-| `aria-label` / `aria-labelledby` | `string`                                     | `labels.navigation`                                | Names the landmark.                                                                |
-| `cTag`                           | `string`                                     | —                                                  | Merges `componentConfig.Pagination[cTag]` under the props.                         |
+| Prop                             | Type                                         | Default                                            | Description                                                                          |
+| -------------------------------- | -------------------------------------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `total`                          | `number`                                     | required                                           | The number of items being paged.                                                     |
+| `value`                          | `number`                                     | —                                                  | The current page, from 1 (controlled). Pair with `onChange`. Clamped to the pages.   |
+| `defaultValue`                   | `number`                                     | `1`                                                |                                                                                      |
+| `onChange`                       | `(page: number) => void`                     | —                                                  | Called with the page the user moved to.                                              |
+| `pageSize`                       | `number`                                     | —                                                  | Items per page (controlled). Pair with `onPageSizeChange`.                           |
+| `defaultPageSize`                | `number`                                     | `10`                                               |                                                                                      |
+| `onPageSizeChange`               | `(size: number) => void`                     | —                                                  | Called with the new size; the page moves to keep the first item in view.             |
+| `siblingCount`                   | `number`                                     | `1`                                                | Page buttons on each side of the current one.                                        |
+| `simple`                         | `boolean`                                    | `false`                                            | `PaginationPages` shows "3 / 10" instead of page buttons.                            |
+| `attached`                       | `boolean`                                    | `false`                                            | Joins the buttons visually (a `ButtonGroup` with `role="none"`: the nav names them). |
+| `getPageUrl`                     | `(page: number) => string`                   | —                                                  | Renders the page and arrow buttons as links to these URLs.                           |
+| `align`                          | `"start" \| "center" \| "end"`               | `"start"`                                          |                                                                                      |
+| `size`                           | `"xs" \| "sm" \| "base" \| "lg" \| "xl"`     | `"base"`                                           | As Button.                                                                           |
+| `spacing`                        | `"compact" \| "standard" \| "spacious"`      | theme spacing                                      | The gaps between parts and buttons, and the buttons' density.                        |
+| `radius`                         | `"none" \| "sm" \| "md" \| "lg" \| "full"`   | theme radius                                       | Button corners.                                                                      |
+| `color`                          | `PaletteName`                                | theme colour                                       | Colour of the current page.                                                          |
+| `variant` / `appearance`         | `PaginationVariant` / `PaginationAppearance` | `"ghost"` (`"outline"` when `attached`) / `"soft"` | Look of the page and arrow buttons.                                                  |
+| `selectStyle`                    | `{ variant?, appearance?, color? }`          | `{ variant: "solid", appearance: "strong" }`       | Look of the current page.                                                            |
+| `hoverStyle`                     | `{ variant?, appearance?, color? }`          | —                                                  | Look the buttons hover into.                                                         |
+| `disabled`                       | `boolean`                                    | `false`                                            | Nothing works, and the component fades.                                              |
+| `locale`                         | `Partial<PaginationLocale>`                  | English                                            | Replaces the strings no part owns: `navigation`, `page`, `simple`.                   |
+| `aria-label` / `aria-labelledby` | `string`                                     | `locale.navigation`                                | Names the landmark.                                                                  |
+| `cTag`                           | `string`                                     | —                                                  | Merges `componentConfig.Pagination[cTag]` under the props.                           |
+
+| `children` | `ReactNode` | `<PaginationPages />` | The parts, drawn in the order written. |
 
 `ref` reaches the `<nav>`; `className` and other HTML attributes land on it too.
 
-## Parts and layouts
+## Parts
 
-The parts render in this order: range text, the buttons (first, previous, pages or "3 / 10", next, last), the page-size select, the jumper. The old `type` values are combinations:
+Every part reads the nav it sits in, and throws outside one (`<PaginationTotal> must be used inside <Pagination>.`).
 
-| Old `type`  | Now                                      |
-| ----------- | ---------------------------------------- |
-| `number`    | default                                  |
-| `attached`  | `attached` (often with `showFirstLast`)  |
-| `separator` | `compact`                                |
-| `dropdown`  | `compact pageSizeOptions={…} showJumper` |
-| `advanced`  | `showTotal pageSizeOptions={…}`          |
+### `PaginationPages`
 
-The buttons are `Button` / `IconButton` (in a `ButtonGroup` when `attached`); the selects are `NativeSelect`.
+The button row. Its children are the arrow parts, drawn in the order written; the page buttons (or "3 / 10" with `simple`) sit before the first `PaginationNext` / `PaginationLast`, or at the end when neither is written. Empty, the row is `PaginationPrev`, the pages, `PaginationNext`. Takes `cTag` (merges `componentConfig.PaginationPages[cTag]` under its props), `className` and `style` (on the row: the `<div>`, or the `ButtonGroup` when `attached`).
+
+### `PaginationFirst`, `PaginationPrev`, `PaginationNext`, `PaginationLast`
+
+| Prop         | Type            | Default                                                 | Notes                                                                                                                                               |
+| ------------ | --------------- | ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `children`   | `ReactNode`     | —                                                       | An `<Asset>` drawn in place of the glyph.                                                                                                           |
+| `aria-label` | `string`        | "First page", "Previous page", "Next page", "Last page" | The button's name.                                                                                                                                  |
+| `className`  | `string`        | —                                                       |                                                                                                                                                     |
+| `style`      | `CSSProperties` | —                                                       | Merged onto the same element as `className`.                                                                                                        |
+| `cTag`       | `string`        | —                                                       | Merges `componentConfig.<Part>[cTag]` under the part's props (`<Part>`: `PaginationFirst`, `PaginationPrev`, `PaginationNext` or `PaginationLast`). |
+
+The default glyphs (`@firstPage`, `@left`, `@right`, `@lastPage`) mirror in RTL; a glyph you write is drawn as given. Each disables at its end of the range.
+
+### `PaginationTotal`
+
+| Prop        | Type                                             | Default                      | Notes                                                      |
+| ----------- | ------------------------------------------------ | ---------------------------- | ---------------------------------------------------------- |
+| `children`  | `string \| ({ start, end, total }) => ReactNode` | `"{start}–{end} of {total}"` | A template (placeholders replaced), or a function of them. |
+| `className` | `string`                                         | —                            |                                                            |
+| `style`     | `CSSProperties`                                  | —                            | Merged onto the same element as `className`.               |
+
+It is a polite `role="status"` region: after a page, page-size or total change, screen readers read the new range; the first render is not announced.
+| `cTag` | `string` | — | Merges `componentConfig.PaginationTotal[cTag]` under the part's props. |
+
+### `PaginationPageSize`
+
+| Prop          | Type            | Default            | Notes                                                                     |
+| ------------- | --------------- | ------------------ | ------------------------------------------------------------------------- |
+| `options`     | `number[]`      | required           | The page sizes offered; empty draws nothing.                              |
+| `optionLabel` | `string`        | `"{size} / page"`  | Each option's text.                                                       |
+| `aria-label`  | `string`        | `"Items per page"` | Names the select.                                                         |
+| `className`   | `string`        | —                  |                                                                           |
+| `style`       | `CSSProperties` | —                  | Merged onto the same element as `className`.                              |
+| `cTag`        | `string`        | —                  | Merges `componentConfig.PaginationPageSize[cTag]` under the part's props. |
+
+### `PaginationJumper`
+
+| Prop        | Type            | Default        | Notes                                                                   |
+| ----------- | --------------- | -------------- | ----------------------------------------------------------------------- |
+| `children`  | `ReactNode`     | `"Go to page"` | The visible label before the select; it names the select.               |
+| `className` | `string`        | —              |                                                                         |
+| `style`     | `CSSProperties` | —              | Merged onto the same element as `className`.                            |
+| `cTag`      | `string`        | —              | Merges `componentConfig.PaginationJumper[cTag]` under the part's props. |
+
+Hidden while there is a single page.
+
+## Layouts
+
+The old `type` values, written as parts:
+
+| Old `type`  | Now                                                                                            |
+| ----------- | ---------------------------------------------------------------------------------------------- |
+| `number`    | `<Pagination />` (nothing written)                                                             |
+| `attached`  | `attached`, often with `PaginationFirst` / `PaginationLast` in `PaginationPages`               |
+| `separator` | `simple`                                                                                       |
+| `dropdown`  | `simple`, with `<PaginationPages />`, `<PaginationPageSize options />`, `<PaginationJumper />` |
+| `advanced`  | `<PaginationTotal />`, `<PaginationPages />`, `<PaginationPageSize options />`                 |
 
 ## Page numbers
 
@@ -109,37 +224,77 @@ The buttons are `Button`s, so they share its colour rules. The current page take
 
 ## Accessibility
 
-| Requirement                    | How `Pagination` meets it                                                                               |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------- |
-| A named navigation landmark    | `<nav aria-label="Pagination">` (`aria-label`, `aria-labelledby` or `labels.navigation`)                |
-| The current page is identified | `aria-current="page"` on its button or link                                                             |
-| Every control is named         | "Page 5", "Previous page", "Next page", "First page", "Last page" (`labels`); the selects are named too |
-| Focus is not lost              | When the pressed control disables (Next on the last page), focus moves to the current page              |
-| Compact is spoken              | "3 / 10" is hidden; screen readers hear "Page 3 of 10" (`labels.compact`)                               |
-| Ellipses are decoration        | `aria-hidden`; attached ellipses are disabled, hidden segments                                          |
-| Keyboard                       | `Tab` reaches each button or link; `Enter` / `Space` activate (native buttons and links)                |
+| Requirement                    | How `Pagination` meets it                                                                                                                  |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| A named navigation landmark    | `<nav aria-label="Pagination">` (`aria-label`, `aria-labelledby` or `locale.navigation`); two left on the default name warn in development |
+| Attached adds no group         | The joined row is `role="none"`: the named `<nav>` already groups its controls                                                             |
+| Range changes are announced    | `PaginationTotal` is a polite status region                                                                                                |
+| The current page is identified | `aria-current="page"` on its button or link                                                                                                |
+| Every control is named         | "Page 5" (`locale.page`); "Previous page", "Next page", "First page", "Last page" (each arrow's `aria-label`); the selects are named too   |
+| Focus is not lost              | When the pressed control disables (Next on the last page), focus moves to the current page, before the browser paints                      |
+| Simple is spoken               | "3 / 10" is hidden; screen readers hear "Page 3 of 10" (`locale.simple`)                                                                   |
+| Ellipses are decoration        | `aria-hidden`; attached ellipses are disabled, hidden segments                                                                             |
+| Keyboard                       | `Tab` reaches each button or link; `Enter` / `Space` activate (native buttons and links)                                                   |
 
-Placeholders in `labels`: `{page}`, `{pages}`, `{start}`, `{end}`, `{total}`, `{size}`.
+Placeholders: `{page}` and `{pages}` in `locale`; `{start}`, `{end}`, `{total}` in `PaginationTotal`; `{size}` in `PaginationPageSize`'s `optionLabel`.
 
 ## Changes in this version
 
+### Announced range, distinct names
+
+With `attached`, the joined row no longer adds an unnamed `role="group"` inside the named nav: its `ButtonGroup` is `role="none"`.
+
+`PaginationTotal` is a polite `role="status"` region, so a page, page-size or total change is read out. Several paginations that all keep the default name warn in development: pass each its own `aria-label` ("Top pages", "Bottom pages").
+
+### `labels` is `locale`
+
+The prop that replaces the built-in strings is `locale`, as on Carousel, Listbox, Pagination,
+Steps and Tabs; its type is `PaginationLocale` (was `PaginationLabels`). No alias: `labels` is a type error.
+
+### `compact` is `simple`; `getHref` is `getPageUrl`
+
+- **`compact` → `simple`**: the prop that shows "3 / 10" instead of the page buttons, and its
+  screen-reader label, `labels.compact` → `locale.simple`. `spacing="compact"` is a different
+  thing and keeps its name.
+- **`getHref` → `getPageUrl`**: the function that turns the buttons into links.
+
+No aliases: the old names are type errors.
+
+### `cTag`, `className` and `style` on every part
+
+`PaginationPages`, `PaginationFirst`, `PaginationPrev`, `PaginationNext`, `PaginationLast`, `PaginationTotal`, `PaginationPageSize` and `PaginationJumper` now take `cTag`: each merges `componentConfig.<Part>[cTag]` under its own props, and explicit props win. They already took `className` and `style`.
+
 Restored from the last `components-op` copy and migrated in one pass: no runtime slots or runtime-built classes, `Button` / `NativeSelect` parts, and one prop per setting, named as in the rest of the library.
 
-| Before                                                                     | Now                                                                                               |
-| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `current`, `default`, `onPageChange`                                       | `value`, `defaultValue`, `onChange` (still from 1)                                                |
-| `pageSize` (required)                                                      | `pageSize` / `defaultPageSize` (10), `onPageSizeChange`                                           |
-| `type` (`number`, `attached`, `separator`, `dropdown`, `advanced`)         | `compact`, `attached`, `showTotal`, `pageSizeOptions`, `showJumper` (see table above)             |
-| `showFirstButton`, `showLastButton`                                        | `showFirstLast`                                                                                   |
-| `boundaryCount`                                                            | removed: the first and last pages always show; `siblingCount` sets the row's length               |
-| `hideOnSinglePage`                                                         | removed: render it only when needed (`total > pageSize && <Pagination … />`)                      |
-| `slots` (11 entries), `firstButtonProps` … `lastButtonProps`, `renderItem` | removed; links with `getHref`, looks with `variant` / `appearance` / `selectStyle` / `hoverStyle` |
-| `selectStyle.indicator`                                                    | removed: the current page is marked by its look and `aria-current`                                |
-| `gap`, `spacing` (`compact` / `normal` / `comfortable` / `spacious`)       | `spacing`: `compact`, `standard`, `spacious`                                                      |
-| `radius` `level1`–`level4`                                                 | `none`, `sm`, `md`, `lg`, `full`; theme default                                                   |
-| `i18nText`, `getItemAriaLabel`                                             | `labels` (strings with placeholders), as on Tabs, Steps and Carousel                              |
-| `color` string, defaulted to `brand`                                       | `PaletteName`, defaults to the theme's colour                                                     |
-| `adaptive`, `as`                                                           | removed (dark classes are always emitted; the root is a `<nav>`)                                  |
-| arrow / Home / End key traversal between buttons                           | removed: each button is a `Tab` stop, as native controls                                          |
+| Before                                                                     | Now                                                                                                  |
+| -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `current`, `default`, `onPageChange`                                       | `value`, `defaultValue`, `onChange` (still from 1)                                                   |
+| `pageSize` (required)                                                      | `pageSize` / `defaultPageSize` (10), `onPageSizeChange`                                              |
+| `type` (`number`, `attached`, `separator`, `dropdown`, `advanced`)         | `simple`, `attached` and the parts (see [Layouts](#layouts))                                         |
+| `showFirstButton`, `showLastButton`                                        | `PaginationFirst`, `PaginationLast`                                                                  |
+| `boundaryCount`                                                            | removed: the first and last pages always show; `siblingCount` sets the row's length                  |
+| `hideOnSinglePage`                                                         | removed: render it only when needed (`total > pageSize && <Pagination … />`)                         |
+| `slots` (11 entries), `firstButtonProps` … `lastButtonProps`, `renderItem` | removed; links with `getPageUrl`, looks with `variant` / `appearance` / `selectStyle` / `hoverStyle` |
+| `selectStyle.indicator`                                                    | removed: the current page is marked by its look and `aria-current`                                   |
+| `gap`, `spacing` (`compact` / `normal` / `comfortable` / `spacious`)       | `spacing`: `compact`, `standard`, `spacious`                                                         |
+| `radius` `level1`–`level4`                                                 | `none`, `sm`, `md`, `lg`, `full`; theme default                                                      |
+| `i18nText`, `getItemAriaLabel`                                             | `locale` (strings with placeholders), as on Tabs, Steps and Carousel                                 |
+| `color` string, defaulted to `brand`                                       | `PaletteName`, defaults to the theme's colour                                                        |
+| `adaptive`, `as`                                                           | removed (dark classes are always emitted; the root is a `<nav>`)                                     |
+| arrow / Home / End key traversal between buttons                           | removed: each button is a `Tab` stop, as native controls                                             |
 
-An old prop from an untyped caller or a `cTag` is ignored and kept off the DOM.
+### Parts
+
+| Before                                                      | Now                                                                                        |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `showTotal`                                                 | `<PaginationTotal />`                                                                      |
+| `showFirstLast`                                             | `<PaginationFirst />` and `<PaginationLast />` inside `<PaginationPages>`                  |
+| `pageSizeOptions={[…]}`                                     | `<PaginationPageSize options={[…]} />`                                                     |
+| `showJumper`                                                | `<PaginationJumper />`                                                                     |
+| Parts always in the order total, buttons, page size, jumper | The order written                                                                          |
+| `labels.first` / `previous` / `next` / `last`               | `aria-label` on `PaginationFirst` / `PaginationPrev` / `PaginationNext` / `PaginationLast` |
+| `labels.total`                                              | `PaginationTotal`'s children (a template or a function)                                    |
+| `labels.pageSize`, `labels.pageSizeOption`                  | `PaginationPageSize`'s `aria-label` and `optionLabel`                                      |
+| `labels.jumper`                                             | `PaginationJumper`'s children                                                              |
+| Arrow glyphs fixed                                          | An `<Asset>` child of the arrow part replaces its glyph                                    |
+| Old props from an untyped caller kept off the DOM           | No filter: they reach the `<nav>` like any other attribute                                 |

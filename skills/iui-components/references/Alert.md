@@ -8,26 +8,29 @@
 - [Import and Usage](#import-and-usage)
   - [Importing the Component](#importing-the-component)
   - [Basic Usage](#basic-usage)
-- [Composing with parts](#composing-with-parts)
+- [Composition](#composition)
 - [Props Reference](#props-reference)
   - [BaseAlertProps (Common Props)](#basealertprops-common-props)
   - [Component-Specific Props](#component-specific-props)
-- [Detailed Config Objects](#detailed-config-objects)
-  - [AlertActionConfig](#alertactionconfig)
-  - [Slot Prefix Configuration](#slot-prefix-configuration)
 - [Sample Usage Examples](#sample-usage-examples)
   - [1. Semantic Status Alerts](#1-semantic-status-alerts)
   - [2. Layouts and Alignment (Inline vs Stacked, Start vs Center)](#2-layouts-and-alignment-inline-vs-stacked-start-vs-center)
-  - [3. Action Buttons and Custom Prefixes](#3-action-buttons-and-custom-prefixes)
+  - [3. Action Buttons and Custom Indicators](#3-action-buttons-and-custom-indicators)
   - [4. Collapsible & Long Text Wrapping](#4-collapsible--long-text-wrapping)
   - [5. Accent Border Positioning & Appearance Styling](#5-accent-border-positioning--appearance-styling)
   - [6. Fixed Bottom Notification Banner](#6-fixed-bottom-notification-banner)
 - [Changes in this version](#changes-in-this-version)
+  - [AlertClose replaces dismissible; AlertIndicator takes its icon as a child](#alertclose-replaces-dismissible-alertindicator-takes-its-icon-as-a-child)
+  - [AlertTitle and AlertDescription take Text's props](#alerttitle-and-alertdescription-take-texts-props)
+  - [Own config keys for AlertBanner and AlertAction](#own-config-keys-for-alertbanner-and-alertaction)
+  - [kind removed from AlertAction](#kind-removed-from-alertaction)
+  - [Parts only](#parts-only)
+  - [AlertActions no longer needed](#alertactions-no-longer-needed)
   - [Removed API](#removed-api)
   - [Colour system](#colour-system)
 <!-- toc:end -->
 
-The `Alert` component is a flexible, accessible, and highly customizable UI component used to display status messages, system notifications, banners, or feedback to the user. It supports semantic colours (such as success, warning, danger, and info), various layout configurations, collapsible text, action buttons, custom prefixes (icons, flags, logos, emojis, or any React element), and custom themes.
+The `Alert` component is a flexible, accessible, and highly customizable UI component used to display status messages, system notifications, banners, or feedback to the user. It supports semantic colours (such as success, warning, danger, and info), various layout configurations, collapsible text, action buttons, a leading indicator (icons, flags, logos, emojis, or any React element), and custom themes.
 
 The component is divided into two primary layout variants:
 
@@ -40,10 +43,20 @@ The component is divided into two primary layout variants:
 
 ### Importing the Component
 
-You can import the `Alert` component and its sub-components from the module index:
+`Alert` (and `AlertBanner`) is the frame; the content is written as its parts:
 
 ```tsx
-import { Alert, AlertBanner } from "@inventive-ui/components";
+import {
+  Alert,
+  AlertAction,
+  AlertBanner,
+  AlertBody,
+  AlertClose,
+  AlertContent,
+  AlertDescription,
+  AlertIndicator,
+  AlertTitle,
+} from "@inventive-ui/components";
 ```
 
 ### Basic Usage
@@ -51,158 +64,127 @@ import { Alert, AlertBanner } from "@inventive-ui/components";
 #### 1. Section Alert (Inline Content)
 
 ```tsx
-import React from "react";
-import { Alert } from "@inventive-ui/components";
-
-export const InfoAlertExample = () => {
-  return (
-    <Alert
-      cTag="info-alert"
-      color="info"
-      title="System Information"
-      description="We will be undergoing scheduled maintenance tonight from 2 AM to 4 AM UTC."
-    />
-  );
-};
+<Alert color="info">
+  <AlertIndicator />
+  <AlertBody>
+    <AlertContent>
+      <AlertTitle>System Information</AlertTitle>
+      <AlertDescription>
+        We will be undergoing scheduled maintenance tonight from 2 AM to 4 AM
+        UTC.
+      </AlertDescription>
+    </AlertContent>
+  </AlertBody>
+  <AlertClose />
+</Alert>
 ```
 
 #### 2. Banner Alert (Fixed Viewport notification)
 
 ```tsx
-import React from "react";
-import { AlertBanner } from "@inventive-ui/components";
-
-export const NotificationBannerExample = () => {
-  return (
-    <AlertBanner
-      cTag="notification"
-      color="warning"
-      title="New updates are available"
-      description="Restart your application to apply the latest security patches."
-      dismissible
-      fixed
-      primaryAction={{
-        label: "Restart Now",
-        onClick: () => window.location.reload(),
-      }}
-      secondaryAction={{
-        label: "Later",
-      }}
-    />
-  );
-};
+<AlertBanner color="warning" fixed>
+  <AlertBody>
+    <AlertContent>
+      <AlertTitle>New updates are available</AlertTitle>
+      <AlertDescription>
+        Restart your application to apply the latest security patches.
+      </AlertDescription>
+    </AlertContent>
+    <AlertAction onClick={() => window.location.reload()}>
+      Restart Now
+    </AlertAction>
+    <AlertAction variant="outline">Later</AlertAction>
+  </AlertBody>
+</AlertBanner>
 ```
 
 ---
 
-## Composing with parts
+## Composition
 
-`Alert` and `AlertBanner` take their content as props. When you need a different arrangement
-(your own title node, extra content between the text and the actions, a custom action row),
-build the same alert from parts instead. `AlertRoot` (or `AlertBannerRoot`) takes every frame
-prop of `Alert` / `AlertBanner` (colour, `variant`, `appearance`, `accent`, `align`, `layout`,
-`collapsible`, `dismissible`, `open` / `expanded`, ARIA props) except the content ones, and its
-children render where they are written.
+An alert is the frame (`Alert` / `AlertBanner`: colour, variant, appearance, accent, layout, collapse) holding its parts as children, rendered in the order written. There are no content props.
 
-```tsx
-import {
-  AlertRoot,
-  AlertIndicator,
-  AlertBody,
-  AlertContent,
-  AlertTitle,
-  AlertDescription,
-  AlertActions,
-  AlertAction,
-} from "@inventive-ui/components";
-
-<AlertRoot color="danger" collapsible>
-  <AlertIndicator />
-  <AlertBody>
-    <AlertContent>
-      <AlertTitle>Payment failed</AlertTitle>
-      <AlertDescription>Your card was declined.</AlertDescription>
-    </AlertContent>
-    <AlertActions>
-      <AlertAction kind="primary" onClick={retry}>
-        Retry
-      </AlertAction>
-      <AlertAction kind="secondary">Use another card</AlertAction>
-    </AlertActions>
-  </AlertBody>
-</AlertRoot>;
+```text
+Alert | AlertBanner
+├── AlertIndicator              the colour's icon, or the <Asset> in it; leave it out for none
+├── AlertBody
+│   ├── AlertContent
+│   │   ├── AlertTitle
+│   │   └── AlertDescription    hidden while collapsed
+│   ├── AlertAction             variant="solid" (primary) | "outline" (secondary); consecutive ones form the action row
+│   ├── Button                  your own; joins the action row as written
+│   ├── collapse button         when collapsible, last
+│   └── close button            drawn here for AlertClose, last
+├── AlertClose                  read by the alert: adds the close button; leave it out for none
+└── accent=                     stripe or solid indicator block
 ```
 
-| Part               | Renders                                                                                                                                                                                              |
-| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `AlertIndicator`   | The leading icon: the colour's own icon, or `icon`. Decorative (`aria-hidden`) beside an `AlertTitle`, exposed without one; an element icon is never hidden. Fills its block with `accent="prefix"`. |
-| `AlertBody`        | The column beside the indicator, in the alert's `layout`. The dismiss / collapse buttons sit at its end.                                                                                             |
-| `AlertContent`     | The text block: title and description stacked, or side by side when `layout="inline"`.                                                                                                               |
-| `AlertTitle`       | The title in the alert's bold type. A string title names the dismiss button ("Dismiss alert: Payment failed").                                                                                       |
-| `AlertDescription` | The message. Hidden while a collapsible alert is collapsed.                                                                                                                                          |
-| `AlertActions`     | The button row. Hidden while collapsed; its controls keep their own names and stay in the tab order.                                                                                                 |
-| `AlertAction`      | A `Button` in the alert's action look: `kind="primary"` (solid, default) or `"secondary"` (outline). Any Button prop overrides it.                                                                   |
+| Part               | Renders                                                                                                                                                                                                                             |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `AlertIndicator`   | The leading icon: the colour's own icon, or the `<Asset>` / element written in it. Decorative (`aria-hidden`) beside an `AlertTitle`, exposed without one; an element icon is never hidden. Fills its block with `accent="prefix"`. |
+| `AlertBody`        | The column beside the indicator, in the alert's `layout`. The dismiss / collapse buttons sit at its end.                                                                                                                            |
+| `AlertContent`     | The text block: title and description stacked, or side by side when `layout="inline"`.                                                                                                                                              |
+| `AlertTitle`       | The title in the alert's bold type. A string title names the dismiss button ("Dismiss alert: Payment failed").                                                                                                                      |
+| `AlertDescription` | The message. Hidden while a collapsible alert is collapsed.                                                                                                                                                                         |
+| `AlertActions`     | **Deprecated.** `AlertBody` builds the action row itself from consecutive `AlertAction` / `Button` children (hidden while collapsed; each keeps its own name and tab stop). Still works, with a one-time development warning.       |
+| `AlertAction`      | A `Button` in the alert's action look: `variant="solid"` (the default) is the primary action, `variant="outline"` the secondary. Any Button prop overrides it.                                                                      |
+| `AlertClose`       | The close button, drawn at the end of `AlertBody`. Written directly in `Alert` / `AlertBanner` (fragments opened); anywhere else it throws. Takes `aria-label`, `className`, `style` and `cTag`.                                    |
 
-- **`Alert` is these parts.** The props API renders exactly this arrangement, so a composed alert
-  looks and behaves the same: role, the "Error:" severity cue, colours, focus ring, collapse and
-  dismiss all come from the root.
-- **Nothing inspects the children.** Parts find the root through context, so they work inside your
-  own components and wrappers. A part outside an alert throws an error naming the part.
-- **Centred stack.** With `align="center"` (and the default stack layout), put `AlertIndicator`
-  inside `AlertContent`, above the title, as `Alert` does.
-- Every part takes `className` (applied after its own classes) and a `cTag`
-  (`componentConfig.AlertTitle`, `AlertDescription`…). A shared `Alert` preset still styles the
-  root; its content props (`title`, `description`…) are ignored there.
+- **Parts find the alert through context**, so they work inside your own components and wrappers. A part outside an alert throws an error naming the part. The one exception is `AlertClose`, which the alert reads from its own children: write it directly in `Alert` / `AlertBanner`.
+- **Indicator position.** Write `AlertIndicator` before `AlertBody`. In a centred stack (`align="center"` with the default `layout="stack"`) write it inside `AlertContent`, above the title.
+- **Role, severity cue, colours, focus ring, collapse and dismiss** all come from the frame.
+- Every part takes `className` (applied after its own classes), `style` (on the same element) and a `cTag` (`componentConfig.AlertTitle`, `AlertDescription`…). `Alert` reads `componentConfig.Alert`, `AlertBanner` `componentConfig.AlertBanner`, and `AlertAction` `componentConfig.AlertAction` (its `Button` receives no `cTag`).
+- **Action icons.** An `AlertAction` is a `Button`: write an `<Asset>` before or after its label. Any Button prop passes through.
+
+The indicator's icon is its child: an `<Asset>` or an element.
+
+- **Status icon** (default): `<AlertIndicator />`, empty, renders the icon for the alert's `color` (`@error`, `@success`, `@warning`, `@info`, else `@placeholder`)
+- **Icon**: `<AlertIndicator><Asset value="@info" /></AlertIndicator>`
+- **Emoji**, **Flag**, **Logo**, **File type**: `<Asset value={{ type: "emoji", name: "neutral_face" }} />`, `{ type: "flag", code: "US" }`, `{ type: "logo", name: "github" }`, `{ type: "file-type", extension: "pdf" }`
+- **Anything else** (an avatar, a custom component): the element itself, e.g. `<AlertIndicator><MyAvatar /></AlertIndicator>`
+- **None**: leave `AlertIndicator` out
 
 ## Props Reference
 
 ### `BaseAlertProps` (Common Props)
 
-These props are shared by both `Alert` and `AlertBanner`.
+These frame props are shared by both `Alert` and `AlertBanner`. The content is written as parts (see [Composition](#composition)); `children` are those parts.
 
-| Prop               | Type                                                     | Required / Optional | Default                               | Description                                                                                                                                                                                                                                                                                                                                                            |
-| :----------------- | :------------------------------------------------------- | :------------------ | :------------------------------------ | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `cTag`             | `string`                                                 | Optional            | -                                     | Component configuration tag used for style overrides and default prop lookups in `theme.config.ts`.                                                                                                                                                                                                                                                                    |
-| `as`               | `AlertAs` (`"div" \| "section" \| "article" \| "aside"`) | Optional            | `div` (Section)<br>`section` (Banner) | Root element. Any other tag falls back to the default with a development warning: a `label` root dismissed the alert on any text click, and `button`/`p`/`span` roots nest the action buttons illegally.                                                                                                                                                               |
-| `color`            | `AlertColor` (`PaletteName`)                             | Optional            | `"brand"`                             | Palette of the alert: `"brand"`, `"neutral"`, `"success"`, `"warning"`, `"danger"`, `"info"`, or any configured palette name. Also picks the default `role`, the icon shown for `prefix={true}`, and a visually hidden severity cue read first (`"Error:"`, `"Warning:"`, `"Success:"`, `"Information:"` for danger, warning, success, info), with or without an icon. |
-| `appearance`       | `AlertAppearance`                                        | Optional            | `"strong"`                            | Visual style emphasis. Options: `"strong"`, `"onColor"`, `"soft"`, `"dualTone"`.                                                                                                                                                                                                                                                                                       |
-| `variant`          | `AlertVariant`                                           | Optional            | `"solid"`                             | Visual boundary outline mode. Options: `"solid"`, `"solid-outline"`, `"outline"`. A banner has no `"outline"` (`AlertBannerVariant`).                                                                                                                                                                                                                                  |
-| `accent`           | `AlertAccent` (`"none" \| "top" \| "start" \| "prefix"`) | Optional            | `"none"`                              | A stripe on the `top` or `start` edge, or `"prefix"`: the leading icon sits in a solid block of the alert colour instead (start-aligned alerts only).                                                                                                                                                                                                                  |
-| `align`            | `"start" \| "center"`                                    | Optional            | `"start"`                             | Alignment of items (prefix, text contents, actions) along the cross axis.                                                                                                                                                                                                                                                                                              |
-| `radius`           | `"none" \| "sm" \| "md" \| "lg" \| "full"`               | Optional            | theme `globalRadius`                  | Corner radius preset.                                                                                                                                                                                                                                                                                                                                                  |
-| `spacing`          | `AlertSpacing` (`"compact" \| "standard" \| "spacious"`) | Optional            | theme `globalSpacing`                 | Internal padding and gap preset.                                                                                                                                                                                                                                                                                                                                       |
-| `collapsible`      | `boolean`                                                | Optional            | `false`                               | When true, renders a toggle button to expand/collapse descriptions exceeding one line. The button is a disclosure: named "Collapse alert" / "Expand alert", with `aria-expanded` (no `aria-pressed`); focus stays on it.                                                                                                                                               |
-| `expanded`         | `boolean`                                                | Optional            | -                                     | Controlled expansion state (used with `collapsible`).                                                                                                                                                                                                                                                                                                                  |
-| `defaultExpanded`  | `boolean`                                                | Optional            | `true`                                | Initial uncontrolled expansion state.                                                                                                                                                                                                                                                                                                                                  |
-| `onExpandedChange` | `(expanded: boolean) => void`                            | Optional            | -                                     | Callback fired when the expansion state changes.                                                                                                                                                                                                                                                                                                                       |
-| `dismissible`      | `boolean`                                                | Optional            | `true`                                | Renders a close button in the top-right corner to allow users to hide/remove the alert.                                                                                                                                                                                                                                                                                |
-| `open`             | `boolean`                                                | Optional            | -                                     | Controlled visibility state.                                                                                                                                                                                                                                                                                                                                           |
-| `defaultOpen`      | `boolean`                                                | Optional            | `true`                                | Initial uncontrolled visibility state.                                                                                                                                                                                                                                                                                                                                 |
-| `onOpenChange`     | `(open: boolean) => void`                                | Optional            | -                                     | Callback function triggered when the alert open state changes (e.g. dismissed).                                                                                                                                                                                                                                                                                        |
-| `title`            | `React.ReactNode \| Object`                              | Optional            | -                                     | Header content. To restyle or truncate it, pass your own node, e.g. `<span className="line-clamp-1">…</span>`. Or pass `AlertTitle` props: `{ children, className, cTag }`.                                                                                                                                                                                            |
-| `description`      | `React.ReactNode \| Object`                              | Optional            | -                                     | Body content. To restyle or truncate it, pass your own node. Or pass `AlertDescription` props: `{ children, className, cTag }`.                                                                                                                                                                                                                                        |
-| `children`         | `React.ReactNode`                                        | Optional            | -                                     | Custom content elements. If provided, replaces/overrides the default `title` and `description` structure.                                                                                                                                                                                                                                                              |
-| `prefix`           | `AssetOrNode \| { type: "none" }`                        | Optional            | `{ type: "none" }`                    | Leading slot: an asset alias (`"@info"`), an asset descriptor (icon, flag, logo, emoji, etc.), `true` for the colour's status icon, or any React element.                                                                                                                                                                                                              |
-| `layout`           | `"inline" \| "stack"`                                    | Optional            | `"stack"`                             | Layout structure of text and buttons. `"inline"` places items horizontally; `"stack"` displays them vertically.                                                                                                                                                                                                                                                        |
-| `primaryAction`    | `AlertActionConfig`                                      | Optional            | `{}`                                  | Configuration object for the primary button action. The button renders only when `label` is set.                                                                                                                                                                                                                                                                       |
-| `secondaryAction`  | `AlertActionConfig`                                      | Optional            | `{}`                                  | Configuration object for the secondary button action. The button renders only when `label` is set.                                                                                                                                                                                                                                                                     |
-| `actions`          | `React.ReactNode`                                        | Optional            | -                                     | Anything the action configs do not cover, rendered after them.                                                                                                                                                                                                                                                                                                         |
-| `className`        | `string`                                                 | Optional            | -                                     | Additional custom CSS classes.                                                                                                                                                                                                                                                                                                                                         |
-| `style`            | `React.CSSProperties`                                    | Optional            | -                                     | Inline styles, applied to the inner container.                                                                                                                                                                                                                                                                                                                         |
-| `id`               | `string`                                                 | Optional            | -                                     | Unique element ID for the root. Generated (`alert-<n>`) when not passed.                                                                                                                                                                                                                                                                                               |
-| `ref`              | `React.Ref<HTMLDivElement>`                              | Optional            | -                                     | Forwarded to the root element.                                                                                                                                                                                                                                                                                                                                         |
-| `role`             | `string`                                                 | Optional            | Dynamic                               | Accessibility role. Defaults to `"alert"` when `color` is `"danger"` or `"warning"`, and `"status"` otherwise.                                                                                                                                                                                                                                                         |
-| `aria-label`       | `string`                                                 | Optional            | -                                     | Accessible description override for screen readers. A banner without `aria-labelledby` defaults to `"System notification"`.                                                                                                                                                                                                                                            |
-| `aria-labelledby`  | `string`                                                 | Optional            | -                                     | ID reference of the element labeling this alert.                                                                                                                                                                                                                                                                                                                       |
-| `aria-describedby` | `string`                                                 | Optional            | -                                     | ID reference of the element describing this alert.                                                                                                                                                                                                                                                                                                                     |
-| `aria-live`        | `"off" \| "assertive" \| "polite"`                       | Optional            | -                                     | ARIA live region level override.                                                                                                                                                                                                                                                                                                                                       |
-| `aria-atomic`      | `boolean \| "true" \| "false"`                           | Optional            | -                                     | ARIA atomic attribute override.                                                                                                                                                                                                                                                                                                                                        |
+| Prop               | Type                                                     | Required / Optional | Default                               | Description                                                                                                                                                                                                                                                                                                                                                             |
+| :----------------- | :------------------------------------------------------- | :------------------ | :------------------------------------ | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cTag`             | `string`                                                 | Optional            | -                                     | Component configuration tag used for style overrides and default prop lookups in `theme.config.ts`.                                                                                                                                                                                                                                                                     |
+| `as`               | `AlertAs` (`"div" \| "section" \| "article" \| "aside"`) | Optional            | `div` (Section)<br>`section` (Banner) | Root element. Any other tag falls back to the default with a development warning: a `label` root dismissed the alert on any text click, and `button`/`p`/`span` roots nest the action buttons illegally.                                                                                                                                                                |
+| `color`            | `AlertColor` (`PaletteName`)                             | Optional            | `"brand"`                             | Palette of the alert: `"brand"`, `"neutral"`, `"success"`, `"warning"`, `"danger"`, `"info"`, or any configured palette name. Also picks the default `role`, the icon `<AlertIndicator />` shows, and a visually hidden severity cue read first (`"Error:"`, `"Warning:"`, `"Success:"`, `"Information:"` for danger, warning, success, info), with or without an icon. |
+| `appearance`       | `AlertAppearance`                                        | Optional            | `"strong"`                            | Visual style emphasis. Options: `"strong"`, `"onColor"`, `"soft"`, `"dualTone"`.                                                                                                                                                                                                                                                                                        |
+| `variant`          | `AlertVariant`                                           | Optional            | `"solid"`                             | Visual boundary outline mode. Options: `"solid"`, `"solid-outline"`, `"outline"`. A banner has no `"outline"` (`AlertBannerVariant`).                                                                                                                                                                                                                                   |
+| `accent`           | `AlertAccent` (`"none" \| "top" \| "start" \| "prefix"`) | Optional            | `"none"`                              | A stripe on the `top` or `start` edge, or `"prefix"`: the leading icon sits in a solid block of the alert colour instead (start-aligned alerts only).                                                                                                                                                                                                                   |
+| `align`            | `"start" \| "center"`                                    | Optional            | `"start"`                             | Alignment of items (indicator, text, actions) along the cross axis.                                                                                                                                                                                                                                                                                                     |
+| `radius`           | `"none" \| "sm" \| "md" \| "lg" \| "full"`               | Optional            | theme `globalRadius`                  | Corner radius preset.                                                                                                                                                                                                                                                                                                                                                   |
+| `spacing`          | `AlertSpacing` (`"compact" \| "standard" \| "spacious"`) | Optional            | theme `globalSpacing`                 | Internal padding and gap preset.                                                                                                                                                                                                                                                                                                                                        |
+| `collapsible`      | `boolean`                                                | Optional            | `false`                               | When true, renders a toggle button to expand/collapse descriptions exceeding one line. The button is a disclosure: named "Collapse alert" / "Expand alert", with `aria-expanded` (no `aria-pressed`); focus stays on it.                                                                                                                                                |
+| `expanded`         | `boolean`                                                | Optional            | -                                     | Controlled expansion state (used with `collapsible`).                                                                                                                                                                                                                                                                                                                   |
+| `defaultExpanded`  | `boolean`                                                | Optional            | `true`                                | Initial uncontrolled expansion state.                                                                                                                                                                                                                                                                                                                                   |
+| `onExpandedChange` | `(expanded: boolean) => void`                            | Optional            | -                                     | Callback fired when the expansion state changes.                                                                                                                                                                                                                                                                                                                        |
+| `open`             | `boolean`                                                | Optional            | -                                     | Controlled visibility state.                                                                                                                                                                                                                                                                                                                                            |
+| `defaultOpen`      | `boolean`                                                | Optional            | `true`                                | Initial uncontrolled visibility state.                                                                                                                                                                                                                                                                                                                                  |
+| `onOpenChange`     | `(open: boolean) => void`                                | Optional            | -                                     | Callback function triggered when the alert open state changes (closed through `AlertClose`).                                                                                                                                                                                                                                                                            |
+| `layout`           | `"inline" \| "stack"`                                    | Optional            | `"stack"`                             | Layout structure of text and buttons. `"inline"` places items horizontally; `"stack"` displays them vertically.                                                                                                                                                                                                                                                         |
+| `className`        | `string`                                                 | Optional            | -                                     | Additional custom CSS classes.                                                                                                                                                                                                                                                                                                                                          |
+| `style`            | `React.CSSProperties`                                    | Optional            | -                                     | Inline styles, applied to the inner container.                                                                                                                                                                                                                                                                                                                          |
+| `id`               | `string`                                                 | Optional            | -                                     | Unique element ID for the root. Generated (`alert-<n>`) when not passed.                                                                                                                                                                                                                                                                                                |
+| `ref`              | `React.Ref<HTMLDivElement>`                              | Optional            | -                                     | Forwarded to the root element.                                                                                                                                                                                                                                                                                                                                          |
+| `role`             | `string`                                                 | Optional            | Dynamic                               | Accessibility role. Defaults to `"alert"` when `color` is `"danger"` or `"warning"`, and `"status"` otherwise.                                                                                                                                                                                                                                                          |
+| `aria-label`       | `string`                                                 | Optional            | -                                     | Accessible description override for screen readers. A banner without `aria-labelledby` defaults to `"System notification"`.                                                                                                                                                                                                                                             |
+| `aria-labelledby`  | `string`                                                 | Optional            | -                                     | ID reference of the element labeling this alert.                                                                                                                                                                                                                                                                                                                        |
+| `aria-describedby` | `string`                                                 | Optional            | -                                     | ID reference of the element describing this alert.                                                                                                                                                                                                                                                                                                                      |
+| `aria-live`        | `"off" \| "assertive" \| "polite"`                       | Optional            | -                                     | ARIA live region level override.                                                                                                                                                                                                                                                                                                                                        |
+| `aria-atomic`      | `boolean \| "true" \| "false"`                           | Optional            | -                                     | ARIA atomic attribute override.                                                                                                                                                                                                                                                                                                                                         |
 
 > [!NOTE]
-> Removed props: `width` and `fullWidth` (an alert fills its container; cap it with `className` or a wrapper), `textOverflow` (clamp your own `title` / `description` node), and `prefixBackground` (use `accent="prefix"`). `title` and `description` no longer take a Text-props object.
+> Removed props: `width` and `fullWidth` (an alert fills its container; cap it with `className` or a wrapper), `textOverflow` (clamp your own title / description node), and `prefixBackground` (use `accent="prefix"`).
 
 > [!NOTE]
-> Pressing <kbd>Escape</kbd> inside a `dismissible` alert dismisses it, unless the alert is also `collapsible`.
+> With an `AlertClose`, pressing <kbd>Escape</kbd> inside the alert closes it, unless the alert is also `collapsible`.
 
 ### Component-Specific Props
 
@@ -218,239 +200,253 @@ Accepts all `BaseAlertProps` plus:
 | :------ | :-------- | :------------------ | :------ | :------------------------------------------------------------------------------------- |
 | `fixed` | `boolean` | Optional            | `false` | When true, fixes the alert banner to the bottom of the viewport with layout overrides. |
 
----
+#### `AlertTitle` and `AlertDescription`
 
-## Detailed Config Objects
+Both render a [`Text`](Text.md) and take Text's props (`AlertTextPartProps`, Text's props without `htmlFor`). Defaults are title / description:
 
-### `AlertActionConfig`
+| Prop                                            | Type                                                                                  | Default                               | Description                                                                           |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------- | ------------------------------------- | ------------------------------------------------------------------------------------- |
+| `children`                                      | `React.ReactNode`                                                                     | —                                     | The text.                                                                             |
+| `as`                                            | `"span" \| "p" \| "div" \| "strong" \| "h1"` … `"h6"` and Text's other elements       | `"span"`                              | Element rendered.                                                                     |
+| `size`                                          | `"2xs"` … `"9xl"`                                                                     | `"base"`                              | Text size.                                                                            |
+| `weight`                                        | `"thin"` … `"black"`                                                                  | `"semibold"` / `"regular"`            | Font weight.                                                                          |
+| `align`                                         | `"start" \| "center" \| "end" \| "justify"`                                           | the alert's (`"start"` or `"center"`) | Horizontal alignment.                                                                 |
+| `overflow`                                      | `"wrap" \| "nowrap" \| "preserve" \| "truncate" \| "line-clamp-1"` … `"line-clamp-6"` | `"wrap"`                              | How long text wraps, truncates or clamps.                                             |
+| `color`                                         | `PaletteName \| "inherit" \| "current" \| "transparent"` or a CSS colour              | the alert's title / description shade | Colour.                                                                               |
+| `lineHeight`                                    | `"none" \| "tight" \| "snug" \| "normal" \| "relaxed" \| "loose"`                     | inline title / description: `"snug"`  | Line height.                                                                          |
+| `fontFamily`                                    | `"inter" \| "arial" \| "mono" \| "sans" \| "serif"`                                   | —                                     | Font family.                                                                          |
+| `letterSpacing`, `textTransform`                | Text's values                                                                         | —                                     | Letter spacing, casing.                                                               |
+| `italic`, `underline`, `strikethrough`, `block` | `boolean`                                                                             | `false`                               | Italic, underlined, struck through, block.                                            |
+| `cTag`                                          | `string`                                                                              | —                                     | Merges `componentConfig.AlertTitle[cTag]` / `componentConfig.AlertDescription[cTag]`. |
+| `id`, `className`, `style`, HTML attributes     | —                                                                                     | —                                     | On the rendered element; `className` after the part's own classes.                    |
 
-For `primaryAction` and `secondaryAction` buttons:
-
-```typescript
-export interface AlertActionConfig {
-  label?: string; // Button label text
-  icon?: string; // Optional icon name to display on the button
-  onClick?: () => void; // Click callback handler
-  [key: string]: any; // Custom properties forwarded to the underlying Button component
-}
-```
-
-### `Slot` Prefix Configuration
-
-The `prefix` prop accepts an asset or a React element:
-
-- **Status icon**: `true` renders the icon for the alert's `color` (`@error`, `@success`, `@warning`, `@info`, else `@placeholder`)
-- **Icon**: `"@info"` or `{ type: "icon", name: "@info" }`
-- **Emoji**: `{ type: "emoji", name: "neutral_face" }`
-- **Flag**: `{ type: "flag", code: "US" }`
-- **Logo / Color Logo**: `{ type: "logo", name: "github" }` / `{ type: "color-logo", name: "google" }`
-- **File type**: `{ type: "file-type", extension: "pdf" }`
-- **Anything else** (an avatar, a custom component): pass the element itself, e.g. `prefix={<MyAvatar />}`
-- **None**: `{ type: "none" }` (the default)
+A `color` replaces the alert's shade; `weight`, `size`, `align` and the rest replace the defaults above. The title keeps its `4px` end margin, and a string title still names the dismiss button.
 
 ---
 
 ## Sample Usage Examples
 
-Below are comprehensive examples of how to configure various types of Alert layouts and features.
-
 ### 1. Semantic Status Alerts
 
 ```tsx
-import React from "react";
-import { Alert } from "@inventive-ui/components";
-
-export const SemanticAlerts = () => {
-  return (
-    <div className="flex flex-col gap-4">
-      {/* Success Alert */}
-      <Alert
-        cTag="alert-success"
-        color="success"
-        title="Payment Completed"
-        description="Your subscription has been renewed successfully. A receipt was sent to your email."
-      />
-
-      {/* Warning Alert */}
-      <Alert
-        cTag="alert-warning"
-        color="warning"
-        title="Storage Limit Reached"
-        description="You have used 90% of your disk space. Please upgrade your plan."
-      />
-
-      {/* Danger/Error Alert */}
-      <Alert
-        cTag="alert-danger"
-        color="danger"
-        title="Failed to Sync Database"
-        description="Could not establish connection with database host server. Please retry."
-      />
-
-      {/* Help Alert */}
-      <Alert
-        cTag="alert-help"
-        color="brand"
-        title="Need assistance?"
-        description="Check out our FAQ guide or ask our virtual chatbot for help."
-      />
-    </div>
-  );
-};
+<div className="flex flex-col gap-4">
+  <Alert color="success">
+    <AlertBody>
+      <AlertContent>
+        <AlertTitle>Payment Completed</AlertTitle>
+        <AlertDescription>
+          Your subscription has been renewed successfully.
+        </AlertDescription>
+      </AlertContent>
+    </AlertBody>
+  </Alert>
+  <Alert color="warning">
+    <AlertBody>
+      <AlertContent>
+        <AlertTitle>Storage Limit Reached</AlertTitle>
+        <AlertDescription>
+          You have used 90% of your disk space. Please upgrade your plan.
+        </AlertDescription>
+      </AlertContent>
+    </AlertBody>
+  </Alert>
+  <Alert color="danger">
+    <AlertBody>
+      <AlertContent>
+        <AlertTitle>Failed to Sync Database</AlertTitle>
+        <AlertDescription>
+          Could not establish connection with the database host. Please retry.
+        </AlertDescription>
+      </AlertContent>
+    </AlertBody>
+  </Alert>
+</div>
 ```
 
 ### 2. Layouts and Alignment (Inline vs Stacked, Start vs Center)
 
 ```tsx
-import React from "react";
-import { Alert } from "@inventive-ui/components";
+<Alert color="info" layout="inline">
+  <AlertBody>
+    <AlertContent>
+      <AlertTitle>Cookies Notice</AlertTitle>
+      <AlertDescription>
+        We use cookies to improve your user experience.
+      </AlertDescription>
+    </AlertContent>
+    <AlertAction onClick={accept}>Accept</AlertAction>
+  </AlertBody>
+</Alert>;
 
-export const LayoutExamples = () => {
-  return (
-    <div className="flex flex-col gap-4">
-      {/* Inline Layout (Text and actions horizontally aligned) */}
-      <Alert
-        cTag="inline-alert"
-        color="info"
-        layout="inline"
-        title="Cookies Notice"
-        description="We use cookies to improve your user experience."
-        primaryAction={{ label: "Accept", onClick: () => {} }}
-      />
-
-      {/* Center Aligned Alert */}
-      <Alert
-        cTag="centered-alert"
-        color="neutral"
-        align="center"
-        layout="stack"
-        title="Empty Workspace"
-        description="Get started by creating a project or importing from GitHub."
-        primaryAction={{ label: "Create Project", onClick: () => {} }}
-      />
-    </div>
-  );
-};
+{
+  /* Centred stack: the indicator goes inside AlertContent, above the title */
+}
+<Alert color="neutral" align="center">
+  <AlertBody>
+    <AlertContent>
+      <AlertIndicator />
+      <AlertTitle>Empty Workspace</AlertTitle>
+      <AlertDescription>Get started by creating a project.</AlertDescription>
+    </AlertContent>
+    <AlertAction onClick={create}>Create Project</AlertAction>
+  </AlertBody>
+</Alert>;
 ```
 
-### 3. Action Buttons and Custom Prefixes
+### 3. Action Buttons and Custom Indicators
 
 ```tsx
-import React from "react";
-import { Alert } from "@inventive-ui/components";
+<Alert color="neutral">
+  <AlertIndicator>
+    <Asset value={{ type: "emoji", name: "neutral_face" }} />
+  </AlertIndicator>
+  <AlertBody>
+    <AlertContent>
+      <AlertTitle>Workspace Invitation</AlertTitle>
+      <AlertDescription>
+        Jane invited you to join the Inventive Design Workspace.
+      </AlertDescription>
+    </AlertContent>
+    <AlertAction onClick={accept}>Accept Invite</AlertAction>
+    <AlertAction variant="outline" onClick={decline}>
+      Decline
+    </AlertAction>
+  </AlertBody>
+</Alert>;
 
-export const InteractiveAlerts = () => {
-  return (
-    <div className="flex flex-col gap-4">
-      {/* Alert with primary/secondary buttons & Emoji Prefix */}
-      <Alert
-        cTag="action-alert"
-        color="neutral"
-        title="Workspace Invitation"
-        description="Jane invited you to join the Inventive Design Workspace."
-        prefix={{ type: "emoji", name: "neutral_face" }}
-        primaryAction={{
-          label: "Accept Invite",
-          onClick: () => console.log("Accepted"),
-        }}
-        secondaryAction={{
-          label: "Decline",
-          onClick: () => console.log("Declined"),
-        }}
-      />
-
-      {/* Alert with the colour's status icon & prefix accent */}
-      <Alert
-        cTag="icon-alert"
-        color="info"
-        title="New Message"
-        description="Alex: Let's sync about the project guidelines tomorrow morning."
-        prefix
-        accent="prefix"
-      />
-    </div>
-  );
-};
+{
+  /* The colour's status icon in a solid block */
+}
+<Alert color="info" accent="prefix">
+  <AlertIndicator />
+  <AlertBody>
+    <AlertContent>
+      <AlertTitle>New Message</AlertTitle>
+      <AlertDescription>
+        Alex: Let's sync about the project guidelines tomorrow.
+      </AlertDescription>
+    </AlertContent>
+  </AlertBody>
+</Alert>;
 ```
 
 ### 4. Collapsible & Long Text Wrapping
 
 ```tsx
-import React from "react";
-import { Alert } from "@inventive-ui/components";
-
-export const CollapsibleAlert = () => {
-  return (
-    <Alert
-      cTag="long-error-alert"
-      color="danger"
-      title="Deployment Failure Log"
-      description="TypeError: Cannot read properties of undefined (reading 'map') at Line 42 in /src/components/List/List.tsx. This exception caused the webpack bundle execution step to fail with Code 1. Check your props structure."
-      collapsible
-    />
-  );
-};
+<Alert color="danger" collapsible>
+  <AlertBody>
+    <AlertContent>
+      <AlertTitle>Deployment Failure Log</AlertTitle>
+      <AlertDescription>
+        TypeError: Cannot read properties of undefined (reading 'map'). The
+        build step failed with code 1.
+      </AlertDescription>
+    </AlertContent>
+  </AlertBody>
+</Alert>
 ```
 
 ### 5. Accent Border Positioning & Appearance Styling
 
 ```tsx
-import React from "react";
-import { Alert } from "@inventive-ui/components";
-
-export const AccentStylingExamples = () => {
-  return (
-    <div className="flex flex-col gap-4">
-      {/* Soft appearance with Accent Line on the starting (left) edge */}
-      <Alert
-        cTag="accented-left-alert"
-        color="success"
-        appearance="soft"
-        accent="start"
-        title="Task Completed"
-        description="Your report was compiled and exported to your dashboard."
-      />
-
-      {/* Solid variant with Accent Line on top */}
-      <Alert
-        cTag="accented-top-alert"
-        color="warning"
-        variant="solid-outline"
-        accent="top"
-        title="High CPU Load Warning"
-        description="The host cluster is experiencing higher than 95% CPU load. Auto-scaling initiated."
-      />
-    </div>
-  );
-};
+<Alert color="success" appearance="soft" accent="start">
+  <AlertBody>
+    <AlertContent>
+      <AlertTitle>Task Completed</AlertTitle>
+      <AlertDescription>Your report was compiled and exported to your dashboard.</AlertDescription>
+    </AlertContent>
+  </AlertBody>
+</Alert>
+<Alert color="warning" variant="solid-outline" accent="top">
+  <AlertBody>
+    <AlertContent>
+      <AlertTitle>High CPU Load Warning</AlertTitle>
+      <AlertDescription>The host cluster is above 95% CPU load. Auto-scaling started.</AlertDescription>
+    </AlertContent>
+  </AlertBody>
+</Alert>
 ```
 
 ### 6. Fixed Bottom Notification Banner
 
 ```tsx
-import React from "react";
-import { AlertBanner } from "@inventive-ui/components";
-
-export const FloatingBanner = () => {
-  return (
-    <AlertBanner
-      cTag="footer-banner"
-      color="neutral"
-      appearance="dualTone"
-      title="We updated our Privacy Policy"
-      description="Please take a moment to review the changes. Continuing to use our services implies agreement."
-      dismissible
-      fixed
-      primaryAction={{
-        label: "Review Policy",
-        onClick: () => window.open("/privacy"),
-      }}
-    />
-  );
-};
+<AlertBanner color="neutral" appearance="dualTone" fixed>
+  <AlertBody>
+    <AlertContent>
+      <AlertTitle>We updated our Privacy Policy</AlertTitle>
+      <AlertDescription>
+        Please take a moment to review the changes.
+      </AlertDescription>
+    </AlertContent>
+    <AlertAction onClick={() => window.open("/privacy")}>
+      Review Policy
+    </AlertAction>
+  </AlertBody>
+</AlertBanner>
 ```
 
 ## Changes in this version
+
+### `AlertClose` replaces `dismissible`; `AlertIndicator` takes its icon as a child
+
+The close button is a part, as `ToastClose` is for Toast, and the indicator's icon is written inside it.
+
+| Before                                      | After                                                                                |
+| ------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `<Alert>` (dismissible by default)          | `<Alert>…<AlertClose /></Alert>`; without `AlertClose` the alert has no close button |
+| `dismissible={false}`                       | leave `AlertClose` out                                                               |
+| Escape closed a `dismissible` alert         | Escape closes an alert with an `AlertClose` (unless `collapsible`)                   |
+| close button name: "Dismiss alert: <title>" | the same by default; `<AlertClose aria-label="…" />` overrides it                    |
+| no way to style the close button            | `<AlertClose className style cTag />` (`componentConfig.AlertClose`)                 |
+| `<AlertIndicator icon="@info" />`           | `<AlertIndicator><Asset value="@info" /></AlertIndicator>`                           |
+| `<AlertIndicator icon={<MyAvatar />} />`    | `<AlertIndicator><MyAvatar /></AlertIndicator>`                                      |
+
+### `AlertTitle` and `AlertDescription` take Text's props
+
+| Before                                                                               | After                                                                                            |
+| ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
+| `AlertTitle` / `AlertDescription` took only `children`, `className`, `style`, `cTag` | Both render a `Text` and take all of Text's props (`weight`, `size`, `as`, `color`, `overflow`…) |
+| Their `Text` read `componentConfig.Text["alert-title"]` / `["alert-description"]`    | Presets go in `componentConfig.AlertTitle` / `componentConfig.AlertDescription` only             |
+
+Unset, they look as before.
+
+### Own config keys for `AlertBanner` and `AlertAction`
+
+`AlertBanner` reads `componentConfig.AlertBanner`, no longer the shared `componentConfig.Alert`,
+and `AlertAction` reads `componentConfig.AlertAction`, no longer `componentConfig.Button` (the
+Button it draws receives no `cTag`). Move those presets to the new keys.
+
+### `kind` removed from `AlertAction`
+
+`AlertAction` takes Button's own `variant` for its role, as `PopoverAction` does:
+`variant="solid"` (the default) is the primary action, `variant="outline"` the secondary.
+`<AlertAction kind="secondary">` → `<AlertAction variant="outline">`; drop `kind="primary"`.
+The look is unchanged. No alias: TypeScript rejects `kind`.
+
+### Parts only
+
+The props API is removed. `Alert` and `AlertBanner` are built from parts, and `AlertRoot` / `AlertBannerRoot` are now `Alert` / `AlertBanner`, with no aliases.
+
+| Before                                                                             | After                                                                                                                  |
+| ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `<AlertRoot>` / `<AlertBannerRoot>`                                                | `<Alert>` / `<AlertBanner>`                                                                                            |
+| `title="…"`                                                                        | `<AlertTitle>…</AlertTitle>` in `<AlertContent>`                                                                       |
+| `description="…"`                                                                  | `<AlertDescription>…</AlertDescription>` in `<AlertContent>`                                                           |
+| `prefix={…}` / `prefix={true}`                                                     | `<AlertIndicator><Asset value={…} /></AlertIndicator>` / `<AlertIndicator />`; no `prefix` (the default): no indicator |
+| `primaryAction={{ label, onClick, icon }}`                                         | `<AlertAction onClick={…}>label<Asset value={icon} /></AlertAction>` in `<AlertBody>`                                  |
+| `secondaryAction={{ label, onClick }}`                                             | `<AlertAction variant="outline" onClick={…}>label</AlertAction>`                                                       |
+| `actions`                                                                          | your own `Button`s in `<AlertBody>`, after the `AlertAction`s                                                          |
+| `children` replacing the title and description                                     | your own content in `<AlertBody>` instead of `<AlertContent>`                                                          |
+| A shared `Alert` preset's `title`, `description`…                                  | no longer content props: write the parts                                                                               |
+| `AlertActionConfig`, `AlertSectionProps`, `AlertRootProps`, `AlertBannerRootProps` | removed: use `AlertProps`, `AlertBannerProps`, `AlertActionProps`                                                      |
+
+### `AlertActions` no longer needed
+
+| Before                                                                                  | After                                                                                              |
+| --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `<AlertBody>…<AlertActions><AlertAction>Retry</AlertAction></AlertActions></AlertBody>` | `<AlertBody>…<AlertAction>Retry</AlertAction></AlertBody>`: consecutive actions form the row       |
+| Your own button inside `AlertActions`                                                   | `<Button>` (text or icon-only) written directly in `AlertBody`, beside or instead of `AlertAction` |
+| `AlertActions`                                                                          | Deprecated; still draws the row, with a one-time development warning                               |
 
 ### Removed API
 

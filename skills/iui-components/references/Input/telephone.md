@@ -11,53 +11,34 @@
   - [Example](#example)
 - [Base Field Props](#base-field-props)
 - [Telephone-Specific Props](#telephone-specific-props)
+- [Children](#children)
 - [Telephone Formatting](#telephone-formatting)
   - [Important](#important)
 - [Telephone Validation](#telephone-validation)
-  - [Example](#example-1)
 - [Required Telephone Input](#required-telephone-input)
 - [Country Selection](#country-selection)
   - [Country Select Is Optional](#country-select-is-optional)
-  - [Example](#example-2)
-- [Country Select Configuration](#country-select-configuration)
-  - [Configuration](#configuration)
+  - [As an add-on (common)](#as-an-add-on-common)
+  - [Inside the field](#inside-the-field)
+- [CountrySelect Props](#countryselect-props)
+- [Search and List Width](#search-and-list-width)
 - [Country Filtering](#country-filtering)
-  - [Example](#example-3)
 - [Country Grouping](#country-grouping)
 - [Country Display](#country-display)
-  - [Example](#example-4)
-  - [Display Options](#display-options)
+- [Controlled Country](#controlled-country)
 - [Prefix and Suffix](#prefix-and-suffix)
-  - [Prefix](#prefix)
-  - [Suffix](#suffix)
-- [Addons](#addons)
-  - [Prefix Addon](#prefix-addon)
-  - [Suffix Addon](#suffix-addon)
-  - [Prefix Addon + Suffix Addon](#prefix-addon--suffix-addon)
+- [Add-ons](#add-ons)
+- [Floating Label](#floating-label)
+- [Infotip](#infotip)
 - [Controlled Telephone Input](#controlled-telephone-input)
 - [Uncontrolled Telephone Input](#uncontrolled-telephone-input)
-- [Read-only Telephone Input](#read-only-telephone-input)
-- [Disabled Telephone Input](#disabled-telephone-input)
-- [Loading Telephone Input](#loading-telephone-input)
-- [Full Width Telephone Input](#full-width-telephone-input)
+- [Read-only, Disabled, Loading, Full Width](#read-only-disabled-loading-full-width)
 - [Colors](#colors)
-  - [Example](#example-5)
-- [Different Sizes](#different-sizes)
-  - [Example](#example-6)
-- [Appearance](#appearance)
-  - [Example](#example-7)
-- [Variants](#variants)
-  - [Example](#example-8)
-- [Border Radius](#border-radius)
-- [Spacing](#spacing)
+- [Sizes, Appearance, Variants, Radius, Spacing](#sizes-appearance-variants-radius-spacing)
 - [Autofocus](#autofocus)
 - [Placeholder](#placeholder)
-- [Floating Label](#floating-label)
+- [JSON Configuration](#json-configuration)
 - [Accessibility](#accessibility)
-  - [Supported Accessibility Properties](#supported-accessibility-properties)
-  - [Accessibility Example](#accessibility-example)
-- [Dependent Slots](#dependent-slots)
-  - [Telephone Country Select Dependency](#telephone-country-select-dependency)
 - [Dependencies](#dependencies)
 - [Implementation Notes](#implementation-notes)
 <!-- toc:end -->
@@ -74,25 +55,25 @@ The Telephone Input supports:
 
 - Telephone number input
 - Controlled and uncontrolled values
-- Country selection
+- Country selection (`<CountrySelect>`)
+- Controlled country (`country` + `onCountryChange`)
 - Country-specific phone formatting
 - Automatic phone number formatting
 - Country-based maximum length
 - Telephone validation
 - Required validation
 - Pattern validation
-- Country filtering
-- Preferred countries
-- Excluded countries
+- Country filtering, preferred and excluded countries
 - Region and sub-region filtering
 - Country display configuration
-- Prefix and suffix addons
+- Prefix and suffix content (children around `<InputControl />`)
+- Add-ons (in an `<InputGroup>`)
 - Loading state
 - Disabled state
 - Read-only input
 - Required input
-- Control status
-- Floating labels
+- Infotip (`<Infotip>` child)
+- Floating labels (`<InputLabel>`)
 - Focus and hover styling
 - Semantic colors
 - Different sizes, spacing options, border-radius options, appearance options, visual variants
@@ -105,21 +86,26 @@ The Telephone Input supports:
 ## Import
 
 ```tsx
-import { InputTelephone } from "@inventive-ui/components";
+import {
+  InputTelephone,
+  CountrySelect,
+  InputGroup,
+  InputControl,
+  InputLabel,
+} from "@inventive-ui/components";
+import { SelectListbox, SelectSearch } from "@inventive-ui/components";
 ```
 
 ---
 
 ## Basic Configuration
 
-The `InputTelephone` component is designed specifically for telephone number input.
-
 The component internally manages the telephone input type, input mode, country-specific formatting, and maximum length based on the selected country.
 
 ### Example
 
 ```tsx
-<InputTelephone placeholder="Enter phone number" />
+<InputTelephone aria-label="Phone number" />
 ```
 
 Use `InputTelephone` when collecting values such as:
@@ -134,67 +120,72 @@ Use `InputTelephone` when collecting values such as:
 
 ## Base Field Props
 
-The following properties are available through `BaseFieldProps` and the shared Input API.
-
-| Prop                    | Type                    | Required | Default      | Description                                                             |
-| ----------------------- | ----------------------- | -------- | ------------ | ----------------------------------------------------------------------- |
-| `loading`               | `boolean`               | No       | `false`      | Displays the loading state.                                             |
-| `allowClear`            | `boolean`               | No       | `false`      | Allows the user to clear the current input value.                       |
-| `clearIcon`             | `AssetOrNode`           | No       | `"@close"`   | Icon for the clear button.                                              |
-| `invalid`               | `boolean`               | No       | `false`      | Indicates that the input is invalid.                                    |
-| `disabled`              | `boolean`               | No       | `false`      | Disables interaction with the input.                                    |
-| `selected`              | `boolean`               | No       | `false`      | Prevents the user from modifying the telephone value.                   |
-| `required`              | `boolean`               | No       | `false`      | Indicates that the telephone number is required.                        |
-| `variant`               | `ExtendedVariant`       | No       | `"outline"`  | Controls the visual variant of the input.                               |
-| `focusStyle`            | `FocusStyleConfig`      | No       | -            | Configures custom focus styling.                                        |
-| `color`                 | `InputColor`            | No       | -            | Controls the input color theme. Falls back to the theme's global color. |
-| `size`                  | `Size`                  | No       | `"base"`     | Controls the input size.                                                |
-| `radius`                | `ComponentRadius`       | No       | -            | Controls the input border radius.                                       |
-| `spacing`               | `ComponentSpacing`      | No       | -            | Controls the input spacing.                                             |
-| `font`                  | `ComponentFont`         | No       | -            | Controls the input font family.                                         |
-| `state`                 | `InputState`            | No       | -            | Sets the semantic input state.                                          |
-| `focused`               | `boolean`               | No       | -            | Applies focused styling.                                                |
-| `hovered`               | `boolean`               | No       | -            | Applies hovered styling.                                                |
-| `selected`              | `boolean`               | No       | -            | Applies selected styling.                                               |
-| `cTag`                  | `string`                | No       | -            | Analytics or configuration tag.                                         |
-| `validationRules`       | `ValidationRule[]`      | No       | -            | Defines telephone validation rules.                                     |
-| `inlineMessage`         | `Record<string, any>`   | No       | -            | Configures the inline validation or informational message slot.         |
-| `showValidationMessage` | `boolean`               | No       | `true`       | Controls whether the validation message is displayed.                   |
-| `infotipProps`          | `Partial<InfotipProps>` | No       | -            | Configures additional status or contextual information.                 |
-| `appearance`            | `"soft" \| "dualTone"`  | No       | `"dualTone"` | Controls the visual appearance of the input.                            |
-| `fullWidth`             | `boolean`               | No       | -            | Expands the input to the full available width.                          |
-| `floatingLabel`         | `any`                   | No       | -            | Configures floating label behavior.                                     |
+| Prop                    | Type                             | Required | Default      | Description                                                                                                            |
+| ----------------------- | -------------------------------- | -------- | ------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| `loading`               | `boolean`                        | No       | `false`      | Displays the loading state.                                                                                            |
+| `invalid`               | `boolean`                        | No       | `false`      | Indicates that the input is invalid.                                                                                   |
+| `disabled`              | `boolean`                        | No       | `false`      | Disables interaction with the input.                                                                                   |
+| `readOnly`              | `boolean`                        | No       | `false`      | Prevents the user from modifying the telephone value.                                                                  |
+| `required`              | `boolean`                        | No       | `false`      | Indicates that the telephone number is required.                                                                       |
+| `variant`               | `ExtendedVariant`                | No       | `"outline"`  | Controls the visual variant of the input.                                                                              |
+| `focusStyle`            | `{ variant, appearance, color }` | No       | -            | Custom focus styling: `variant` is `"none"` or an `ExtendedVariant`, `appearance` is `"none" \| "soft" \| "dualTone"`. |
+| `color`                 | `InputColor`                     | No       | -            | Controls the input color theme. Falls back to the theme's global color.                                                |
+| `size`                  | `Size`                           | No       | `"base"`     | Controls the input size.                                                                                               |
+| `radius`                | `ComponentRadius`                | No       | -            | Controls the input border radius.                                                                                      |
+| `spacing`               | `ComponentSpacing`               | No       | -            | Controls the input spacing.                                                                                            |
+| `state`                 | `InputState`                     | No       | -            | Sets the semantic input state.                                                                                         |
+| `focused`               | `boolean`                        | No       | -            | Applies focused styling.                                                                                               |
+| `hovered`               | `boolean`                        | No       | -            | Applies hovered styling.                                                                                               |
+| `selected`              | `boolean`                        | No       | -            | Applies selected styling.                                                                                              |
+| `cTag`                  | `string`                         | No       | -            | Analytics or configuration tag.                                                                                        |
+| `validationRules`       | `ValidationRule[]`               | No       | -            | Defines telephone validation rules.                                                                                    |
+| `inlineMessage`         | `Record<string, any>`            | No       | -            | Inline message to show, as `{ description, state }`.                                                                   |
+| `showValidationMessage` | `boolean`                        | No       | `true`       | Controls whether the validation message is displayed.                                                                  |
+| `appearance`            | `"soft" \| "dualTone"`           | No       | `"dualTone"` | Controls the visual appearance of the input.                                                                           |
+| `fullWidth`             | `boolean`                        | No       | -            | Expands the input to the full available width.                                                                         |
 
 ---
 
 ## Telephone-Specific Props
 
-Telephone Input provides additional properties for country selection and country-specific telephone behavior.
+| Prop              | Type                                 | Required | Default | Description                        |
+| ----------------- | ------------------------------------ | -------- | ------- | ---------------------------------- |
+| `defaultCountry`  | `CountryCode`                        | No       | `"IN"`  | The starting country.              |
+| `country`         | `CountryCode`                        | No       | -       | The selected country (controlled). |
+| `onCountryChange` | `(country: CountryMetadata) => void` | No       | -       | Called with the picked country.    |
 
-| Prop                 | Type                                  | Required | Default | Description                                                                             |
-| -------------------- | ------------------------------------- | -------- | ------- | --------------------------------------------------------------------------------------- |
-| `defaultCountry`     | `CountryCode`                         | No       | `"IN"`  | Sets the initially selected country.                                                    |
-| `selectedCountry`    | `PhoneCountryConfig`                  | No       | -       | Controls the selected country.                                                          |
-| `countrySelect`      | `InputTelephoneCountrySelect`         | No       | -       | Shows a country picker (Select props plus `placement`, `countryDisplay` and `listbox`). |
-| `countryCodes`       | `CountryCode[]`                       | No       | -       | Limits the available countries to these codes.                                          |
-| `regions`            | `CountryRegion[] \| CountryRegionMap` | No       | -       | Restricts the available countries to one or more regions.                               |
-| `subregions`         | `CountrySubregion[]`                  | No       | -       | Restricts the available countries to one or more sub-regions.                           |
-| `preferredCountries` | `CountryCode[]`                       | No       | -       | Places selected countries in the preferred country list.                                |
-| `excludedCountries`  | `CountryCode[]`                       | No       | -       | Removes specified countries from the country selector.                                  |
-| `prefixAddon`        | `InputAffix`                          | No       | -       | Provides content before the input. The country picker sits here by default.             |
-| `suffixAddon`        | `InputAffix`                          | No       | -       | Provides additional content after the input.                                            |
-| `prefix`             | `InputAffix`                          | No       | -       | Provides content inside the input before the telephone value.                           |
-| `suffix`             | `InputAffix`                          | No       | -       | Provides content inside the input after the telephone value.                            |
+> [!NOTE]
+> Removed props: `countrySelect`, `selectedCountry`, `countryCodes`, `regions`, `subregions`, `preferredCountries` and `excludedCountries`, plus the shared `label`, `floatingLabel`, `prefix`, `suffix`, `prefixAddon`, `suffixAddon`, `clearable`, `clearIcon` and `infotip`. They are ignored, kept off the DOM, and logged once in development.
+>
+> | Before                                     | Now                                                                              |
+> | ------------------------------------------ | -------------------------------------------------------------------------------- |
+> | `countrySelect={{ countryDisplay }}`       | `<CountrySelect countryDisplay />`                                               |
+> | `countrySelect={{ placement: "prefix" }}`  | `<CountrySelect />` before `<InputControl />`                                    |
+> | `countrySelect` as `prefixAddon` (default) | `<InputGroup><CountrySelect /><InputTelephone /></InputGroup>`                   |
+> | `countrySelect={{ showSearch: true }}`     | `<CountrySelect><SelectListbox><SelectSearch /></SelectListbox></CountrySelect>` |
+> | `countrySelect={{ listbox: {...} }}`       | `<CountrySelect><SelectListbox … /></CountrySelect>`                             |
+> | `regions`, `preferredCountries`, …         | The same props on `<CountrySelect>`                                              |
+> | `selectedCountry`                          | `country` + `onCountryChange`                                                    |
+> | `listbox.onChange`                         | `onCountryChange`                                                                |
+
+---
+
+## Children
+
+| Child              | Description                                                                                                |
+| ------------------ | ---------------------------------------------------------------------------------------------------------- |
+| `<CountrySelect>`  | The country picker. Before `<InputControl />` a prefix, after it a suffix; in an `<InputGroup>` an add-on. |
+| `<InputControl />` | Marks where the text box sits. Parts before it are prefixes, parts after it are suffixes.                  |
+| `<InputAffix>`     | Groups several items inside the border.                                                                    |
+| `<InputClear />`   | A clear button; shows only when there is a value.                                                          |
+| `<InputLabel>`     | The floating label.                                                                                        |
+| `<Infotip>`        | The info icon beside the field.                                                                            |
 
 ---
 
 ## Telephone Formatting
 
-Telephone numbers are **automatically formatted according to the selected country's telephone metadata by default**.
-
-The component obtains the selected country's formatting information and maximum accepted length and applies the corresponding format while the user enters the number.
-
-You **do not need to manually define a formatting pattern** for the default country-specific telephone formatting behavior.
+Telephone numbers are **automatically formatted according to the selected country's telephone metadata by default**. You **do not need to define a formatting pattern**.
 
 For example, if the selected country uses the format:
 
@@ -202,41 +193,33 @@ For example, if the selected country uses the format:
 XXXXXXXXXX
 ```
 
-the component automatically generates a user-friendly placeholder:
+the component generates the placeholder:
 
 ```text
 0000000000
 ```
 
-and applies the configured telephone format as the user enters the number.
+India (the default country) uses `XXXXX XXXXX`, so an empty field shows `00000 00000`.
 
-The formatting and maximum accepted length automatically update when the selected country changes.
-
-Non-numeric characters entered by the user are removed before the telephone format is applied.
+- The formatting and maximum length update when the selected country changes.
+- Non-numeric characters are removed before the format is applied, and digits beyond the country's maximum length are dropped.
+- Pressing `Escape` clears the value (unless the field is `readOnly` or `disabled`).
 
 ### Important
 
-The automatic country-specific formatting is separate from custom validation.
-
 - **Formatting** is automatic based on country metadata.
 - **Maximum length** is automatic based on country metadata.
-- **Validation** can be configured separately using `validationRules`.
+- **Validation** is configured separately using `validationRules`.
 
 ---
 
 ## Telephone Validation
 
-Use `validationRules` when additional telephone validation is required.
-
-Telephone validation uses the shared validation functionality.
-
-The component passes the numeric telephone value to the validation logic, without formatting characters.
-
-### Example
+Validation runs when focus leaves the field. An empty value is only checked for `required`. The validation logic receives the digits only, without formatting characters.
 
 ```tsx
 <InputTelephone
-  placeholder="Enter phone number"
+  aria-label="Phone number"
   validationRules={[
     {
       rule: "pattern",
@@ -247,669 +230,129 @@ The component passes the numeric telephone value to the validation logic, withou
 />
 ```
 
-For example, if the displayed telephone value is:
-
-```text
-98765-43210
-```
-
-the validation logic receives the numeric value:
-
-```text
-9876543210
-```
-
-This allows validation rules to operate on the actual telephone digits rather than formatting characters.
+A displayed value of `98765 43210` is validated as `9876543210`.
 
 ---
 
 ## Required Telephone Input
 
-Use `required` when a telephone number must be provided.
-
 ```tsx
 <InputTelephone
-  placeholder="Enter phone number"
+  aria-label="Phone number"
   required
   validationRules={[
-    {
-      rule: "required",
-      description: "Phone number is required",
-    },
+    { rule: "required", description: "Phone number is required" },
   ]}
 />
 ```
 
-The `required` property and `validationRules` can be used together when telephone-specific validation feedback is required.
+Without a `required` rule, an empty required field shows `This field is required`.
 
 ---
 
 ## Country Selection
 
-The selected country provides the metadata used by the Telephone Input for:
+The selected country provides the metadata for formatting, maximum length, dial code and country information.
 
-- Telephone formatting
-- Maximum accepted length
-- Dial-code information
-- Country information
-
-Use `defaultCountry` to define the initially selected country.
+`defaultCountry` sets the starting country (default `"IN"`).
 
 ```tsx
-<InputTelephone defaultCountry="IN" placeholder="Enter phone number" />
+<InputTelephone aria-label="Phone number" defaultCountry="US" />
 ```
-
-The selected country controls the telephone format and maximum number of digits accepted by the input.
 
 ### Country Select Is Optional
 
-The Telephone Input does **not** automatically display a country select.
+The Telephone Input does **not** draw a country picker by itself. Write a `<CountrySelect>` to let users pick a country. Without one, formatting still follows the selected country.
 
-If you want users to select a country or display country information such as:
-
-- Flag
-- Dial code
-- Country name
-- Flag and dial code
-- Country and dial code
-- Flag, country, and dial code
-
-you must provide the `countrySelect` prop.
-
-### Example
+### As an add-on (common)
 
 ```tsx
-<InputTelephone
-  defaultCountry="IN"
-  countrySelect={{
-    showSearch: true,
-    countryDisplay: "flag-dialCode",
-    listbox: {
-      className: "min-w-[18rem]",
-    },
-  }}
-/>
+<InputGroup>
+  <CountrySelect countryDisplay="flag-dialCode" />
+  <InputTelephone aria-label="Phone number" defaultCountry="IN" />
+</InputGroup>
 ```
 
-Without the select configuration, the Telephone Input still performs country-specific formatting based on the selected country, but the country selector itself is not displayed.
+### Inside the field
+
+```tsx
+<InputTelephone aria-label="Phone number">
+  <CountrySelect countryDisplay="flag" />
+  <InputControl />
+</InputTelephone>
+```
+
+As an add-on the picker shows rectangular flags and is disabled while the field is `disabled` or `loading`; inside the field it shows circular flags. Its `size`, `radius` and `variant` follow the field's.
 
 ---
 
-## Country Select Configuration
+## CountrySelect Props
 
-A typical telephone country select configuration is:
+`CountrySelect` takes the Select props (except `children`, `value`, `onValueChange`, `multiple` and `placeholderIcon`), plus:
+
+| Prop                 | Type                                  | Default                                       | Description                                                   |
+| -------------------- | ------------------------------------- | --------------------------------------------- | ------------------------------------------------------------- |
+| `countryDisplay`     | `CountryDisplay`                      | `"dialCode"`                                  | What the button shows.                                        |
+| `flagShape`          | `CountryFlagShape`                    | `"rectangle"` as an add-on, `"circle"` inline | The flag shape.                                               |
+| `countryCodes`       | `CountryCode[]`                       | -                                             | Limits the list to these countries.                           |
+| `regions`            | `CountryRegion[] \| CountryRegionMap` | -                                             | Restricts countries by region, grouped under region headings. |
+| `subregions`         | `CountrySubregion[]`                  | -                                             | Restricts countries by sub-region (unless `regions` is set).  |
+| `preferredCountries` | `CountryCode[]`                       | -                                             | Moves these countries to the top of the list.                 |
+| `excludedCountries`  | `CountryCode[]`                       | -                                             | Removes these countries from the list.                        |
+| `children`           | `<SelectListbox>`                     | -                                             | List settings and `<SelectSearch />`.                         |
+
+---
+
+## Search and List Width
+
+Write a `<SelectListbox>` inside `CountrySelect` for list settings, and a `<SelectSearch />` inside it for search.
 
 ```tsx
-const countrySelect = {
-  showSearch: true,
-  countryDisplay: "flag-dialCode" as const,
-
-  listbox: {
-    className: "min-w-[18rem]",
-  },
-};
+<InputGroup>
+  <CountrySelect countryDisplay="flag-dialCode">
+    <SelectListbox className="min-w-[18rem]">
+      <SelectSearch />
+    </SelectListbox>
+  </CountrySelect>
+  <InputTelephone aria-label="Phone number" />
+</InputGroup>
 ```
-
-It can then be supplied to `countrySelect`:
-
-```tsx
-<InputTelephone defaultCountry="IN" countrySelect={countrySelect} />
-```
-
-### Configuration
-
-| Property         | Description                                                                                           |
-| ---------------- | ----------------------------------------------------------------------------------------------------- |
-| `placement`      | Where the picker sits: `prefix`, `suffix`, `prefixAddon` or `suffixAddon`. Defaults to `prefixAddon`. |
-| `showSearch`     | Enables searching within the country list (was `searchable`).                                         |
-| `countryDisplay` | Controls how the selected country is displayed. Defaults to `dialCode`.                               |
-| `listbox`        | Configures the select listbox (was `listboxProps`).                                                   |
-
-`countrySelect` also accepts the other Select props.
 
 ---
 
 ## Country Filtering
 
-Use `regions`, `subregions`, `preferredCountries`, and `excludedCountries` to control the countries available in the telephone country selector.
-
-| Property             | Usage                                               |
-| -------------------- | --------------------------------------------------- |
-| `regions`            | Restricts countries by region.                      |
-| `subregions`         | Restricts countries by sub-region.                  |
-| `preferredCountries` | Places selected countries in the preferred section. |
-| `excludedCountries`  | Removes selected countries from the available list. |
-
-### Example
-
 ```tsx
-<InputTelephone
-  defaultCountry="IN"
-  regions={["asia"]}
-  preferredCountries={["IN", "US", "GB"]}
-  countrySelect={countrySelect}
-/>
+<InputGroup>
+  <CountrySelect
+    countryDisplay="flag-dialCode"
+    regions={["asia"]}
+    preferredCountries={["IN", "US", "GB"]}
+    excludedCountries={["PK"]}
+  />
+  <InputTelephone aria-label="Phone number" defaultCountry="IN" />
+</InputGroup>
 ```
-
-These properties can be combined when a telephone input requires a controlled country list.
 
 ---
 
 ## Country Grouping
 
-Country configuration can also group specific countries under regions.
-
-For example:
-
 ```tsx
-<InputTelephone
-  defaultCountry="FR"
+<CountrySelect
   regions={{
     asia: ["IN", "JP", "SG"],
     europe: ["GB", "DE", "FR"],
     africa: ["NG", "ZA", "KE"],
   }}
-  countrySelect={countrySelect}
 />
 ```
 
-This allows the telephone country selector to expose only the configured countries within each region.
-
-The select configuration is still required when the country selector needs to be displayed.
+Only the listed countries are shown, under their region headings.
 
 ---
 
 ## Country Display
-
-The telephone country select supports multiple country display configurations.
-
-The `countryDisplay` property controls how country information is represented in the select and selected-country display.
-
-The supported `CountryDisplay` values are:
-
-```tsx
-export type CountryDisplay =
-  | "flag"
-  | "dialCode"
-  | "country"
-  | "flag-dialCode"
-  | "country-dialCode"
-  | "flag-country-dialCode";
-```
-
-| Value                   | Description                                             |
-| ----------------------- | ------------------------------------------------------- |
-| `flag`                  | Displays the country flag.                              |
-| `dialCode`              | Displays the international dial code.                   |
-| `country`               | Displays the country name.                              |
-| `flag-dialCode`         | Displays the country flag and dial code.                |
-| `country-dialCode`      | Displays the country name and dial code.                |
-| `flag-country-dialCode` | Displays the country flag, country name, and dial code. |
-
-### Example
-
-```tsx
-<InputTelephone
-  defaultCountry="IN"
-  countrySelect={{
-    showSearch: true,
-    countryDisplay: "flag-dialCode",
-    listbox: {
-      className: "min-w-[18rem]",
-    },
-  }}
-/>
-```
-
-### Display Options
-
-#### Flag
-
-```tsx
-countryDisplay: "flag";
-```
-
-#### Dial Code
-
-```tsx
-countryDisplay: "dialCode";
-```
-
-#### Country
-
-```tsx
-countryDisplay: "country";
-```
-
-#### Flag + Dial Code
-
-```tsx
-countryDisplay: "flag-dialCode";
-```
-
-#### Country + Dial Code
-
-```tsx
-countryDisplay: "country-dialCode";
-```
-
-#### Flag + Country + Dial Code
-
-```tsx
-countryDisplay: "flag-country-dialCode";
-```
-
-`countryDisplay` is meaningful when used with a telephone country select.
-
----
-
-## Prefix and Suffix
-
-Telephone Input supports both `prefix` and `suffix` for content inside the main input area.
-
-Use these when additional input-affix content is required.
-
-### Prefix
-
-```tsx
-<InputTelephone
-  defaultCountry="IN"
-  countrySelect={{
-    placement: "prefix",
-    listbox: {
-      className: "min-w-[18rem]",
-    },
-  }}
-/>
-```
-
-### Suffix
-
-```tsx
-<InputTelephone
-  suffix={{
-    variant: "ghost",
-    className: "p-0",
-    prefix: {
-      type: "icon",
-      name: "phone",
-    },
-  }}
-/>
-```
-
-Set `countrySelect.placement` to `prefix` or `suffix` when the country selector should appear as input content.
-
----
-
-## Addons
-
-Use `prefixAddon` and `suffixAddon` for content outside the main telephone input area.
-
-A common use of `prefixAddon` is the telephone country selector.
-
-### Prefix Addon
-
-```tsx
-<InputTelephone
-  defaultCountry="IN"
-  countrySelect={{
-    showSearch: true,
-    countryDisplay: "flag-dialCode",
-    listbox: {
-      className: "min-w-[18rem]",
-    },
-  }}
-/>
-```
-
-### Suffix Addon
-
-```tsx
-<InputTelephone
-  suffixAddon={{
-    prefix: {
-      type: "icon",
-      name: "phone",
-    },
-  }}
-/>
-```
-
-### Prefix Addon + Suffix Addon
-
-```tsx
-<InputTelephone
-  defaultCountry="US"
-  countrySelect={{
-    showSearch: true,
-    countryDisplay: "flag-dialCode",
-    listbox: {
-      className: "min-w-[18rem]",
-    },
-  }}
-  suffixAddon={{
-    prefix: {
-      type: "icon",
-      name: "phone",
-    },
-  }}
-/>
-```
-
-`prefixAddon` and `suffixAddon` use Slot-based configurations.
-
----
-
-## Controlled Telephone Input
-
-Use `value` and `onChange` for a controlled telephone input.
-
-```tsx
-import { useState } from "react";
-
-import { InputTelephone } from "@inventive-ui/components";
-
-function ControlledTelephoneInput() {
-  const [value, setValue] = useState("");
-
-  return (
-    <InputTelephone
-      value={value}
-      placeholder="Enter phone number"
-      onChange={(event) => setValue(event.target.value)}
-    />
-  );
-}
-```
-
-The `onChange` event receives the formatted telephone value.
-
-For example, the value exposed through `event.target.value` contains the formatted telephone value rather than the raw unformatted digits.
-
----
-
-## Uncontrolled Telephone Input
-
-Use `defaultValue` when the telephone input does not need to be controlled by React state.
-
-```tsx
-<InputTelephone defaultValue="" placeholder="Enter phone number" />
-```
-
----
-
-## Read-only Telephone Input
-
-Use `selected` when the telephone value should be displayed but not modified.
-
-```tsx
-<InputTelephone value="9876543210" selected />
-```
-
----
-
-## Disabled Telephone Input
-
-Use `disabled` when the telephone input should not be interactive.
-
-```tsx
-<InputTelephone value="9876543210" disabled />
-```
-
----
-
-## Loading Telephone Input
-
-Use `loading` when the telephone input is waiting for data or another asynchronous operation.
-
-```tsx
-<InputTelephone placeholder="Loading phone number..." loading />
-```
-
----
-
-## Full Width Telephone Input
-
-Use `fullWidth` when the input should occupy the available width.
-
-```tsx
-<InputTelephone placeholder="Enter phone number" fullWidth />
-```
-
----
-
-## Colors
-
-The `color` prop controls the semantic color of the telephone input.
-
-Available colors include:
-
-| Color     | Usage                                                   |
-| --------- | ------------------------------------------------------- |
-| `brand`   | default contextual styling.                             |
-| `success` | Indicates successful or positive telephone input state. |
-| `warning` | Indicates a warning or attention state.                 |
-| `danger`  | Indicates an error or invalid state.                    |
-| `info`    | Indicates informational state.                          |
-
-### Example
-
-```tsx
-<InputTelephone color="success" placeholder="Enter phone number" />
-```
-
-Use semantic colors according to the meaning of the telephone input state.
-
----
-
-## Different Sizes
-
-The `size` prop supports:
-
-| Size   | Usage                              |
-| ------ | ---------------------------------- |
-| `xs`   | Extra-small telephone input.       |
-| `sm`   | Small telephone input.             |
-| `base` | Default/base telephone input size. |
-| `lg`   | Large telephone input.             |
-| `xl`   | Extra-large telephone input.       |
-
-### Example
-
-```tsx
-<InputTelephone size="sm" placeholder="Enter phone number" />
-```
-
----
-
-## Appearance
-
-The Telephone Input supports:
-
-| Appearance | Usage                                 |
-| ---------- | ------------------------------------- |
-| `soft`     | Uses the soft visual appearance.      |
-| `dualTone` | Uses the dual-tone visual appearance. |
-
-### Example
-
-```tsx
-<InputTelephone appearance="soft" placeholder="Enter phone number" />
-```
-
----
-
-## Variants
-
-The `variant` prop controls the visual style of the telephone input.
-
-| Variant           | Usage                                    |
-| ----------------- | ---------------------------------------- |
-| `solid`           | Solid input appearance.                  |
-| `outline`         | Outlined input appearance.               |
-| `solid-outline`   | Combined solid and outline appearance.   |
-| `underline`       | Underlined input appearance.             |
-| `solid-underline` | Combined solid and underline appearance. |
-| `ghost`           | Minimal ghost appearance.                |
-
-### Example
-
-```tsx
-<InputTelephone variant="outline" placeholder="Enter phone number" />
-```
-
----
-
-## Border Radius
-
-The `radius` prop controls the border-radius configuration of the telephone input.
-
-It uses the shared `ComponentRadius` values.
-
-Use the radius values according to the visual design system configured for the application.
-
----
-
-## Spacing
-
-The `spacing` prop controls the internal spacing of the telephone input.
-
-It uses the shared `ComponentSpacing` configuration.
-
-Use the spacing values according to the application's design system.
-
----
-
-## Autofocus
-
-Use the native `autoFocus` property when the telephone input should receive focus automatically when rendered.
-
-```tsx
-<InputTelephone autoFocus placeholder="Enter phone number" />
-```
-
----
-
-## Placeholder
-
-The Telephone Input automatically generates a placeholder from the selected country's telephone format when a custom placeholder is not provided.
-
-Format characters are converted to zero placeholders.
-
-For example, a country format such as:
-
-```text
-XXX XXX XXXX
-```
-
-can be represented as:
-
-```text
-000 000 0000
-```
-
-A custom placeholder can still be supplied when required:
-
-```tsx
-<InputTelephone placeholder="Enter phone number" />
-```
-
-When a floating label is active, the automatically generated placeholder is suppressed unless a custom placeholder is provided.
-
----
-
-## Floating Label
-
-The `floatingLabel` property can be used when floating-label behavior is required.
-
-```tsx
-<InputTelephone
-  variant="outline"
-  floatingLabel={{
-    label: "Phone Number",
-    float: "on",
-  }}
-/>
-```
-
-The exact configuration depends on the supported floating-label Slot/configuration.
-
----
-
-## Accessibility
-
-The Telephone Input supports standard HTML and ARIA accessibility properties.
-
-### Supported Accessibility Properties
-
-Common accessibility properties include:
-
-| Property           | Type                                                      | Description                                          |
-| ------------------ | --------------------------------------------------------- | ---------------------------------------------------- |
-| `aria-atomic`      | `boolean \| "false" \| "true"`                            | Indicates whether the entire region is announced.    |
-| `aria-describedby` | `string`                                                  | References descriptive content for the input.        |
-| `aria-invalid`     | `boolean \| "false" \| "true" \| "grammar" \| "spelling"` | Indicates whether the telephone input is invalid.    |
-| `aria-label`       | `string`                                                  | Provides an accessible name for the input.           |
-| `aria-labelledby`  | `string`                                                  | References an element providing the accessible name. |
-| `aria-live`        | `"off" \| "assertive" \| "polite"`                        | Controls announcement behavior for updates.          |
-| `aria-required`    | `boolean \| "false" \| "true"`                            | Indicates that the telephone number is required.     |
-| `role`             | `React.AriaRole`                                          | Defines the semantic role of the input.              |
-
-### Accessibility Example
-
-```tsx
-<InputTelephone
-  id="phone"
-  name="phone"
-  aria-label="Phone number"
-  aria-required="true"
-  aria-describedby="phone-message"
-  required
-/>
-```
-
-The component also sets:
-
-```tsx
-aria-invalid="true"
-```
-
-when the `invalid` property is enabled.
-
----
-
-## Dependent Slots
-
-Some Telephone Input features depend on Slot-based configurations.
-
-| Prop            | Type                    | Dependency                                                                               |
-| --------------- | ----------------------- | ---------------------------------------------------------------------------------------- |
-| `infotipProps`  | `Partial<InfotipProps>` | Configuration depends on the supplied control-status Slot.                               |
-| `inlineMessage` | `Record<string, any>`   | Configuration depends on the supplied message Slot.                                      |
-| `floatingLabel` | `any`                   | Configuration depends on the supported floating-label Slot.                              |
-| `prefixAddon`   | `InputAffix`            | Supports content before the input; the `countrySelect` picker is placed here by default. |
-| `suffixAddon`   | `InputAffix`            | Supports content after the input.                                                        |
-| `prefix`        | `InputAffix`            | Supports the shared input affix configuration.                                           |
-| `suffix`        | `InputAffix`            | Supports the shared input affix configuration.                                           |
-
-**Note:** Slot-based props support the corresponding Slot configurations. For telephone country selection, use the `countrySelect` prop.
-
-### Telephone Country Select Dependency
-
-When a country selector is required, pass `countrySelect`.
-
-For example:
-
-```tsx
-countrySelect={{
-  countryDisplay: "flag-dialCode",
-}}
-```
-
-The `countryDisplay` property controls the country information shown by the telephone country select.
-
-Supported values are:
 
 ```tsx
 type CountryDisplay =
@@ -921,60 +364,277 @@ type CountryDisplay =
   | "flag-country-dialCode";
 ```
 
-**Note:** Slot-based props should be documented according to the specific Slot type being passed. The Telephone Input itself does not define every property available inside a Slot.
+| Value                   | Description                                             |
+| ----------------------- | ------------------------------------------------------- |
+| `flag`                  | Displays the country flag.                              |
+| `dialCode`              | Displays the international dial code (default).         |
+| `country`               | Displays the country name.                              |
+| `flag-dialCode`         | Displays the country flag and dial code.                |
+| `country-dialCode`      | Displays the country name and dial code.                |
+| `flag-country-dialCode` | Displays the country flag, country name, and dial code. |
+
+```tsx
+<CountrySelect countryDisplay="flag-country-dialCode" />
+```
+
+---
+
+## Controlled Country
+
+Use `country` and `onCountryChange` to control the selected country.
+
+```tsx
+function ControlledCountry() {
+  const [country, setCountry] = useState<CountryCode>("IN");
+
+  return (
+    <InputGroup>
+      <CountrySelect countryDisplay="flag-dialCode" />
+      <InputTelephone
+        aria-label="Phone number"
+        country={country}
+        onCountryChange={(c) => setCountry(c.code)}
+      />
+    </InputGroup>
+  );
+}
+```
+
+Picking a country updates the field's format and calls `onCountryChange` with the country's metadata.
+
+---
+
+## Prefix and Suffix
+
+Write content around `<InputControl />`: before it is a prefix, after it a suffix.
+
+```tsx
+<InputTelephone aria-label="Phone number">
+  <CountrySelect />
+  <InputControl />
+  <Button
+    aria-label="Call"
+    variant="ghost"
+    onClick={() => window.open("tel:+919876543210")}
+  >
+    <Asset value={{ type: "icon", name: "call" }} />
+  </Button>
+</InputTelephone>
+```
+
+An icon-only Button needs an `aria-label`.
+
+---
+
+## Add-ons
+
+Add-ons sit outside the border, in an `<InputGroup>` around the field.
+
+```tsx
+<InputGroup>
+  <CountrySelect countryDisplay="flag-dialCode" />
+  <InputTelephone aria-label="Phone number" defaultCountry="US" />
+  <Asset value={{ type: "icon", name: "phone" }} />
+</InputGroup>
+```
+
+---
+
+## Floating Label
+
+```tsx
+<InputTelephone variant="outline">
+  <InputLabel float="on">Phone Number</InputLabel>
+</InputTelephone>
+```
+
+While a label is shown, no placeholder (generated or custom) is shown.
+
+---
+
+## Infotip
+
+```tsx
+<InputTelephone aria-label="Phone number">
+  <Infotip color="neutral" as="button">
+    <TooltipContent>
+      <TooltipDescription>We'll only call about your order.</TooltipDescription>
+    </TooltipContent>
+  </Infotip>
+</InputTelephone>
+```
+
+---
+
+## Controlled Telephone Input
+
+```tsx
+import { useState } from "react";
+import { InputTelephone } from "@inventive-ui/components";
+
+function ControlledTelephoneInput() {
+  const [value, setValue] = useState("");
+
+  return (
+    <InputTelephone
+      aria-label="Phone number"
+      value={value}
+      onChange={(event) => setValue(event.target.value)}
+    />
+  );
+}
+```
+
+`event.target.value` is the formatted value, not the raw digits.
+
+---
+
+## Uncontrolled Telephone Input
+
+```tsx
+<InputTelephone aria-label="Phone number" defaultValue="" />
+```
+
+---
+
+## Read-only, Disabled, Loading, Full Width
+
+```tsx
+<InputTelephone value="9876543210" readOnly />
+<InputTelephone value="9876543210" disabled />
+<InputTelephone loading />
+<InputTelephone fullWidth />
+```
+
+---
+
+## Colors
+
+| Color     | Usage                                                   |
+| --------- | ------------------------------------------------------- |
+| `brand`   | Default contextual styling.                             |
+| `success` | Indicates successful or positive telephone input state. |
+| `warning` | Indicates a warning or attention state.                 |
+| `danger`  | Indicates an error or invalid state.                    |
+| `info`    | Indicates informational state.                          |
+
+```tsx
+<InputTelephone color="success" aria-label="Phone number" />
+```
+
+---
+
+## Sizes, Appearance, Variants, Radius, Spacing
+
+```text
+size:       xs | sm | base | lg | xl
+appearance: soft | dualTone
+variant:    solid | outline | solid-outline | underline | solid-underline | ghost
+radius:     ComponentRadius
+spacing:    ComponentSpacing
+```
+
+The country picker follows the field's `size`, `radius` and `variant`.
+
+---
+
+## Autofocus
+
+```tsx
+<InputTelephone autoFocus aria-label="Phone number" />
+```
+
+---
+
+## Placeholder
+
+The placeholder is generated from the selected country's format when you don't pass one (`XXX XXX XXXX` becomes `000 000 0000`). A custom placeholder can still be supplied:
+
+```tsx
+<InputTelephone placeholder="Enter phone number" />
+```
+
+---
+
+## JSON Configuration
+
+```tsx
+import type { InputTelephoneProps } from "@inventive-ui/components";
+
+const phoneConfig: InputTelephoneProps = {
+  name: "phone",
+  defaultCountry: "IN",
+  required: true,
+  size: "base",
+};
+
+const countryConfig = {
+  countryDisplay: "flag-dialCode" as const,
+  preferredCountries: ["IN", "US"],
+};
+```
+
+Usage:
+
+```tsx
+<InputGroup>
+  <CountrySelect {...countryConfig} />
+  <InputTelephone aria-label="Phone number" {...phoneConfig} />
+</InputGroup>
+```
+
+---
+
+## Accessibility
+
+The input references its `<InputLabel>` with `aria-labelledby` and the visible inline message with `aria-describedby`; values you pass for these attributes replace the generated ones. Without a label, name the field with `aria-label`.
+
+| Property           | Type                                                      | Description                                          |
+| ------------------ | --------------------------------------------------------- | ---------------------------------------------------- |
+| `aria-describedby` | `string`                                                  | References descriptive content for the input.        |
+| `aria-invalid`     | `boolean \| "false" \| "true" \| "grammar" \| "spelling"` | Indicates whether the telephone input is invalid.    |
+| `aria-label`       | `string`                                                  | Provides an accessible name for the input.           |
+| `aria-labelledby`  | `string`                                                  | References an element providing the accessible name. |
+| `aria-required`    | `boolean \| "false" \| "true"`                            | Indicates that the telephone number is required.     |
+
+```tsx
+<InputTelephone id="phone" name="phone" aria-label="Phone number" required />
+```
+
+`aria-invalid="true"` is set when `invalid` is set.
 
 ---
 
 ## Dependencies
 
-The Telephone Input uses the following shared types and functionality:
-
-- `BaseFieldProps` — Provides common field behavior, styling, states, validation, and configuration.
-- `React.InputHTMLAttributes<HTMLInputElement>` — Provides native HTML input properties and event handlers.
-- `Slot` — Provides configurable UI content such as addons, inline messages, control status, and floating labels.
-- `ValidationRule` — Provides configurable telephone validation behavior.
-- `InputAffix` — Provides telephone input affix configuration.
-- `InputColor` — Provides input color configuration.
-- `Size` — Provides supported input sizes.
-- `InputState` — Provides semantic input states.
-- `getCountryByCode` — Resolves country metadata for telephone formatting and country information.
-- `applyPhoneFormat` — Applies the selected country's telephone formatting.
+- `BaseFieldProps` — Common field behavior, styling, states, validation, and configuration.
+- `React.InputHTMLAttributes<HTMLInputElement>` — Native HTML input properties and event handlers.
+- `CountrySelect` — The country picker part.
+- `Select`, `SelectListbox`, `SelectSearch` — Draw the picker, its list and its search.
+- `InputControl`, `InputAffix`, `InputLabel`, `InputClear` — The shared Input parts.
+- `InputGroup` — Joins add-ons to the field.
+- `Asset` / `Button` — Icons and buttons in affixes and add-ons.
+- `ValidationRule` — Configurable telephone validation behavior.
+- `InputColor`, `Size`, `InputState` — Colour, size and state types.
+- `getCountryByCode` — Resolves country metadata.
+- `applyPhoneFormat` — Applies the selected country's format.
 - `validateInputValue` — Performs telephone validation.
-- `CountryDisplay` — Defines the supported telephone country display modes.
+- `CountryDisplay` / `CountryFlagShape` — Country display modes and flag shapes.
 
 ---
 
 ## Implementation Notes
 
 - Use `InputTelephone` for telephone number values.
-- The component internally uses `type="tel"`.
-- The component internally uses `inputMode="tel"`.
-- The component internally uses `autoComplete="tel"`.
-- Do not manually format the telephone value; formatting is handled automatically by the component.
-- Telephone formatting is automatically based on the currently selected country.
-- The selected country's metadata determines the telephone format.
-- The selected country's metadata determines the maximum accepted length.
-- Country-specific formatting works by default; a custom formatting pattern is not required for the default behavior.
-- Non-numeric characters are removed before telephone formatting and validation.
-- Use `defaultCountry` to define the initially selected country.
-- The country select is optional and is not displayed unless `countrySelect` is provided.
-- Use `countrySelect` when a telephone country selector needs to be displayed; `countrySelect.placement` sets where it sits (default `prefixAddon`).
-- Use `countryDisplay` to control whether the select displays the flag, dial code, country name, or a combination of them.
-- Supported `countryDisplay` values are `flag`, `dialCode`, `country`, `flag-dialCode`, `country-dialCode`, and `flag-country-dialCode`.
-- Use `regions` to restrict countries by region.
-- Use `subregions` to restrict countries by sub-region.
-- Use `preferredCountries` to prioritize selected countries.
-- Use `excludedCountries` to remove countries from the selector.
-- Use `validationRules` for additional telephone validation.
-- Automatic formatting does not require `validationRules`.
-- Use `required` when the telephone value is mandatory.
-- Use `prefixAddon` for other content outside the main input area before the input.
-- Use `suffixAddon` for additional content outside the main input area.
-- Use `prefix` and `suffix` for supported input-affix content.
-- Use `color` for semantic telephone input styling.
-- Use `size`, `radius`, `spacing`, `appearance`, and `variant` for visual configuration.
-- Use `autoFocus` when the input should receive focus automatically.
-- Use `fullWidth` when the input should occupy the available width.
-- Use `floatingLabel` when floating-label behavior is required.
-- Use `showValidationMessage` when validation feedback should be displayed.
-- Native HTML properties such as `id`, `name`, `placeholder`, `required`, `autoComplete`, and event handlers can be passed directly.
+- The component sets `type="tel"`, `inputMode="tel"` and `autoComplete="tel"`.
+- Formatting and maximum length follow the selected country automatically.
+- Non-numeric characters are removed before formatting and validation.
+- Validation runs when focus leaves the field; `Escape` clears the value.
+- Use `defaultCountry` for the starting country, or `country` + `onCountryChange` to control it.
+- The country picker is optional: write a `<CountrySelect>` to show one.
+- Put `<CountrySelect>` in an `<InputGroup>` for an add-on, or before / after `<InputControl />` inside the field.
+- Use `countryDisplay` and `flagShape` on `<CountrySelect>` for what the button shows.
+- Use `countryCodes`, `regions`, `subregions`, `preferredCountries` and `excludedCountries` on `<CountrySelect>` to filter the list.
+- Write `<SelectListbox>` (with `<SelectSearch />`) inside `<CountrySelect>` for list settings and search.
+- Use `validationRules` for additional validation; formatting does not need them.
+- Use `<InputLabel>` for a floating label and an `<Infotip>` child for help.

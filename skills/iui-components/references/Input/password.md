@@ -13,17 +13,20 @@
   - [Password Input Props](#password-input-props)
 - [Base Field Props](#base-field-props)
 - [Password-Specific Props](#password-specific-props)
+- [Children](#children)
 - [Password Visibility](#password-visibility)
-- [Password Visibility](#password-visibility-1)
-  - [Hide the visibility toggle (default)](#hide-the-visibility-toggle-default)
-  - [Enable the visibility toggle](#enable-the-visibility-toggle)
+  - [Without the toggle (default)](#without-the-toggle-default)
+  - [With the toggle](#with-the-toggle)
+  - [Custom icons](#custom-icons)
 - [Password Validation](#password-validation)
 - [Password Strength](#password-strength)
+  - [PasswordStrength Props](#passwordstrength-props)
 - [Password Strength Levels](#password-strength-levels)
 - [Password Checklist](#password-checklist)
+  - [In a Tooltip](#in-a-tooltip)
 - [Prefix and Suffix](#prefix-and-suffix)
-- [Prefix and Suffix Add-ons](#prefix-and-suffix-add-ons)
-- [Control Status](#control-status)
+- [Add-ons](#add-ons)
+- [Infotip](#infotip)
 - [Validation Messages](#validation-messages)
 - [Floating Label](#floating-label)
 - [Controlled Password Input](#controlled-password-input)
@@ -38,10 +41,9 @@
 - [Appearance](#appearance)
 - [Variants](#variants)
 - [Semantic State](#semantic-state)
+- [JSON Configuration](#json-configuration)
 - [Accessibility](#accessibility)
-  - [Supported ARIA Properties](#supported-aria-properties)
   - [Accessibility Example](#accessibility-example)
-- [Dependent Slots](#dependent-slots)
 - [Dependencies](#dependencies)
 - [Implementation Notes](#implementation-notes)
 <!-- toc:end -->
@@ -58,21 +60,22 @@ The Password Input supports:
 
 - Password input
 - Controlled and uncontrolled values
-- Password visibility toggle
+- Password visibility toggle (`<PasswordToggle />`)
 - Password validation
 - Password strength calculation
-- Password strength indicators
-- Password validation checklist
-- Clearable input
+- Password strength indicators (`<PasswordStrength>`)
+- Password validation checklist (`<PasswordChecklist />`)
+- Strength and checklist in a Tooltip (`<Tooltip>` child)
+- Clearable input (`<InputClear />`)
 - Loading state
 - Disabled state
 - Read-only input
 - Required input
-- Prefix and suffix content
-- Prefix and suffix add-ons
+- Prefix and suffix content (children around `<InputControl />`)
+- Add-ons (in an `<InputGroup>`)
 - Inline validation messages
-- Control status
-- Floating labels
+- Infotip (`<Infotip>` child)
+- Floating labels (`<InputLabel>`)
 - Focus and hover styling
 - Semantic colors
 - Different sizes, spacing options, border-radius options, appearance options, visual variants
@@ -85,7 +88,18 @@ The Password Input supports:
 ## Import
 
 ```tsx
-import { InputPassword } from "@inventive-ui/components";
+import {
+  InputPassword,
+  InputControl,
+  InputAffix,
+  InputLabel,
+  InputClear,
+  InputGroup,
+  PasswordToggle,
+  PasswordStrength,
+  PasswordStrengthLevel,
+  PasswordChecklist,
+} from "@inventive-ui/components";
 ```
 
 ---
@@ -102,7 +116,13 @@ The input type is handled internally by the component. The component automatical
 import { InputPassword } from "@inventive-ui/components";
 
 function BasicPasswordInput() {
-  return <InputPassword placeholder="Enter your password" />;
+  return (
+    <InputPassword
+      aria-label="Password"
+      autoComplete="current-password"
+      placeholder="Enter your password"
+    />
+  );
 }
 ```
 
@@ -120,7 +140,7 @@ Use `InputPassword` when the input is intended for password values such as:
 
 ### Password Input Props
 
-The Password Input uses `InputProps`.
+The Password Input uses `InputPasswordProps`: `InputProps` without the props that belong to other input types (card, tag, number, telephone, number-format and OTP props are compile errors here).
 
 `InputProps` is composed from:
 
@@ -137,60 +157,70 @@ The component internally controls the input type:
 type={showPassword ? "text" : "password"}
 ```
 
+When neither `placeholder` nor an `<InputLabel>` is set, the field shows `"Enter your password"`. The component sets no `autoComplete` of its own; pass `"current-password"` (sign-in) or `"new-password"` (sign-up, change) so password managers behave.
+
 ---
 
 ## Base Field Props
 
 The following properties are available through `BaseFieldProps` and the shared Input API.
 
-| Prop                    | Type                    | Required | Default     | Description                                                 |
-| ----------------------- | ----------------------- | -------- | ----------- | ----------------------------------------------------------- |
-| `allowClear`            | `boolean`               | No       | -           | Allows the user to clear the current password value.        |
-| `clearIcon`             | `AssetOrNode`           | No       | `"@close"`  | Icon for the clear button. Defaults to `"@close"`.          |
-| `loading`               | `boolean`               | No       | -           | Displays the loading state.                                 |
-| `invalid`               | `boolean`               | No       | -           | Indicates that the input is invalid.                        |
-| `disabled`              | `boolean`               | No       | -           | Disables interaction with the input.                        |
-| `readOnly`              | `boolean`               | No       | -           | Prevents the user from modifying the password value.        |
-| `required`              | `boolean`               | No       | -           | Indicates that the password is required.                    |
-| `variant`               | `ExtendedVariant`       | No       | `"outline"` | Controls the visual variant of the input.                   |
-| `focusStyle`            | `FocusStyleConfig`      | No       | -           | Configures custom focus styling.                            |
-| `color`                 | `InputColor`            | No       | -           | Controls the input color theme.                             |
-| `size`                  | `Size`                  | No       | -           | Controls the input size.                                    |
-| `radius`                | `ComponentRadius`       | No       | -           | Controls the input border radius.                           |
-| `spacing`               | `ComponentSpacing`      | No       | -           | Controls the input spacing.                                 |
-| `font`                  | `ComponentFont`         | No       | -           | Controls the input font family.                             |
-| `state`                 | `InputState`            | No       | -           | Sets the semantic input state.                              |
-| `focused`               | `boolean`               | No       | -           | Applies focused styling.                                    |
-| `hovered`               | `boolean`               | No       | -           | Applies hovered styling.                                    |
-| `selected`              | `boolean`               | No       | -           | Applies selected styling.                                   |
-| `cTag`                  | `string`                | No       | -           | Analytics or configuration tag.                             |
-| `validationRules`       | `ValidationRule[]`      | No       | -           | Defines password validation rules.                          |
-| `prefix`                | `InputAffix`            | No       | -           | Content displayed before the password value.                |
-| `suffix`                | `InputAffix`            | No       | -           | Content displayed after the password value.                 |
-| `prefixAddon`           | `InputAffix`            | No       | -           | Content displayed before the input container.               |
-| `suffixAddon`           | `InputAffix`            | No       | -           | Content displayed after the input container.                |
-| `inlineMessage`         | `Record<string, any>`   | No       | -           | Inline message to show, as `{ description, state }`.        |
-| `showValidationMessage` | `boolean`               | No       | `false`     | Controls whether the validation message is displayed.       |
-| `infotipProps`          | `Partial<InfotipProps>` | No       | -           | Shows an Infotip next to the field.                         |
-| `appearance`            | `"soft" \| "dualTone"`  | No       | -           | Controls the visual appearance of the input.                |
-| `fullWidth`             | `boolean`               | No       | -           | Expands the input to the full available width.              |
-| `floatingLabel`         | `any`                   | No       | -           | Configures floating label behavior.                         |
-| `counter`               | `any`                   | No       | -           | Shows a character counter; `true` uses the default counter. |
+| Prop                    | Type                   | Required | Default      | Description                                                             |
+| ----------------------- | ---------------------- | -------- | ------------ | ----------------------------------------------------------------------- |
+| `loading`               | `boolean`              | No       | `false`      | Displays the loading state.                                             |
+| `invalid`               | `boolean`              | No       | `false`      | Error state and `aria-invalid="true"`.                                  |
+| `disabled`              | `boolean`              | No       | `false`      | Disables interaction with the input.                                    |
+| `readOnly`              | `boolean`              | No       | `false`      | Prevents the user from modifying the password value.                    |
+| `required`              | `boolean`              | No       | `false`      | Indicates that the password is required.                                |
+| `variant`               | `ExtendedVariant`      | No       | `"outline"`  | Controls the visual variant of the input.                               |
+| `focusStyle`            | `FocusStyleConfig`     | No       | -            | Configures custom focus styling.                                        |
+| `color`                 | `InputColor`           | No       | -            | Controls the input color theme. Falls back to the theme's global color. |
+| `size`                  | `Size`                 | No       | `"base"`     | Controls the input size.                                                |
+| `radius`                | `ComponentRadius`      | No       | -            | Controls the input border radius.                                       |
+| `spacing`               | `ComponentSpacing`     | No       | -            | Controls the input spacing.                                             |
+| `state`                 | `InputState`           | No       | -            | Sets the semantic input state.                                          |
+| `focused`               | `boolean`              | No       | -            | Applies focused styling.                                                |
+| `hovered`               | `boolean`              | No       | -            | Applies hovered styling.                                                |
+| `selected`              | `boolean`              | No       | -            | Applies selected styling.                                               |
+| `cTag`                  | `string`               | No       | -            | Analytics or configuration tag.                                         |
+| `validationRules`       | `ValidationRule[]`     | No       | -            | Defines password validation rules.                                      |
+| `inlineMessage`         | `Record<string, any>`  | No       | -            | Inline message to show, as `{ description, state }`.                    |
+| `showValidationMessage` | `boolean`              | No       | `false`      | Controls whether the validation message is displayed.                   |
+| `appearance`            | `"soft" \| "dualTone"` | No       | `"dualTone"` | Controls the visual appearance of the input.                            |
+| `fullWidth`             | `boolean`              | No       | -            | Expands the input to the full available width.                          |
+
+> [!NOTE]
+> Removed props: `visibilityToggle`, `tooltipProps`, `strengthVariant`, `segments`, `strengthColors`, `checklistState`, `showPasswordChecklist`, plus the shared `label`, `floatingLabel`, `prefix`, `suffix`, `prefixAddon`, `suffixAddon`, `clearable`, `clearIcon`, `counter`, `infotip` and `font`. They are ignored, kept off the DOM, and logged once in development with the child to write instead.
 
 ---
 
 ## Password-Specific Props
 
-| Prop                    | Type                                                                    | Required | Default     | Description                                                                                                                                                                  |
-| ----------------------- | ----------------------------------------------------------------------- | -------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `showPassword`          | `boolean`                                                               | No       | —           | Controls whether the password is displayed as plain text.                                                                                                                    |
-| `visibilityToggle`      | `boolean`                                                               | No       | `false`     | Controls whether the password visibility toggle button is displayed. When `true`, users can switch between masked and visible password text.                                 |
-| `checklistState`        | `ChecklistItemState`                                                    | No       | `"checked"` | Controls the state of a password checklist item.                                                                                                                             |
-| `strengthVariant`       | `"segment" \| "linear" \| "line-dots" \| "dots" \| "square" \| "emoji"` | No       | `"segment"` | Controls the visual style of the password strength indicator.                                                                                                                |
-| `segments`              | `number`                                                                | No       | `5`         | Number of segments in the strength bar.                                                                                                                                      |
-| `strengthColors`        | `StrengthBarRule[]`                                                     | No       | —           | Colour rules matched against the strength percentage range. The strength indicator renders only when this is set.                                                            |
-| `tooltip`               | `Partial<TooltipProps>`                                                 | No       | —           | Shows the strength indicator and checklist in a Tooltip instead of under the field.                                                                                          |
-| `showPasswordChecklist` | `boolean`                                                               | No       | —           | `true` keeps the checklist shown even when the field is not focused; `false` hides it. Unset, it shows while the field is focused. Lists only rules with a `checklistLabel`. |
+| Prop                   | Type                         | Required | Default | Description                                                                                         |
+| ---------------------- | ---------------------------- | -------- | ------- | --------------------------------------------------------------------------------------------------- |
+| `showPassword`         | `boolean`                    | No       | `false` | Shows the password as plain text. The toggle starts from this value and follows it when it changes. |
+| `onShowPasswordChange` | `(visible: boolean) => void` | No       | -       | Called when the toggle shows or hides the password.                                                 |
+
+---
+
+## Children
+
+| Child                       | Description                                                                               |
+| --------------------------- | ----------------------------------------------------------------------------------------- |
+| `<InputControl />`          | Marks where the text box sits. Parts before it are prefixes, parts after it are suffixes. |
+| `<PasswordToggle />`        | The show / hide (eye) button. Write it inside an `<InputAffix>`.                          |
+| `<PasswordStrength>`        | The strength bar, under the field. Holds `<PasswordStrengthLevel>` children.              |
+| `<PasswordStrengthLevel />` | One strength level: its upper bound, colour and announced label.                          |
+| `<PasswordChecklist />`     | The rules with a `checklistLabel`, ticked as they pass.                                   |
+| `<Tooltip>`                 | Shows its content in a Tooltip around the field, instead of under it.                     |
+| `<InputAffix>`              | Groups several items inside the border (`<Text>`, `Asset`, `Button`, `<InputClear />`).   |
+| `<InputClear />`            | A clear button; shows only when there is a value.                                         |
+| `<InputLabel>`              | The floating label.                                                                       |
+| `<Infotip>`                 | The info icon beside the field.                                                           |
+
+`<PasswordStrength>` and `<PasswordChecklist />` are drawn under the field in the order you write them.
+
+Add-ons are not children of the field: they go in an `<InputGroup>` around it.
 
 ---
 
@@ -198,23 +228,7 @@ The following properties are available through `BaseFieldProps` and the shared I
 
 The Password Input can switch between masked and visible password text.
 
-The component internally manages the input type:
-
-```tsx
-type={showPassword ? "text" : "password"}
-```
-
-When password visibility is disabled, the input behaves as a standard password field.
-
-When password visibility is enabled, the entered password is displayed as text.
-
----
-
-## Password Visibility
-
-The Password Input can switch between masked and visible password text.
-
-The `visibilityToggle` property controls whether the eye button is displayed. It defaults to `false`, so the toggle button is hidden unless explicitly enabled.
+Write a `<PasswordToggle />` for the eye button. Without one, the password stays masked.
 
 The component internally manages the input type:
 
@@ -222,23 +236,42 @@ The component internally manages the input type:
 type={showPassword ? "text" : "password"}
 ```
 
-### Hide the visibility toggle (default)
+### Without the toggle (default)
 
 ```tsx
 <InputPassword placeholder="Enter your password" />
 ```
 
-### Enable the visibility toggle
+### With the toggle
 
 ```tsx
-<InputPassword placeholder="Enter your password" visibilityToggle={true} />
+<InputPassword placeholder="Enter your password">
+  <InputControl />
+  <InputAffix>
+    <PasswordToggle />
+  </InputAffix>
+</InputPassword>
 ```
 
-When `visibilityToggle` is `true`, users can click the eye button to reveal the password and click it again to mask the password.
+The button is named "Show password" / "Hide password" to match its state, and keeps focus in the field.
 
-When `visibilityToggle` is `false`, the eye button is not displayed and the input remains masked by default.
+### Custom icons
 
-`visibilityToggle` controls the presence of the button, while `showPassword` controls the password visibility state.
+```tsx
+<PasswordToggle
+  showIcon={{ type: "icon", name: "@eye" }}
+  hideIcon={{ type: "icon", name: "@eyeOff" }}
+/>
+```
+
+| Prop        | Type            | Default   | Description                          |
+| ----------- | --------------- | --------- | ------------------------------------ |
+| `showIcon`  | `AssetOrNode`   | `@eye`    | Shown while the password is hidden.  |
+| `hideIcon`  | `AssetOrNode`   | `@eyeOff` | Shown while the password is visible. |
+| `className` | `string`        | -         | Classes on the button.               |
+| `style`     | `CSSProperties` | -         | Inline styles on the button.         |
+
+`showPassword` sets the visibility state and works without a toggle too. Use `onShowPasswordChange` to follow it.
 
 ---
 
@@ -259,17 +292,44 @@ The `validationRules` property can be used to define password requirements.
 />
 ```
 
-Validation is performed when the password value changes and when the input loses focus.
+Validation runs when the input loses focus. An empty value only fails when the field is `required` (prop or rule); otherwise rules are evaluated in order and validation stops at the first failing rule.
 
-Validation stops at the first failing rule.
+> [!IMPORTANT]
+> `showValidationMessage` defaults to `false` for the Password Input: a failing rule turns the field to its error state, but the message is only shown when you pass `showValidationMessage`.
 
 ---
 
 ## Password Strength
 
-Password strength is calculated from the current password value and the configured validation rules.
+Password strength is calculated from the current password value and the configured validation rules: the percentage of non-`required` rules the value passes (rounded). With no such rules the strength stays at `0`. It is recalculated as the user types (a value set from outside is not scored until the next keystroke).
 
-The Password Input supports the following strength variants:
+Write a `<PasswordStrength>` child for the strength bar.
+
+```tsx
+<InputPassword
+  placeholder="Enter your password"
+  validationRules={[
+    { rule: "min", value: 8, description: "At least 8 characters" },
+    { rule: "pattern", value: /[A-Z]/, description: "An uppercase letter" },
+    { rule: "pattern", value: /[0-9]/, description: "A number" },
+    { rule: "pattern", value: /[^A-Za-z0-9]/, description: "A symbol" },
+  ]}
+>
+  <PasswordStrength variant="segment" />
+</InputPassword>
+```
+
+### PasswordStrength Props
+
+| Prop        | Type                      | Default     | Description                                           |
+| ----------- | ------------------------- | ----------- | ----------------------------------------------------- |
+| `variant`   | `PasswordStrengthVariant` | `"segment"` | The indicator style.                                  |
+| `segments`  | `number`                  | `5`         | Number of segments, dots or emoji.                    |
+| `children`  | `<PasswordStrengthLevel>` | -           | The levels. Without any: Weak / Fair / Good / Strong. |
+| `className` | `string`                  | -           | Classes on the bar.                                   |
+| `style`     | `CSSProperties`           | -           | Inline styles on the bar.                             |
+
+Supported variants:
 
 ```text
 segment
@@ -280,58 +340,37 @@ square
 emoji
 ```
 
-Example:
-
-```tsx
-<InputPassword placeholder="Enter your password" strengthVariant="linear" />
-```
-
-The strength indicator renders only when `strengthColors` is provided (see below).
-
 ---
 
 ## Password Strength Levels
 
-Use `strengthColors` to configure password strength thresholds.
+Write `<PasswordStrengthLevel>` children to set your own levels. Each level runs from the previous level's `max` up to its own.
 
 ```tsx
-<InputPassword
-  placeholder="Enter your password"
-  strengthVariant="segment"
-  strengthColors={[
-    {
-      percentage: 25,
-      color: "danger",
-    },
-    {
-      percentage: 50,
-      color: "warning",
-    },
-    {
-      percentage: 75,
-      color: "info",
-    },
-    {
-      percentage: 100,
-      color: "success",
-    },
-  ]}
-/>
+<PasswordStrength variant="segment">
+  <PasswordStrengthLevel max={25} color="danger" label="Weak password" />
+  <PasswordStrengthLevel max={50} color="warning" label="Fair password" />
+  <PasswordStrengthLevel max={75} color="info" label="Good password" />
+  <PasswordStrengthLevel max={100} color="success" label="Strong password" />
+</PasswordStrength>
 ```
 
-Each strength level uses:
+| Prop    | Type                    | Required | Description                                         |
+| ------- | ----------------------- | -------- | --------------------------------------------------- |
+| `max`   | `number`                | Yes      | Upper bound of the level, 0–100.                    |
+| `color` | `PasswordStrengthColor` | No       | Fill colour while the level matches.                |
+| `label` | `string`                | No       | Announced as the bar's value, e.g. "Weak password". |
+| `emoji` | `string`                | No       | The emoji for this level with `variant="emoji"`.    |
 
-| Property     | Type                 | Description                                  |
-| ------------ | -------------------- | -------------------------------------------- |
-| `percentage` | `number \| number[]` | Strength threshold represented by the level. |
-| `color`      | `InputColor`         | Color applied to the strength level.         |
-| `emojiName`  | `string`             | Optional emoji used by the `emoji` variant.  |
+With four rules the strength moves in steps of 25, with three in steps of 33/67/100, so set `max` values that line up with your rules.
+
+The bar is a `role="progressbar"` whose value is the matching level's `label`.
 
 ---
 
 ## Password Checklist
 
-The Password Input can display a checklist based on the configured validation rules.
+Write a `<PasswordChecklist />` child to list the rules that have a `checklistLabel`.
 
 ```tsx
 <InputPassword
@@ -350,83 +389,106 @@ The Password Input can display a checklist based on the configured validation ru
       checklistLabel: "A number",
     },
   ]}
-/>
+>
+  <PasswordChecklist />
+</InputPassword>
 ```
 
-The checklist lists the rules that have a `checklistLabel`. It is shown when the password input receives focus and hidden when the input loses focus.
+Each rule shows a check or cross. Unset `open`, the checklist shows while the field is focused.
+
+| Prop        | Type                       | Default                         | Description                            |
+| ----------- | -------------------------- | ------------------------------- | -------------------------------------- |
+| `title`     | `React.ReactNode`          | `"Your password must contain:"` | The heading.                           |
+| `checked`   | `PasswordChecklistChecked` | `"checked"`                     | How a met rule looks.                  |
+| `open`      | `boolean`                  | -                               | `true` pins it open, `false` hides it. |
+| `className` | `string`                   | -                               | Classes on the list.                   |
+| `style`     | `CSSProperties`            | -                               | Inline styles on the list.             |
+
+`checked` values: `"checked"` (success colour), `"disabled"` (muted), `"strike"` (struck through), `"disabled-strike"` (muted and struck through).
+
+### In a Tooltip
+
+Write a `<Tooltip>` child to show the strength bar and checklist in a Tooltip around the field instead of under it. The field is the Tooltip's trigger.
+
+```tsx
+<InputPassword
+  aria-label="New password"
+  autoComplete="new-password"
+  validationRules={[
+    { rule: "min", value: 8, checklistLabel: "8 or more characters" },
+    { rule: "pattern", value: /[0-9]/, checklistLabel: "A number" },
+  ]}
+>
+  <Tooltip placement="end">
+    <TooltipContent>
+      <PasswordStrength>
+        <PasswordStrengthLevel max={50} color="warning" label="Weak password" />
+        <PasswordStrengthLevel
+          max={100}
+          color="success"
+          label="Strong password"
+        />
+      </PasswordStrength>
+      <PasswordChecklist />
+    </TooltipContent>
+  </Tooltip>
+</InputPassword>
+```
 
 ---
 
 ## Prefix and Suffix
 
-Use `prefix` and `suffix` to display content around the password value.
+Write content around `<InputControl />`: before it is a prefix, after it a suffix. Text is always a `<Text>`.
 
 ```tsx
-<InputPassword placeholder="Enter your password" prefix="@" suffix="!" />
+<InputPassword placeholder="Enter your password">
+  <Asset value={{ type: "icon", name: "@lock" }} />
+  <InputControl />
+  <InputAffix>
+    <InputClear />
+    <PasswordToggle />
+  </InputAffix>
+</InputPassword>
 ```
 
-Both properties use:
+Several items on one side go in one `<InputAffix>`. Without `<InputControl />`, every part is a prefix.
+
+---
+
+## Add-ons
+
+Add-ons sit outside the border, in an `<InputGroup>` around the field.
 
 ```tsx
-InputAffix;
-```
-
-`InputAffix` supports:
-
-```tsx
-InputAffixItem | InputAffixItem[]
-// InputAffixItem = AssetOrNode | InputAffixButton
+<InputGroup>
+  <Text>Password:</Text>
+  <InputPassword placeholder="Enter password" />
+</InputGroup>
 ```
 
 ---
 
-## Prefix and Suffix Add-ons
-
-Use `prefixAddon` and `suffixAddon` for content outside the main input area.
+## Infotip
 
 ```tsx
-<InputPassword placeholder="Enter password" prefixAddon="Password:" />
+<InputPassword placeholder="Enter password">
+  <Infotip color="neutral" as="button">
+    <TooltipContent>
+      <TooltipTitle>Password</TooltipTitle>
+      <TooltipDescription>
+        Use a strong password containing letters and numbers.
+      </TooltipDescription>
+    </TooltipContent>
+  </Infotip>
+</InputPassword>
 ```
-
----
-
-## Control Status
-
-Use `infotipProps` to display additional information, guidance, or contextual help.
-
-```tsx
-<InputPassword
-  placeholder="Enter password"
-  infotipProps={{
-    icon: {
-      type: "icon",
-      name: "@info",
-    },
-    color: "neutral",
-    tooltip: {
-      title: {
-        children: "Password",
-      },
-      description: {
-        children: "Use a strong password containing letters and numbers.",
-      },
-      placement: "bottom",
-      trigger: "hover",
-      variant: "solid",
-      appearance: "strong",
-      showArrow: true,
-    },
-  }}
-/>
-```
-
-**Note:** `infotipProps` accepts `Partial<InfotipProps>`.
 
 ---
 
 ## Validation Messages
 
-Use `showValidationMessage` to control whether the validation message is displayed.
+Use `showValidationMessage` to display the validation message. It defaults to `false` for the Password Input.
 
 ```tsx
 <InputPassword
@@ -441,34 +503,26 @@ Use `showValidationMessage` to control whether the validation message is display
 />
 ```
 
-The validation message is associated with the input through `aria-describedby` when a valid input identifier is available.
+The validation message is associated with the input through `aria-describedby` while it is shown.
 
 ---
 
 ## Floating Label
 
-The `floatingLabel` property can be used when a floating-label configuration is required.
-
 ```tsx
-<InputPassword
-  floatingLabel={{
-    label: "Password",
-    float: "in",
-    prefix: {
-      type: "icon",
-      name: "lock",
-    },
-  }}
-/>
+<InputPassword>
+  <InputLabel float="in">
+    <Asset value={{ type: "icon", name: "@lock" }} />
+    Password
+  </InputLabel>
+</InputPassword>
 ```
 
-The exact configuration depends on the supported floating-label Slot/configuration.
+An `<Asset>` before the text is the label's icon. `float` is `"in"` (default), `"on"`, `"over"` or `"out"`; a value the variant does not support falls back to its first supported one. The label names the input through `aria-labelledby`.
 
 ---
 
 ## Controlled Password Input
-
-Use `value` and `onChange` for a controlled password input.
 
 ```tsx
 import { useState } from "react";
@@ -490,8 +544,6 @@ function ControlledPasswordInput() {
 ---
 
 ## Uncontrolled Password Input
-
-Use `defaultValue` when the password input does not need to be controlled by React state.
 
 ```tsx
 <InputPassword defaultValue="" placeholder="Enter your password" />
@@ -539,7 +591,12 @@ Use `defaultValue` when the password input does not need to be controlled by Rea
 ## Clearable Password Input
 
 ```tsx
-<InputPassword id="password" placeholder="Enter your password" allowClear />
+<InputPassword id="password" placeholder="Enter your password">
+  <InputControl />
+  <InputAffix>
+    <InputClear />
+  </InputAffix>
+</InputPassword>
 ```
 
 ---
@@ -554,8 +611,6 @@ Use `defaultValue` when the password input does not need to be controlled by Rea
 
 ## Different Sizes
 
-The `size` prop supports:
-
 ```text
 xs
 sm
@@ -563,8 +618,6 @@ base
 lg
 xl
 ```
-
-Example:
 
 ```tsx
 <InputPassword size="lg" placeholder="Large password input" />
@@ -574,14 +627,10 @@ Example:
 
 ## Appearance
 
-The Password Input supports:
-
 ```text
 soft
 dualTone
 ```
-
-Example:
 
 ```tsx
 <InputPassword appearance="soft" placeholder="Enter your password" />
@@ -590,8 +639,6 @@ Example:
 ---
 
 ## Variants
-
-The `variant` prop supports:
 
 ```text
 solid
@@ -602,8 +649,6 @@ solid-underline
 ghost
 ```
 
-Example:
-
 ```tsx
 <InputPassword variant="outline" placeholder="Enter your password" />
 ```
@@ -612,12 +657,41 @@ Example:
 
 ## Semantic State
 
-The `state` prop supports the shared Input state values.
-
-Example:
-
 ```tsx
 <InputPassword state="error" placeholder="Enter your password" />
+```
+
+---
+
+## JSON Configuration
+
+```tsx
+import type { InputPasswordProps } from "@inventive-ui/components";
+
+const passwordConfig: InputPasswordProps = {
+  name: "password",
+  autoComplete: "new-password",
+  size: "base",
+  radius: "md",
+  validationRules: [
+    { rule: "min", value: 8, checklistLabel: "8 or more characters" },
+    { rule: "pattern", value: "[0-9]", checklistLabel: "A number" },
+  ],
+};
+```
+
+Usage:
+
+```tsx
+<InputPassword {...passwordConfig}>
+  <InputLabel>Password</InputLabel>
+  <InputControl />
+  <InputAffix>
+    <PasswordToggle />
+  </InputAffix>
+  <PasswordStrength />
+  <PasswordChecklist />
+</InputPassword>
 ```
 
 ---
@@ -625,10 +699,6 @@ Example:
 ## Accessibility
 
 The Password Input supports standard HTML and ARIA accessibility properties.
-
-### Supported ARIA Properties
-
-Common accessibility properties include:
 
 | Property           | Type                                                      | Description                                          |
 | ------------------ | --------------------------------------------------------- | ---------------------------------------------------- |
@@ -649,60 +719,37 @@ Common accessibility properties include:
   name="password"
   aria-label="Password"
   aria-required="true"
-  aria-describedby="password-message"
   required
 />
 ```
 
-The component also automatically provides:
+`ref` gives the field's outer box (`HTMLDivElement`), not the `<input>`.
 
-```tsx
-aria-labelledby={`${resolvedId}-label`}
-```
-
-when a floating label is rendered.
-
-When `showValidationMessage` is enabled and a message is shown, the validation message is associated through:
-
-```tsx
-aria-describedby={`${resolvedId}-message`}
-```
-
----
-
-## Dependent Slots
-
-Some Password Input features depend on Slot-based configurations.
-
-| Prop            | Type                    | Dependency                                                             |
-| --------------- | ----------------------- | ---------------------------------------------------------------------- |
-| `infotipProps`  | `Partial<InfotipProps>` | Props for the Infotip shown next to the field.                         |
-| `inlineMessage` | `Record<string, any>`   | `{ description, state }` of the message shown under the field.         |
-| `tooltip`       | `Partial<TooltipProps>` | Props for the Tooltip that holds the strength indicator and checklist. |
-| `floatingLabel` | `any`                   | Configuration depends on the supported floating-label Slot.            |
-| `prefix`        | `InputAffix`            | Can contain a string, Slot, or array of strings/Slots.                 |
-| `suffix`        | `InputAffix`            | Can contain a string, Slot, or array of strings/Slots.                 |
-| `prefixAddon`   | `InputAffix`            | Can contain a string, Slot, or array of strings/Slots.                 |
-| `suffixAddon`   | `InputAffix`            | Can contain a string, Slot, or array of strings/Slots.                 |
-
-**Note:** Slot-based props should be documented according to the specific Slot type being passed. The Password Input itself does not define every property available inside a Slot.
+- An `<InputLabel>` names the input through `aria-labelledby`.
+- While a message is shown, `aria-describedby` points at it.
+- `aria-invalid="true"` is set while `invalid` is set or the shown message has `state: "error"`.
+- Your own `aria-labelledby` / `aria-describedby` / `aria-invalid` replace these.
+- `<PasswordToggle />` is named "Show password" / "Hide password".
+- `<PasswordStrength>` is a `role="progressbar"` named by the matching level's `label`.
 
 ---
 
 ## Dependencies
 
-The Password Input uses the following shared types and functionality:
-
 - `BaseFieldProps` — Provides common field behavior, styling, states, validation, and configuration.
 - `React.InputHTMLAttributes<HTMLInputElement>` — Provides native HTML input properties and event handlers.
-- `Slot` — Provides configurable UI content such as prefixes, suffixes, inline messages, control status, and password tooltips.
+- `InputControl`, `InputAffix`, `InputLabel`, `InputClear` — The shared Input parts.
+- `InputGroup` — Joins add-ons to the field.
+- `PasswordToggle`, `PasswordStrength`, `PasswordStrengthLevel`, `PasswordChecklist` — The password parts.
+- `Tooltip` / `TooltipContent` — Hold the strength bar and checklist when written as a child.
+- `Button` / `Asset` / `Text` — The toggle, the clear button, icons and text.
+- `Infotip` — An `<Infotip>` child.
 - `ValidationRule` — Provides configurable password validation behavior.
-- `InputAffix` — Provides prefix, suffix, and add-on content.
 - `InputColor` — Provides input color configuration.
 - `Size` — Provides supported input sizes.
 - `InputState` — Provides semantic input states.
-- `ChecklistItemState` — Provides password checklist item states.
-- `StrengthBarRule` — Provides password strength-level configuration.
+- `PasswordChecklistChecked` — How a met checklist rule looks.
+- `PasswordStrengthVariant` / `PasswordStrengthColor` — Strength bar styles and colours.
 - `getPasswordStrengthPercentage` — Calculates the password strength percentage.
 - `validateInputValue` — Performs password validation.
 
@@ -712,22 +759,18 @@ The Password Input uses the following shared types and functionality:
 
 - Use `InputPassword` for password values.
 - Do not pass `type="password"` manually; the component manages the input type internally.
-- The input uses `"password"` by default and switches to `"text"` when password visibility is enabled.
-- Use `visibilityToggle={true}` to display the password visibility toggle. It defaults to `false`, so the toggle is hidden unless enabled.
-- Use `value` with `onChange` for controlled password inputs.
-- Use `defaultValue` for uncontrolled password inputs.
-- Use `validationRules` for password validation.
-- Validation is performed when the password changes and when the input loses focus.
-- Add `checklistLabel` to validation rules to list them in the password checklist.
-- Use `strengthVariant` to configure the password-strength indicator style.
-- Use `strengthColors` to configure password-strength thresholds; the strength indicator renders only when it is set.
-- Use `tooltip` for password-specific tooltip content.
-- Use `allowClear` when the password should provide a clear action.
-- Use `prefix` and `suffix` for content associated with the password value.
-- Use `prefixAddon` and `suffixAddon` for content outside the main input area.
-- Use `infotipProps` for contextual information or status guidance.
-- Use `focusStyle` to customize focus styling.
-- Use `fullWidth` when the input should occupy the available width.
-- Use `floatingLabel` when floating-label behavior is required.
+- The input uses `"password"` by default and switches to `"text"` when the password is shown.
+- Write `<InputAffix><PasswordToggle /></InputAffix>` for the show / hide button; without it, the password stays masked.
+- Use `showPassword` and `onShowPasswordChange` to control or follow visibility.
+- Use `value` with `onChange` for controlled password inputs, `defaultValue` for uncontrolled ones.
+- Use `validationRules` for password validation; it runs when the input loses focus.
+- Strength is recalculated as the user types.
+- Write `<PasswordStrength>` for the strength bar; set the style with `variant` and `segments`.
+- Write `<PasswordStrengthLevel max color label />` children for your own levels.
+- Add `checklistLabel` to rules and write `<PasswordChecklist />` to list them.
+- Write a `<Tooltip>` child to show the strength bar and checklist in a Tooltip.
+- Use `<InputAffix><InputClear /></InputAffix>` for a clear button.
+- Write content before `<InputControl />` for a prefix, after it for a suffix.
+- Use an `<InputGroup>` for add-ons, an `<Infotip>` child for help, and `<InputLabel>` for a floating label.
 - Use `showValidationMessage` when validation feedback should be displayed; it defaults to `false` for the Password Input.
-- Native HTML properties such as `id`, `name`, `placeholder`, `required`, `autoComplete`, and event handlers can be passed directly.
+- Pass `autoComplete="current-password"` or `"new-password"`; the component sets none.

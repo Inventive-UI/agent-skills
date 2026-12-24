@@ -8,6 +8,7 @@ A compound badge component family with six specialized variants: `BadgeDot` for 
 
 - [Which API do I use?](#which-api-do-i-use)
 - [Import & setup](#import--setup)
+- [Composition](#composition)
 - [Quick usage](#quick-usage)
 - [The 6 Badge Variants](#the-6-badge-variants)
   - [`BadgeDot`](#badgedot)
@@ -21,6 +22,7 @@ A compound badge component family with six specialized variants: `BadgeDot` for 
   - [Sub-variant specific props](#sub-variant-specific-props)
 - [Variants, appearances & sizes](#variants-appearances--sizes)
 - [Placements & container anchoring](#placements--container-anchoring)
+- [Anchoring a badge on an element](#anchoring-a-badge-on-an-element)
 - [Backdrop layer (`layer`)](#backdrop-layer-layer)
 - [Slot integration](#slot-integration)
 - [Accessibility](#accessibility)
@@ -49,23 +51,28 @@ All six are exported as separate named components (there is no `Badge` namespace
 ## Import & setup
 
 ```tsx
-import { BadgeDot, BadgeCounter } from "@inventive-ui/components";
+import {
+  BadgeDot,
+  BadgeCounter,
+  BadgeTarget,
+  BadgeCount,
+  BadgeCornerTitle,
+  BadgeCornerDescription,
+} from "@inventive-ui/components";
+import { Asset } from "@inventive-ui/framework/assets";
 
-// Types (optional). The package root exports only `BadgeProps`; the rest come from the Badge entry:
+// Types (optional). The package root exports the props types; the rest come from the Badge entry:
 import type {
-  BadgeProps,
   BadgeDotProps,
-  DotBadgeProps,
   BadgeCounterProps,
-  CounterBadgeProps,
   BadgeStatusIndicatorProps,
-  statusIndicatorProps,
   BadgeLabelProps,
-  LabelProps,
   BadgeRibbonProps,
-  RibbonProps,
   BadgeCornerProps,
-  CornerProps,
+  BadgeTargetProps,
+  BadgeCountProps,
+  BadgeCornerTitleProps,
+  BadgeCornerDescriptionProps,
   BadgeSize,
   BadgeAppearance,
   BadgeColor,
@@ -85,6 +92,43 @@ import type {
 > [!NOTE]
 > Colors, radius, spacing and typography come from `theme.config.ts`, applied by the bootstrap that `iui init` wires into the app entry. No per-component setup call is needed. See the `iui-setup` and `iui-config` skills.
 
+## Composition
+
+A badge's children are its content, drawn in written order: text, and `<Asset>`s (or another badge, an `<Addon>`) before or after it. Written order is the layout: an `<Asset>` before the text leads, one after it trails. A `BadgeTarget` among the children is what the badge sits on (see [Anchoring a badge on an element](#anchoring-a-badge-on-an-element)); without one the badge renders on its own. Pick the element for the information (dot, count, status, label, ribbon, corner).
+
+```text
+BadgeDot | BadgeCounter | BadgeStatusIndicator | BadgeLabel | BadgeRibbon | BadgeCorner
+├── <Asset> / badge element    Counter, StatusIndicator (replaces the preset glyph), Label, Ribbon
+├── text                       Label, Ribbon, Corner
+├── <BadgeCount />             Counter only: where the number sits among its <Asset>s
+├── <BadgeCornerTitle>         Corner only: the main line (else its loose text)
+├── <BadgeCornerDescription>   Corner only: the line above the text
+├── <Asset> / badge element    Counter, Label, Ribbon (after the text, or after <BadgeCount />)
+└── <BadgeTarget>              optional: the element the badge sits on
+count=, layer=, status=, …     props: data and look, not content
+```
+
+| Piece                  | What it is                                                        | How you write it                                                                |
+| ---------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `BadgeDot`             | A small coloured dot                                              | `<BadgeDot />`; `aria-label` names what the colour means                        |
+| `BadgeCounter`         | A number, capped at `max`, with optional leading/trailing content | `count`; `<Asset>` children, split by `<BadgeCount />`                          |
+| `BadgeStatusIndicator` | A preset status glyph, named but without visible text             | `status` (or `customPresets`); an `<Asset>` or element child replaces the glyph |
+| `BadgeLabel`           | A text tag                                                        | Text children; `<Asset>`s before or after it                                    |
+| `BadgeRibbon`          | A pointed callout ribbon, optionally with a tail                  | Text children, `pointer`, `pointing`, `tail`; `<Asset>`s around the text        |
+| `BadgeCorner`          | A diagonal ribbon across a container corner                       | Text children or `<BadgeCornerTitle>`, `<BadgeCornerDescription>`, `placement`  |
+| `BadgeTarget`          | What the badge sits on                                            | `<BadgeTarget><Button /></BadgeTarget>` inside any badge part                   |
+| Backdrop layer         | A ring behind a dot, counter, status, or label                    | The `layer` prop                                                                |
+
+```tsx
+<BadgeLabel color="success" appearance="soft">
+  <Asset value={{ type: "icon", name: "check" }} />
+  Verified
+  <BadgeCounter count={3} size="xs" />
+</BadgeLabel>
+```
+
+Around the badge: the badge usually sits on the element it marks (`<BadgeCounter count={3}><BadgeTarget><Button>Inbox</Button></BadgeTarget></BadgeCounter>`), is written among another component's children (a Button, a Tag, an accordion title) or placed on an `Avatar` corner (`<AvatarCorner>`), or is placed with `placement` inside a `relative` parent. `Button` has no `corners` prop: the badge sits on it through `BadgeTarget`. `BadgeCorner` needs an `overflow-hidden` parent. An `<Asset>` child is sized and coloured by the badge; a badge element written as a child takes its `color`.
+
 ## Quick usage
 
 ```tsx
@@ -99,24 +143,29 @@ import type {
 
 // 4. Label — Text badge with leading icon slot
 <BadgeLabel
-  label="Verified"
   color="success"
   appearance="soft"
-  prefix={{ type: "icon", name: "check", library: "lucide" }}
-/>
+>
+  <Asset value={{ type: "icon", name: "check", library: "lucide" }} />
+  Verified
+</BadgeLabel>
 
 // 5. Ribbon — Directional callout ribbon
 <BadgeRibbon
-  label="Popular"
   color="warning"
   pointer="inward"
   pointing="end"
   tail
-/>
+>
+  Popular
+</BadgeRibbon>
 
 // 6. Corner — Diagonal corner ribbon on a card
 <div className="relative overflow-hidden w-64 h-64 bg-neutral-100 rounded-lg">
-  <BadgeCorner label="Sale" description="50% off" color="brand" placement="top-end" />
+  <BadgeCorner color="brand" placement="top-end">
+    Sale
+    <BadgeCornerDescription>50% off</BadgeCornerDescription>
+  </BadgeCorner>
   <div className="p-4">Card Content</div>
 </div>
 ```
@@ -152,9 +201,9 @@ A compact, minimal dot indicator. Used for unread indicators, simple online/offl
 Displays numeric counts (e.g. unread notifications, cart quantities, item counts).
 
 - **Formatting:** When `max` is set, numbers greater than it display as `${max}+` (e.g. `99+`). Non-integer counts render nothing; negative counts are treated as zero.
-- **Zero Suppression:** By default, `count={0}` renders nothing unless `showZero={true}` is explicitly enabled (a `prefix`/`suffix` still renders).
+- **Zero Suppression:** By default, `count={0}` renders nothing unless `showZero={true}` is explicitly enabled (a written `<Asset>` still renders).
 - **Single-digit Circle:** Single-digit values render as a perfect circle; multi-digit values use the standard radius pill.
-- **Slots:** Supports `prefix` and `suffix` slots for icon or symbol accents.
+- **Icons:** `<Asset>` children sit before the number; write `<BadgeCount />` to put some after it: `<BadgeCounter count={2}><Asset value={{ type: "icon", name: "@bell" }} /><BadgeCount /><Asset value={{ type: "icon", name: "@x" }} /></BadgeCounter>`.
 - **Intent:** `"static"` (default) reads the count as text where it sits (a cart size, a plan quota). `"live"` makes it a polite live region (`role="status"`) that announces changes, including the drop to zero: the region stays mounted, visually hidden, with the new count, and `invisible` keeps it announced too. `"decorative"` hides it. A `"live"` counter inside a control (button, link, tab, menu item…) falls back to `"static"` with a development warning: its text joins the control's name ("Inbox 5 unread") instead of speaking while focused. Put live counters next to controls, not inside. A control named by its own `aria-label` / `aria-labelledby` does not read its content, so a non-decorative counter inside one warns: put the count in that label and set `intent="decorative"`.
 - **Spoken text:** the count alone by default ("5", "99+"), never a fixed English noun. Word it with `countLabel`: a function `(count, display) => string` follows the count and can be translated; a string is used as is. `aria-label` sets the same text. The text is a visually hidden node inside the badge (a changed text node is announced reliably; a changed `aria-label` is not), and the visible number is hidden so it is not read twice.
 
@@ -175,12 +224,13 @@ Displays numeric counts (e.g. unread notifications, cart quantities, item counts
 // Zero count explicitly visible
 <BadgeCounter count={0} showZero color="neutral" />
 
-// Counter with prefix icon
+// Counter with a leading icon
 <BadgeCounter
   count={8}
   color="info"
-  prefix={{ type: "icon", name: "bell", library: "lucide" }}
-/>
+>
+  <Asset value={{ type: "icon", name: "bell", library: "lucide" }} />
+</BadgeCounter>
 ```
 
 ---
@@ -191,7 +241,7 @@ Specialized status badge with built-in or custom status presets.
 
 - **Built-in Preset:** only `online` (success colour, `check` icon, "Online" label) is built in, and it is the default `status`. Other keys (`away`, `busy`, `offline`, …) resolve only when defined in presets. An unknown key with no `aria-label` renders an empty dot that is hidden from assistive technology, with a development warning: its raw key is never read aloud. Translate preset labels through `presets` / `customPresets`.
 - **Custom Presets:** Configurable globally via `componentConfig.Badge.presets` or per-instance via `customPresets`.
-- **Icon Customization:** `prefix` (an asset) or `prefixElement` (any element) replaces the preset icon. The preset `label` is the accessible name; there is no visible text. Content in `prefixElement` is not part of the name and must not be focusable (a development warning catches a focusable element).
+- **Icon Customization:** an `<Asset>` child, or any other element written inside, replaces the preset icon. The preset `label` is the accessible name; there is no visible text. Written content is not part of the name and must not be focusable (a development warning catches a focusable element).
 - **Intent:** `"static"` (default) is a named graphic (`role="img"`) read where it sits, so a list of avatars does not announce "Online" per item as it renders. `"live"` is a status region (`role="status"`) whose text is the status, for a status that changes while the user is on the page. `"decorative"` hides it.
 - **Whose status:** `subject` goes before the preset label ("Sarah, Online"), so several statuses are told apart. `aria-label` replaces the whole name.
 - **Placement:** falls back to `bottom-end` when no `placement` is given, so it anchors to the lower corner of its positioned parent, like a presence dot.
@@ -221,30 +271,32 @@ Specialized status badge with built-in or custom status presets.
 
 The primary textual badge variant. Used for tags, statuses, metadata chips, and categories.
 
-- **Slots:** `prefix` and `suffix` take an asset (icon, flag, logo, …) or any element, such as `<BadgeDot />` or `<BadgeCounter />`.
+- **Content:** text children, with `<Asset>`s (icon, flag, logo, …) or a badge element such as `<BadgeDot />` or `<BadgeCounter />` written before or after the text.
 - **Text transform:** There is no `capitalize` prop. Pass `className="uppercase"` (or `capitalize`); the class goes on the badge root and the label inherits it. This works the same on `BadgeRibbon` and `BadgeCorner` (label and description).
 - **Accessibility:** `informational` (default): its visible text is its name, with no `aria-label` beside it. An explicit `aria-label` makes it a named graphic (`role="img"`), which is how a non-text `label` (an element) gets a name; without one, a non-text label warns. `intent="decorative"` hides it, visible text included, with a development warning: use it only when the same words are given elsewhere. The same rule applies to `BadgeRibbon` and `BadgeCorner`.
 - **Layer:** Supports backdrop layer for anchored or floating placements.
 
 ```tsx
 // Simple tag
-<BadgeLabel label="Feature" color="brand" variant="solid" />
+<BadgeLabel color="brand" variant="solid" >Feature</BadgeLabel>
 
-// Soft appearance with icon prefix
+// Soft appearance with a leading icon
 <BadgeLabel
-  label="Approved"
   color="success"
   appearance="soft"
-  prefix={{ type: "icon", name: "check", library: "lucide" }}
-/>
+>
+  <Asset value={{ type: "icon", name: "check", library: "lucide" }} />
+  Approved
+</BadgeLabel>
 
-// Dismissible or tagged with suffix
+// Tagged with a trailing icon
 <BadgeLabel
-  label="Filter: active"
   color="neutral"
   variant="outline"
-  suffix={{ type: "icon", name: "x", library: "lucide" }}
-/>
+>
+  Filter: active
+  <Asset value={{ type: "icon", name: "x", library: "lucide" }} />
+</BadgeLabel>
 ```
 
 ---
@@ -261,44 +313,44 @@ A prominent callout ribbon designed for promotions, featured badges, and bookmar
 ```tsx
 // Inward bookmark ribbon with tail
 <BadgeRibbon
-  label="Featured"
   color="brand"
   pointer="inward"
   pointing="end"
   tail
   placement="top-start"
-/>
+>
+  Featured
+</BadgeRibbon>
 
 // Outward pointer banner
 <BadgeRibbon
-  label="New"
   color="danger"
   pointer="outward"
   pointing="start"
-/>
+>
+  New
+</BadgeRibbon>
 ```
 
 ---
 
 ### `BadgeCorner`
 
-# It requires the parent container to have 'overflow-hidden' to make the corner badge contained within the container. If not, the diagonal ends will extend outside the corner bounds.
+> [!IMPORTANT]
+> The parent container needs `overflow-hidden` to keep the corner badge inside it. Without it, the diagonal ends extend outside the corner bounds.
 
 A diagonal corner ribbon badge engineered to cut across container corners (`top-start`, `top-end`, `bottom-start`, `bottom-end`).
 
 - **Self-Anchoring:** Automatically applies absolute positioning, size-aware corner bounding box, and diagonal rotation (`-45deg` or `45deg`).
-- **Typography:** Supports `label` and a secondary `description`.
+- **Typography:** its main line, as text children or a `<BadgeCornerTitle>`, and a secondary line written as `<BadgeCornerDescription>`.
 - **Legibility:** All 4 corners maintain upright, readable text without inverted or upside-down flipping.
 
 ```tsx
 <div className="relative overflow-hidden w-64 h-64 bg-white border rounded-xl p-4">
-  <BadgeCorner
-    label="PRO"
-    description="Annual"
-    color="brand"
-    appearance="strong"
-    placement="top-end"
-  />
+  <BadgeCorner color="brand" appearance="strong" placement="top-end">
+    <BadgeCornerTitle>PRO</BadgeCornerTitle>
+    <BadgeCornerDescription>Annual</BadgeCornerDescription>
+  </BadgeCorner>
   <h3 className="font-bold text-lg">Pro Plan</h3>
   <p className="text-neutral-500 text-sm mt-2">
     Access to all developer features.
@@ -314,20 +366,22 @@ A diagonal corner ribbon badge engineered to cut across container corners (`top-
 
 All six badge variants inherit these base properties:
 
-| Prop         | Type                                                     | Default                                   | Description                                                                                                                                                                                        |
-| ------------ | -------------------------------------------------------- | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `color`      | `BadgeColor` (a `PaletteName`)                           | Theme colour (`"brand"` fallback)         | Theme palette token (`brand`, `danger`, `success`, `neutral`, a config accent, etc.)                                                                                                               |
-| `appearance` | `"strong" \| "soft" \| "onColor" \| "dualTone"`          | `"strong"`                                | Visual contrast level: high-contrast solid (`strong`), tinted pastel (`soft`), tuned for colored backgrounds (`onColor`), or neutral surface with coloured text (`dualTone`)                       |
-| `variant`    | `BadgeStyle`                                             | `"solid"`                                 | Fill/border style (`solid`, `outline`, `solid-outline`, `ghost`). Dot omits `ghost`; status indicator takes `solid`, `outline`, `ghost`                                                            |
-| `size`       | `BadgeSize`                                              | `"base"`                                  | Size tier: `xs`, `sm`, `base`, `lg`, `xl`, `2xl`. Label stops at `xl`; dot adds `3xl`, `4xl`; status indicator adds `3xl`                                                                          |
-| `placement`  | `BadgePlacement`                                         | `"bottom-end"` on StatusIndicator, else — | Absolute anchor position: `top`, `bottom`, `start`, `end`, `top-start`, `top-end`, `bottom-start`, `bottom-end`                                                                                    |
-| `spacing`    | `BadgeSpacing` (`"compact" \| "standard" \| "spacious"`) | Theme spacing                             | Density / padding preset                                                                                                                                                                           |
-| `invisible`  | `boolean`                                                | `false`                                   | Hides the badge via CSS `display: none` without unmounting. A `"live"` counter is hidden visually only, so its changes are still announced                                                         |
-| `intent`     | variant-specific                                         | variant-dependent                         | Dot / Label / Ribbon / Corner: `informational` or `decorative`. Counter / StatusIndicator: `static`, `live` or `decorative` (see each part). There is no `interactive`: a badge is never a control |
-| `ariaLabel`  | `string`                                                 | —                                         | Accessible name for screen readers; overrides default labels. Native `aria-label` works too; when both are set, `ariaLabel` wins (`BadgeCounter` reads only `aria-label`)                          |
-| `className`  | `string`                                                 | —                                         | Extra CSS utility classes                                                                                                                                                                          |
-| `style`      | `CSSProperties`                                          | —                                         | Inline style overrides                                                                                                                                                                             |
-| `cTag`       | `string`                                                 | —                                         | Component configuration preset key from `componentConfig.Badge`                                                                                                                                    |
+| Prop         | Type                                                     | Default                                   | Description                                                                                                                                                                                                     |
+| ------------ | -------------------------------------------------------- | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `color`      | `BadgeColor` (a `PaletteName`)                           | Theme colour (`"brand"` fallback)         | Theme palette token (`brand`, `danger`, `success`, `neutral`, a config accent, etc.)                                                                                                                            |
+| `appearance` | `"strong" \| "soft" \| "onColor" \| "dualTone"`          | `"strong"`                                | Visual contrast level: high-contrast solid (`strong`), tinted pastel (`soft`), tuned for colored backgrounds (`onColor`), or neutral surface with coloured text (`dualTone`)                                    |
+| `variant`    | `BadgeStyle`                                             | `"solid"`                                 | Fill/border style (`solid`, `outline`, `solid-outline`, `ghost`). Dot omits `ghost`; status indicator takes `solid`, `outline`, `ghost`                                                                         |
+| `size`       | `BadgeSize`                                              | `"base"`                                  | Size tier: `xs`, `sm`, `base`, `lg`, `xl`, `2xl`. Label stops at `xl`; dot adds `3xl`, `4xl`; status indicator adds `3xl`                                                                                       |
+| `placement`  | `BadgePlacement`                                         | `"bottom-end"` on StatusIndicator, else — | Absolute anchor position: `top`, `bottom`, `start`, `end`, `top-start`, `top-end`, `bottom-start`, `bottom-end`                                                                                                 |
+| `children`   | `ReactNode`                                              | —                                         | The badge's content in written order (text, `<Asset>`s, a badge element), and an optional `<BadgeTarget>`: the element it sits on, anchored at `placement` (default `top-end`; `bottom-end` on StatusIndicator) |
+| `spacing`    | `BadgeSpacing` (`"compact" \| "standard" \| "spacious"`) | Theme spacing                             | Density / padding preset                                                                                                                                                                                        |
+| `invisible`  | `boolean`                                                | `false`                                   | Hides the badge via CSS `display: none` without unmounting. A `"live"` counter is hidden visually only, so its changes are still announced                                                                      |
+| `intent`     | variant-specific                                         | variant-dependent                         | Dot / Label / Ribbon / Corner: `informational` or `decorative`. Counter / StatusIndicator: `static`, `live` or `decorative` (see each part). There is no `interactive`: a badge is never a control              |
+| `aria-label` | `string`                                                 | —                                         | Accessible name; what it does differs per part (see [Accessibility](#accessibility)). Was `ariaLabel`                                                                                                           |
+| `className`  | `string`                                                 | —                                         | Extra CSS utility classes                                                                                                                                                                                       |
+| `style`      | `CSSProperties`                                          | —                                         | Inline style overrides                                                                                                                                                                                          |
+| `id`         | `string`                                                 | —                                         | The root element's id                                                                                                                                                                                           |
+| `cTag`       | `string`                                                 | —                                         | Component configuration preset key: each part reads its own, `componentConfig.BadgeDot`, `BadgeCounter`, `BadgeStatusIndicator`, `BadgeLabel`, `BadgeRibbon` or `BadgeCorner`                                   |
 
 ---
 
@@ -353,9 +407,9 @@ All six badge variants inherit these base properties:
 | `showZero`   | `boolean`                              | `false`    | If true, renders when `count=0`; if false, zero count is hidden                                       |
 | `countLabel` | `string \| (count, display) => string` | —          | Spoken text for the count; a function follows the count and can be translated. Unset, the count alone |
 | `intent`     | `"static" \| "live" \| "decorative"`   | `"static"` | `live`: a status region announcing changes (falls back to `static` inside a control)                  |
-| `prefix`     | `SlotType`                             | —          | Leading slot content (icon, dot, loader)                                                              |
-| `suffix`     | `SlotType`                             | —          | Trailing slot content                                                                                 |
 | `layer`      | `BadgeLayer`                           | —          | Backdrop protective layer                                                                             |
+| `className`  | `string`                               | —          | Additional CSS classes                                                                                |
+| `style`      | `React.CSSProperties`                  | —          | Custom inline style overrides.                                                                        |
 
 #### `BadgeStatusIndicator`
 
@@ -365,43 +419,53 @@ All six badge variants inherit these base properties:
 | `intent`        | `"static" \| "live" \| "decorative"` | `"static"` | `static`: a named graphic; `live`: announces a change of status                                      |
 | `subject`       | `string`                             | —          | Whose status it is, read first ("Sarah, Online")                                                     |
 | `customPresets` | `Record<string, StatusPreset>`       | —          | Instance-specific status presets overriding global presets                                           |
-| `prefix`        | `SlotType`                           | —          | Asset replacing the preset icon                                                                      |
-| `prefixElement` | `ReactNode`                          | —          | Custom element rendered inside the badge (wins over `prefix`)                                        |
-| `shape`         | `"circle" \| "square"`               | —          | Shape of the parent container, for anchored placement                                                |
 | `parentRadius`  | `number`                             | —          | Pixel radius of the parent the status sits on, for arc-aware corner placement. Was `containerRadius` |
 | `layer`         | `BadgeLayer`                         | —          | Backdrop protective layer                                                                            |
 
 #### `BadgeLabel`
 
-| Prop     | Type                                       | Default | Description                                           |
-| -------- | ------------------------------------------ | ------- | ----------------------------------------------------- |
-| `label`  | `ReactNode`                                | —       | Primary text or node content                          |
-| `prefix` | `SlotType`                                 | —       | Leading slot (icon, flag, dot, counter, logo, avatar) |
-| `suffix` | `SlotType`                                 | —       | Trailing slot                                         |
-| `radius` | `"none" \| "sm" \| "md" \| "lg" \| "full"` | —       | Corner radius preset override                         |
-| `layer`  | `BadgeLayer`                               | —       | Backdrop protective layer                             |
+| Prop     | Type                                       | Default | Description                   |
+| -------- | ------------------------------------------ | ------- | ----------------------------- |
+| `radius` | `"none" \| "sm" \| "md" \| "lg" \| "full"` | —       | Corner radius preset override |
+| `layer`  | `BadgeLayer`                               | —       | Backdrop protective layer     |
 
 #### `BadgeRibbon`
 
-| Prop       | Type                                       | Default                                                  | Description                                                                                 |
-| ---------- | ------------------------------------------ | -------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| `label`    | `string`                                   | —                                                        | Ribbon label text                                                                           |
-| `pointer`  | `"inward" \| "outward" \| "none"`          | `"inward"`                                               | Tail chevron pointer shape                                                                  |
-| `pointing` | `"start" \| "end" \| "both"`               | opposite of `align`                                      | Side on which pointer shape appears                                                         |
-| `tail`     | `boolean`                                  | `false`                                                  | Triangular tail for bookmark edge wrap                                                      |
-| `rotate`   | `BadgeOrientation`                         | —                                                        | Rotation angle: `0deg`, `45deg`, `90deg`, `135deg`, `180deg`, `-45deg`, `-90deg`, `-135deg` |
-| `align`    | `"start" \| "end"`                         | from `placement` (`end` for `*-end`/`end`, else `start`) | Ribbon alignment                                                                            |
-| `radius`   | `"none" \| "sm" \| "md" \| "lg" \| "full"` | —                                                        | Corner radius preset override                                                               |
-| `prefix`   | `SlotType`                                 | —                                                        | Leading slot                                                                                |
-| `suffix`   | `SlotType`                                 | —                                                        | Trailing slot                                                                               |
+| Prop       | Type                                       | Default                                         | Description                                                                                 |
+| ---------- | ------------------------------------------ | ----------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `pointer`  | `"inward" \| "outward" \| "none"`          | `"inward"`                                      | Tail chevron pointer shape                                                                  |
+| `pointing` | `"start" \| "end" \| "both"`               | `"start"` on an `*-end` placement, else `"end"` | Side on which pointer shape appears                                                         |
+| `tail`     | `boolean`                                  | `false`                                         | Triangular tail for bookmark edge wrap, on the edge `placement` sets (`*-end`: the end)     |
+| `rotate`   | `BadgeOrientation`                         | —                                               | Rotation angle: `0deg`, `45deg`, `90deg`, `135deg`, `180deg`, `-45deg`, `-90deg`, `-135deg` |
+| `radius`   | `"none" \| "sm" \| "md" \| "lg" \| "full"` | —                                               | Corner radius preset override                                                               |
 
 #### `BadgeCorner`
 
-| Prop          | Type                                                         | Default | Description                                     |
-| ------------- | ------------------------------------------------------------ | ------- | ----------------------------------------------- |
-| `label`       | `string`                                                     | —       | Primary headline text                           |
-| `description` | `string`                                                     | —       | Secondary line, above the label. Was `subtitle` |
-| `placement`   | `"top-start" \| "top-end" \| "bottom-start" \| "bottom-end"` | —       | Container corner to anchor across               |
+| Prop        | Type                                                                 | Default     | Description                                                |
+| ----------- | -------------------------------------------------------------------- | ----------- | ---------------------------------------------------------- |
+| `placement` | `"top-start" \| "top-end" \| "bottom-start" \| "bottom-end" \| null` | `"top-end"` | Container corner to anchor across; `null` keeps it in flow |
+
+### Parts
+
+| Part                     | Written inside | Props                                                                                                       | What it does                                                                                                       |
+| ------------------------ | -------------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `BadgeTarget`            | any badge part | `children`                                                                                                  | The element the badge sits on; the badge wraps it and anchors at `placement`                                       |
+| `BadgeCount`             | `BadgeCounter` | —                                                                                                           | Where the number sits among the `<Asset>` children; unwritten, every `<Asset>` leads the number                    |
+| `BadgeCornerTitle`       | `BadgeCorner`  | [Text's props](Text.md), `children`, `cTag`, `className`, `style` (on the label span)    | The corner's main line and name; unwritten, the corner's loose text is. Wins over loose text when both are written |
+| `BadgeCornerDescription` | `BadgeCorner`  | [Text's props](Text.md), `children`, `cTag`, `className`, `style` (on the subtitle span) | The small line above the corner's text, read first ("Beta, Premium")                                               |
+
+Each throws when rendered anywhere else.
+
+`BadgeCornerTitle` and `BadgeCornerDescription` take [Text's props](Text.md)
+(`as`, `size`, `weight`, `color`, `italic`, …) and the corner draws each as a `Text`.
+Unset, a prop keeps the corner's own look; one you set replaces it:
+
+| Prop                | Default                                                 |
+| ------------------- | ------------------------------------------------------- |
+| `as`                | `"span"`                                                |
+| `size`, `weight`    | The corner's size scale (title semibold)                |
+| `align`, `overflow` | Centred, one truncated line                             |
+| `color`             | The band's text colour (the description at 70% opacity) |
 
 ---
 
@@ -464,9 +528,58 @@ flowchart TD
 
 ```tsx
 <div className="relative overflow-hidden w-64 h-48 bg-neutral-100 rounded-lg">
-  <BadgeCorner placement="top-start" label="Hot" color="danger" />
+  <BadgeCorner placement="top-start" color="danger">
+    Hot
+  </BadgeCorner>
 </div>
 ```
+
+---
+
+## Anchoring a badge on an element
+
+Write the element a badge marks inside a `<BadgeTarget>` among the badge's children. The badge then wraps it in a `relative inline-flex` span (`data-badge-anchor`) and sits at its `placement`. No `relative` parent or manual positioning is needed. Without a `BadgeTarget` a part renders on its own.
+
+| Part                                     | Default `placement` | How it sits                                                                    |
+| ---------------------------------------- | ------------------- | ------------------------------------------------------------------------------ |
+| `BadgeDot`, `BadgeCounter`, `BadgeLabel` | `top-end`           | Centred on a point of the target's outline: a corner, or the middle of an edge |
+| `BadgeStatusIndicator`                   | `bottom-end`        | Same, centred on the outline                                                   |
+| `BadgeRibbon`, `BadgeCorner`             | `top-end`           | Their own edge offsets and rotation, against the wrapper's box                 |
+
+```tsx
+// A count on a button
+<BadgeCounter count={3} color="danger">
+  <BadgeTarget>
+    <Button>Inbox</Button>
+  </BadgeTarget>
+</BadgeCounter>
+
+// A label with its content and its target
+<BadgeLabel color="brand">
+  <Asset value={{ type: "icon", name: "@star" }} />
+  New
+  <BadgeTarget>
+    <Card />
+  </BadgeTarget>
+</BadgeLabel>
+
+// Stacked badges: nest them, each at its own placement
+<BadgeDot placement="top-start" aria-label="New">
+  <BadgeTarget>
+    <BadgeCounter count={3}>
+      <BadgeTarget>
+        <Button>Inbox</Button>
+      </BadgeTarget>
+    </BadgeCounter>
+  </BadgeTarget>
+</BadgeDot>
+```
+
+- **On the curve.** For a corner placement, Dot / Counter / StatusIndicator / Label read the target's computed `border-radius` and sit on the visible 45° point of the arc, so a badge on a pill or rounded button hugs the curve instead of floating at the empty box corner. It re-measures when the target resizes; nested badges measure the real target, not the inner wrapper.
+- **RTL.** Placements are logical: `start` / `end` mirror in right-to-left layouts.
+- **Disabled and full width.** A wrapped element with `disabled` gives the badge the disabled opacity and makes it `inert`. A wrapped element with `fullWidth` makes the wrapper `flex w-full`, so a full-width button stays full width.
+- **Accessibility.** The badge sits beside the target, never inside it, so a wrapped `<button>` keeps its own accessible name. A `Tooltip` wrapping the badged button uses the whole button as its trigger.
+- **Badge parts only on `Button`.** `Button` no longer has a `corners` prop: write it in a badge part's `BadgeTarget` instead. Arbitrary icons or elements can't sit in a button's corner; for an icon, use `BadgeLabel` with an `<Asset>` child. `Avatar` takes badges through its own `AvatarCorner` parts.
 
 ---
 
@@ -493,30 +606,28 @@ Available `layer.size` presets: `"xs"` (1px, the default), `"sm"` (2px), `"base"
 
 ---
 
-## Slot integration
+## Icons and nested badges
 
-`BadgeLabel`, `BadgeCounter`, and `BadgeRibbon` take `prefix` and `suffix` as an asset (`"@alias"` or a descriptor such as `{ type: "icon", … }`) or any element. A nested `BadgeDot` or `BadgeCounter` element inherits the host's `color` unless it sets its own:
+`BadgeLabel`, `BadgeCounter`, and `BadgeRibbon` draw `<Asset>` children (a descriptor such as `{ type: "icon", … }`) and badge elements beside their text, in written order. A nested `BadgeDot` or `BadgeCounter` element inherits the host's `color` unless it sets its own:
 
 ```tsx
-// Icon slot
-<BadgeLabel
-  label="Starred"
-  prefix={{ type: "icon", name: "star", library: "lucide" }}
-/>
+// Icon
+<BadgeLabel>
+  <Asset value={{ type: "icon", name: "star", library: "lucide" }} />
+  Starred
+</BadgeLabel>
 
 // Dot element inside a label badge
-<BadgeLabel
-  label="Live Session"
-  color="neutral"
-  prefix={<BadgeDot color="danger" variant="solid" />}
-/>
+<BadgeLabel color="neutral">
+  <BadgeDot color="danger" variant="solid" />
+  Live Session
+</BadgeLabel>
 
 // Counter element inside a ribbon
-<BadgeRibbon
-  label="Inbox"
-  color="brand"
-  suffix={<BadgeCounter count={12} color="white" />}
-/>
+<BadgeRibbon color="brand">
+  Inbox
+  <BadgeCounter count={12} color="white" />
+</BadgeRibbon>
 ```
 
 ---
@@ -530,15 +641,15 @@ Available `layer.size` presets: `"xs"` (1px, the default), `"sm"` (2px), `"base"
 | `BadgeStatusIndicator`                       | `static`: `role="img"` | `aria-label`, else `subject` + preset `label`                            | `live`: `role="status"` with text; no name: hidden (warns)                                          |
 | `BadgeLabel` / `BadgeRibbon` / `BadgeCorner` | `informational`: text  | its visible text; `aria-label` → `role="img"`                            | `decorative`: hidden (warns when that hides visible text). An empty corner defaults to `decorative` |
 
-No badge puts `aria-label` on a role-less element or beside `aria-hidden`, and none is focusable or a control. Icon slots (`prefix` / `suffix` assets) are hidden as decoration; a slot passed as an element (a dismiss button, a nested badge) is not hidden and keeps its own role and name. A caller's `role` or `tabIndex` on `BadgeDot`, `BadgeCounter` or `BadgeStatusIndicator` is dropped with a development warning (passing the role the badge already has is not warned about).
+No badge puts `aria-label` on a role-less element or beside `aria-hidden`, and none is focusable or a control. Icon slots (`prefix` / `suffix` assets) are hidden as decoration; a slot passed as an element (a dismiss button, a nested badge) is not hidden and keeps its own role and name. A caller's `role` or `tabIndex` on `BadgeDot`, `BadgeCounter`, `BadgeStatusIndicator` or `BadgeRibbon` is dropped with a development warning (passing the role the badge already has is not warned about).
 
 ### Disabled
 
-A badge has no `disabled` prop: it is not a control, so it has nothing to disable. When the element that holds it is disabled, that parent dims it: `Button` fades its corner slots with its own disabled opacity and makes them `inert`, and a badge in its `prefix`/`suffix` fades with the button. If an inactive state matters on its own, say it with colour and text (`color="neutral"`, `label="Archived"`).
+A badge has no `disabled` prop: it is not a control, so it has nothing to disable. When the element it marks is disabled, the badge dims with it: a badge wrapping a disabled `Button` takes the disabled opacity and becomes `inert`, `Avatar` fades its `AvatarCorner` content the same way, and a badge inside a button's `Asset` child fades with the button. If an inactive state matters on its own, say it with colour and text (`color="neutral"` and the text "Archived").
 
 ### Best practices
 
-- If `BadgeDot` indicates status without adjacent text, supply an `ariaLabel`:
+- If `BadgeDot` indicates status without adjacent text, supply an `aria-label`:
   ```tsx
   <BadgeDot color="success" aria-label="User is online" />
   ```
@@ -552,48 +663,42 @@ A badge has no `disabled` prop: it is not a control, so it has nothing to disabl
 ### 1. Avatar status badge
 
 ```tsx
-<div className="relative inline-block">
-  <Avatar src="/user.jpg" alt="Sarah Connor" />
-  <BadgeDot
-    color="success"
-    placement="bottom-end"
-    layer={{ size: "sm", color: "white" }}
-    aria-label="Online"
-  />
-</div>
+<Avatar aria-label="Sarah Connor, online">
+  <AvatarImage src="/user.jpg" alt="Sarah Connor" />
+  <AvatarCorner placement="bottom-end">
+    <BadgeDot color="success" />
+  </AvatarCorner>
+</Avatar>
 ```
 
 ### 2. Notification icon with counter
 
 ```tsx
-<div className="relative inline-block">
-  <Button
-    prefix={{ type: "icon", name: "bell", library: "lucide" }}
-    aria-label="Notifications"
-  />
-  {/* Next to the button, not inside it: a live region inside a control falls back to static. */}
-  <BadgeCounter
-    count={unreadCount}
-    max={99}
-    intent="live"
-    countLabel={(count, display) => `${display} unread notifications`}
-    color="danger"
-    placement="top-end"
-    layer={{ size: "xs", color: "white" }}
-  />
-</div>
+// The counter sits on the button but renders beside it, not inside it: a live region inside a control falls back to static.
+<BadgeCounter
+  count={unreadCount}
+  max={99}
+  intent="live"
+  countLabel={(count, display) => `${display} unread notifications`}
+  color="danger"
+  layer={{ size: "xs", color: "white" }}
+>
+  <BadgeTarget>
+    <Button aria-label="Notifications">
+      <Asset value={{ type: "icon", name: "bell", library: "lucide" }} />
+    </Button>
+  </BadgeTarget>
+</BadgeCounter>
 ```
 
 ### 3. Product discount corner ribbon
 
 ```tsx
 <div className="relative overflow-hidden w-64 rounded-xl border bg-white p-4 shadow-sm">
-  <BadgeCorner
-    label="SAVE"
-    description="25% OFF"
-    color="danger"
-    placement="top-end"
-  />
+  <BadgeCorner color="danger" placement="top-end">
+    <BadgeCornerDescription>25% OFF</BadgeCornerDescription>
+    SAVE
+  </BadgeCorner>
   <img
     src="/product.jpg"
     alt="Sneakers"
@@ -606,12 +711,10 @@ A badge has no `disabled` prop: it is not a control, so it has nothing to disabl
 ### 4. Interactive status tag
 
 ```tsx
-<BadgeLabel
-  label="Processing"
-  color="warning"
-  appearance="soft"
-  prefix={{ type: "loader", name: "ring", size: "xs" }}
-/>
+<BadgeLabel color="warning" appearance="soft">
+  <Asset value={{ type: "loader", name: "ring", size: "xs" }} />
+  Processing
+</BadgeLabel>
 ```
 
 ---
@@ -620,7 +723,7 @@ A badge has no `disabled` prop: it is not a control, so it has nothing to disabl
 
 | Do                                                                     | Don't                                                                 |
 | ---------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| Provide `ariaLabel` on standalone dots and counters                    | Rely on color alone to indicate critical warnings or errors           |
+| Provide `aria-label` on standalone dots and counters                   | Rely on color alone to indicate critical warnings or errors           |
 | Use `overflow: hidden` on parent containers when using `BadgeCorner`   | Wrap corner badges in manual rotated wrapper `div`s                   |
 | Use `showZero={false}` (default) to keep clean uncluttered UIs         | Force zero counts to display unless zero has business meaning         |
 | Use `BadgeStatusIndicator` with presets for standardized user presence | Manually rebuild online/offline icons in one-off label badges         |
@@ -654,28 +757,96 @@ A badge has no `disabled` prop: it is not a control, so it has nothing to disabl
 > };
 > ```
 >
-> And apply it with `<BadgeLabel cTag="promo" label="Deal" />`.
+> And apply it with `<BadgeLabel cTag="promo">Deal</BadgeLabel>`.
 
 ---
 
 ## Changes in this version
 
+### Own config keys; `BadgeRibbon` host props and `"none"` glyphs
+
+- **Each badge part reads its own config key.** `BadgeDot`, `BadgeCounter`,
+  `BadgeStatusIndicator`, `BadgeLabel`, `BadgeRibbon` and `BadgeCorner` look their `cTag` up
+  under `componentConfig.<Part>`, no longer the shared `componentConfig.Badge`: move each
+  variant's presets to its own key. A shared preset used to reach every variant, so props one
+  variant does not know (a counter's `count` on a dot) landed on the DOM. The status dictionary
+  stays at `componentConfig.Badge.presets`, and a `cTag` still names a status when no `status`
+  is given.
+- **`role` and `tabIndex` are dropped**, with a development warning, as on `BadgeDot`,
+  `BadgeCounter` and `BadgeStatusIndicator`: a caller's `role` could override the ribbon's own.
+- **A `"none"` glyph** (or `{ type: "none" }`) draws nothing, as in `BadgeLabel` and `BadgeCounter`.
+- **`id` is typed** on every badge part (it already reached the root).
+- Internal: the numeric `rotate` checks and `any` casts are gone (`rotate` only takes the degree strings).
+
+### `BadgeRibbon`: no `align`; `BadgeIntent` has no `"count"`
+
+- **`align` is removed from `BadgeRibbon`.** The edge the ribbon sits on follows `placement`
+  (`*-end` is the end, anything else the start), as it already did when `align` was unset.
+  For the pointer's side use `pointing`. In flow (no `placement`) the tail sits at the start.
+- **`"count"` is removed from `BadgeIntent`** (the `intent` of `BadgeRibbon`, `BadgeLabel`
+  and the shared base props). No part read it: write `"informational"` or `"decorative"`.
+- No aliases: TypeScript rejects `align` on a ribbon and `intent="count"`.
+
+### `cTag`, `className` and `style` on every part
+
+`BadgeCornerTitle` and `BadgeCornerDescription` now take `className` and `style` (they already
+took `cTag`): a title's land on the label span `BadgeCorner` draws, a description's on the
+subtitle span, after their own classes and styles. A `cTag` preset can carry them.
+
+### `BadgeCornerTitle` and `BadgeCornerDescription` take Text's props
+
+Both now draw a [`Text`](Text.md) and take its props (`size`, `weight`,
+`color`, `as`, `italic`, …), like `AccordionTitle` / `AccordionDescription`. Unset, they are the
+same spans with the same classes. No prop was removed.
+
+### `BadgeCornerTitle`
+
+New part for `BadgeCorner`'s main line, the counterpart of `BadgeCornerDescription`:
+`<BadgeCorner><BadgeCornerTitle>Premium</BadgeCornerTitle><BadgeCornerDescription>Beta</BadgeCornerDescription></BadgeCorner>`.
+It draws and reads exactly as the loose text did ("Beta, Premium"). Loose text still works;
+when both are written, the title wins. It takes a `cTag` (`componentConfig.BadgeCornerTitle`).
+
+### `shape` removed from `BadgeStatusIndicator`
+
+`shape="circle"` only nudged the status toward the corner of a round parent. `parentRadius`
+already places it on the arc for any radius: on a 40px round avatar, write `parentRadius={20}`.
+No alias: TypeScript rejects `shape`.
+
 ### Type names
 
-| Before                                                   | After                                                                            |
-| -------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| `DotStyle`                                               | `DotVariant`                                                                     |
-| `Badgelayer`                                             | `BadgeLayer`                                                                     |
-| `BadgePosition`                                          | `BadgePlacement` (the type of `placement`)                                       |
-| `PaletteName` on `color`                                 | `BadgeColor` (the same palette names)                                            |
-| `"compact" \| "standard" \| "spacious"` inline           | `BadgeSpacing`                                                                   |
-| inline `"strong" \| "soft" \| "onColor"` on the dot      | `DotAppearance`                                                                  |
-| `containerRadius` on `BadgeDot` / `BadgeStatusIndicator` | `parentRadius` (an untyped old value still positions the badge)                  |
-| `intent="count"` on `BadgeDot`                           | removed: a dot shows no number; use `BadgeCounter`                               |
-| `name` on `BadgeStatusIndicator` (an alias of `status`)  | removed: use `status`. An old `name` is ignored, off the DOM                     |
-| `subtitle` on `BadgeCorner`                              | `description` (an old `subtitle` still shows)                                    |
-| `dir` on `BadgeCorner` / `BadgeRibbon`                   | removed: they follow the nearest `dir` ancestor, then `<html dir>`               |
-| `counter` on `BadgeCounter`                              | `count` (an old `counter`, or a `badge-counter` slot's `counter`, still sets it) |
+| Before                                                                                                                 | After                                                                                            |
+| ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `DotStyle`                                                                                                             | `DotVariant`                                                                                     |
+| `Badgelayer`                                                                                                           | `BadgeLayer`                                                                                     |
+| `BadgePosition`                                                                                                        | `BadgePlacement` (the type of `placement`)                                                       |
+| `PaletteName` on `color`                                                                                               | `BadgeColor` (the same palette names)                                                            |
+| `"compact" \| "standard" \| "spacious"` inline                                                                         | `BadgeSpacing`                                                                                   |
+| inline `"strong" \| "soft" \| "onColor"` on the dot                                                                    | `DotAppearance`                                                                                  |
+| `containerRadius` on `BadgeDot` / `BadgeStatusIndicator`                                                               | `parentRadius`                                                                                   |
+| `intent="count"` on `BadgeDot`                                                                                         | removed: a dot shows no number; use `BadgeCounter`                                               |
+| `name` on `BadgeStatusIndicator` (an alias of `status`)                                                                | removed: use `status`                                                                            |
+| `subtitle` on `BadgeCorner`                                                                                            | `<BadgeCornerDescription>`                                                                       |
+| `dir` on `BadgeCorner` / `BadgeRibbon`                                                                                 | removed: they follow the nearest `dir` ancestor, then `<html dir>`                               |
+| `counter` on `BadgeCounter`                                                                                            | `count`                                                                                          |
+| `intent="count"` on `BadgeCounter`                                                                                     | `intent="live"`                                                                                  |
+| `ariaLabel` on every part                                                                                              | `aria-label`                                                                                     |
+| `disabled` on every part                                                                                               | removed: a badge is not a control; its parent dims it                                            |
+| `LabelProps`, `CounterBadgeProps`, `DotBadgeProps`, `RibbonProps`, `CornerProps`, `statusIndicatorProps`, `BadgeProps` | `BadgeLabelProps`, `BadgeCounterProps`, … (one name per part); the union `BadgeProps` is removed |
+
+The old names are removed outright: an untyped caller's old prop now reaches the DOM like any unknown prop.
+
+### Content as children, target as a part
+
+| Before                                                  | After                                                                                                                                                  |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `<BadgeLabel label="New" prefix="@star" suffix="@x" />` | `<BadgeLabel><Asset value={{ type: "icon", name: "@star" }} />New<Asset value={{ type: "icon", name: "@x" }} /></BadgeLabel>`                          |
+| `<BadgeCounter count={3} prefix="@bell" suffix="@x" />` | `<BadgeCounter count={3}><Asset value={{ type: "icon", name: "@bell" }} /><BadgeCount /><Asset value={{ type: "icon", name: "@x" }} /></BadgeCounter>` |
+| `<BadgeStatusIndicator prefix="@clock" />`              | `<BadgeStatusIndicator><Asset value={{ type: "icon", name: "@clock" }} /></BadgeStatusIndicator>` / the element as a child                             |
+| `<BadgeRibbon label="Sale" />`                          | `<BadgeRibbon>Sale</BadgeRibbon>`                                                                                                                      |
+| `<BadgeCorner label="Pro" description="Beta" />`        | `<BadgeCorner><BadgeCornerDescription>Beta</BadgeCornerDescription>Pro</BadgeCorner>`                                                                  |
+| `<BadgeCounter count={3}><Button /></BadgeCounter>`     | `<BadgeCounter count={3}><BadgeTarget><Button /></BadgeTarget></BadgeCounter>`                                                                         |
+
+`Button`'s `corners` prop (and its alias `slots`) is removed: a badge part sits on it through `BadgeTarget`. `Avatar` places badges with `AvatarCorner`. The bodies moved to `core/`; the entry files re-export them with named exports.
 
 ### Colour system
 
@@ -698,8 +869,8 @@ What stays a border:
 
 Other changes:
 
-- A strong, soft or onColor **corner** still has no edge. Its bordered variants take the borderless shared cell of the same surface.
-- **Accessibility.** A named `BadgeDot` (`intent="informational"` with `ariaLabel`) now has `role="img"`. Before, `aria-label` on a role-less `div` was an axe `aria-prohibited-attr` violation.
+- **Corner variants.** `outline` and `solid-outline` corners draw an edge in the shades the shared outline uses. It runs along the band's two long sides and each wing's 45° side, because the shared inset outline would box the body and square off the wings. A `ghost` corner, which has no fill or edge, takes a faint tint of its text colour (12%) so the band keeps its shape. Before, `outline` and `ghost` corners drew text only, and `solid-outline` looked the same as `solid`.
+- **Accessibility.** A named `BadgeDot` (`intent="informational"` with `aria-label`) now has `role="img"`. Before, `aria-label` on a role-less `div` was an axe `aria-prohibited-attr` violation.
 - **Accessibility (breaking).**
   - `BadgeCounter`: `intent` is `"static" | "live" | "decorative"` and defaults to `"static"` (it was always a live region). A live counter survives zero, is not live inside controls, and reads a visually hidden text node instead of an `aria-label`. The `"<n> items"` default is gone; `countLabel` takes a function. `aria-live` is no longer set (`role="status"` implies it). The old `intent="count"` still means `"live"`.
   - `BadgeStatusIndicator`: `intent` is `"static" | "live" | "decorative"`, defaulting to a named graphic instead of a live region; new `subject`; no `"Status: <key>"` fallback.
@@ -711,6 +882,6 @@ Other changes:
 
 ## Related docs
 
-- `Badge/README.md` — Architecture and internal subcomponent layout.
+- `Badge/README.md` — Short entry point: the six parts and common examples.
 - [`Avatar/component-usage.md`](Avatar.md) — Avatar presence slots and badge integration.
-- [`Button/component-usage.md`](Button.md) — Button badge slots and notification actions.
+- [`Button/component-usage.md`](Button.md) — Badges wrapping a button, and notification actions.

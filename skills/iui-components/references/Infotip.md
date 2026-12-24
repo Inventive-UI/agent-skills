@@ -7,16 +7,17 @@
 
 - [Overview](#overview)
 - [Import](#import)
+- [Composition](#composition)
 - [Props](#props)
 - [Basic Usage](#basic-usage)
-- [Custom Icon](#custom-icon)
-- [Disabled State](#disabled-state)
-- [Invalid State](#invalid-state)
+- [Custom Glyph](#custom-glyph)
+- [Disabled and Invalid States](#disabled-and-invalid-states)
 - [Hover Style Configuration](#hover-style-configuration)
-- [JSON Configuration Example](#json-configuration-example)
+- [Config objects](#config-objects)
   - [Dependencies](#dependencies)
 - [Accessibility](#accessibility)
 - [Notes](#notes)
+- [Changes in this version](#changes-in-this-version)
 <!-- toc:end -->
 
 ## Overview
@@ -44,12 +45,56 @@ import type { InfotipProps } from "@inventive-ui/components";
 
 ---
 
+## Composition
+
+An infotip is one element whose children are its glyph and, optionally, its tooltip's content.
+
+```text
+Infotip                         tooltip= the tooltip's frame props
+├── <Asset>                     optional: the glyph, default @info
+├── TooltipContent              optional: the tooltip (Tooltip's part); none = no tooltip
+│   ├── TooltipIcon
+│   ├── TooltipTitle
+│   └── TooltipDescription
+└── button                      drawn for you
+```
+
+| Piece   | What it is                                                              | How you write it                                                                                                |
+| ------- | ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Button  | The trigger: a `<button>`, or a link with `as="a"` and `href`           | Drawn for you; style with `variant`, `appearance`, `color`, `size`, `hoverStyle`                                |
+| Glyph   | The icon inside the button, sized by `size` (12 / 14 / 16 / 18 / 20 px) | An `<Asset>` child (an icon descriptor is sized; any other asset or element is drawn as given); default `@info` |
+| Tooltip | The popup shown from the button                                         | A `TooltipContent` child, with Tooltip's parts inside; `tooltip` for its frame props (placement, delays…)       |
+| Name    | The button's accessible name                                            | `aria-label` (default "More information") or `aria-labelledby`                                                  |
+
+```tsx
+<Infotip
+  aria-label="More information about pricing"
+  tooltip={{ placement: "top" }}
+>
+  <TooltipContent>
+    <TooltipTitle>Pricing</TooltipTitle>
+    <TooltipDescription>Billed monthly, per seat.</TooltipDescription>
+  </TooltipContent>
+</Infotip>
+```
+
+> [!IMPORTANT]
+> The glyph and `TooltipContent` are recognised only when written directly among the Infotip's
+> children (fragments are opened), not inside a component of your own.
+
+Around the infotip: **`Label`**, **`Field`** and the **Input** controls draw one from an
+`infotip` config object; pass the children there as `children`. `Label` names it after the label.
+
+Internally it renders the library's `Button` (`cTag="infotip-button"`) and `Tooltip`.
+
+---
+
 ## Props
 
 | Prop              | Type                                                                                | Required      | Default              | Description                                                                                                                                                                                |
 | ----------------- | ----------------------------------------------------------------------------------- | ------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `icon`            | `string \| { type?: "icon"; name?: string; filled?: boolean; className?: string }`  | No            | `"@info"`            | Trigger glyph: an `"@alias"`/icon name string, or an icon descriptor.                                                                                                                      |
-| `tooltip`         | `Partial<TooltipProps>`                                                             | No            | -                    | Props for the wrapping `Tooltip`, including `scrollBehavior` (`"close"` default, `"follow"`, `"lock"`). When omitted, no tooltip is rendered.                                              |
+| `children`        | `ReactNode`                                                                         | No            | -                    | An `<Asset>` (the glyph; default `@info`) and a `TooltipContent` (the tooltip; none draws no tooltip). A `cTag` preset may give the glyph as `children` (an `"@alias"` or descriptor).     |
+| `tooltip`         | `InfotipTooltip` (Tooltip's frame props)                                            | No            | -                    | Props for the wrapping `Tooltip`, such as `placement`, `enterDelay` and `scrollBehavior` (`"close"` default, or `"follow"`). Its content is the `TooltipContent` child.                    |
 | `size`            | `"xs" \| "sm" \| "base" \| "lg" \| "xl"`                                            | No            | `"base"`             | Controls the size of the Infotip button and its icon (12/14/16/18/20 px).                                                                                                                  |
 | `color`           | `PaletteName`                                                                       | No            | `"neutral"`          | Palette color. Ignored when `invalid` is set.                                                                                                                                              |
 | `variant`         | `"solid" \| "solid-outline" \| "outline" \| "ghost"`                                | No            | `"ghost"`            | Visual style variant.                                                                                                                                                                      |
@@ -58,6 +103,7 @@ import type { InfotipProps } from "@inventive-ui/components";
 | `invalid`         | `boolean`                                                                           | No            | `false`              | Forces the `danger` color (rest and hover), overriding `color` and `hoverStyle.color`.                                                                                                     |
 | `hoverStyle`      | `{ variant?: InfotipVariant; appearance?: InfotipAppearance; color?: PaletteName }` | No            | -                    | Styles applied on hover. `color` falls back to `color`, then `"neutral"`.                                                                                                                  |
 | `className`       | `string`                                                                            | No            | -                    | Custom class names, applied to the button.                                                                                                                                                 |
+| `style`           | `CSSProperties`                                                                     | No            | -                    | Inline styles, applied to the button.                                                                                                                                                      |
 | `as`              | `"button" \| "a"`                                                                   | No            | `"button"`           | Underlying element type. The props are a union: `as="a"` requires `href`. A link that arrives without one renders a `<button>` (dev warning), since an `<a>` with no href has no tab stop. |
 | `href`            | `string`                                                                            | With `as="a"` | -                    | URL for the underlying link. Required when `as="a"`; not accepted on the button form.                                                                                                      |
 | `target`          | `string`                                                                            | No            | -                    | Target browsing context for the underlying link.                                                                                                                                           |
@@ -76,25 +122,27 @@ import type { InfotipProps } from "@inventive-ui/components";
 
 ```tsx
 import { Infotip } from "@inventive-ui/components";
+import {
+  TooltipContent,
+  TooltipDescription,
+  TooltipTitle,
+} from "@inventive-ui/components";
 
 function BasicInfotip() {
   return (
     <div className="flex items-center gap-2">
       <span>Password</span>
       <Infotip
-        icon={{
-          type: "icon",
-          name: "@info",
-          filled: false,
-        }}
-        tooltip={{
-          title: "Password Rules",
-          description:
-            "Must contain at least 8 characters, including numbers and symbols.",
-          trigger: "hover",
-          placement: "top",
-        }}
-      />
+        aria-label="More information about password rules"
+        tooltip={{ placement: "top" }}
+      >
+        <TooltipContent>
+          <TooltipTitle>Password Rules</TooltipTitle>
+          <TooltipDescription>
+            Must contain at least 8 characters, including numbers and symbols.
+          </TooltipDescription>
+        </TooltipContent>
+      </Infotip>
     </div>
   );
 }
@@ -102,53 +150,37 @@ function BasicInfotip() {
 
 ---
 
-## Custom Icon
+## Custom Glyph
 
 ```tsx
-function CustomIconInfotip() {
-  return (
-    <Infotip
-      icon="@help"
-      tooltip={{
-        title: "Help",
-      }}
-    />
-  );
-}
+<Infotip aria-label="Help">
+  <Asset value={{ type: "icon", name: "@help" }} />
+  <TooltipContent>
+    <TooltipTitle>Help</TooltipTitle>
+  </TooltipContent>
+</Infotip>
+
+<Infotip aria-label="Details">
+  <Asset value={{ type: "icon", name: "help", filled: true }} />
+</Infotip>
 ```
 
 ---
 
-## Disabled State
+## Disabled and Invalid States
 
 ```tsx
-function DisabledInfotip() {
-  return (
-    <Infotip
-      disabled
-      tooltip={{
-        title: "Disabled",
-      }}
-    />
-  );
-}
-```
+<Infotip disabled aria-label="Disabled">
+  <TooltipContent>
+    <TooltipTitle>Disabled</TooltipTitle>
+  </TooltipContent>
+</Infotip>
 
----
-
-## Invalid State
-
-```tsx
-function InvalidInfotip() {
-  return (
-    <Infotip
-      invalid
-      tooltip={{
-        title: "Validation Error",
-      }}
-    />
-  );
-}
+<Infotip invalid aria-label="About this error">
+  <TooltipContent>
+    <TooltipTitle>Validation Error</TooltipTitle>
+  </TooltipContent>
+</Infotip>
 ```
 
 ---
@@ -156,57 +188,47 @@ function InvalidInfotip() {
 ## Hover Style Configuration
 
 ```tsx
-function HoverStyleExample() {
-  return (
-    <Infotip
-      hoverStyle={{
-        variant: "solid",
-        appearance: "strong",
-        color: "brand",
-      }}
-      tooltip={{
-        title: "Hover State",
-      }}
-    />
-  );
-}
+<Infotip
+  aria-label="Hover state"
+  hoverStyle={{ variant: "solid", appearance: "strong", color: "brand" }}
+>
+  <TooltipContent>
+    <TooltipTitle>Hover State</TooltipTitle>
+  </TooltipContent>
+</Infotip>
 ```
 
 ---
 
-## JSON Configuration Example
+## Config objects
+
+`Label`, `Field` and the Input controls take an `infotip` config: the Infotip's props, with
+its children under `children`.
 
 ```tsx
-const InfotipConfig: InfotipProps = {
-  icon: {
-    type: "icon",
-    name: "@info",
-  },
-  tooltip: {
-    title: "Password Rules",
-    description:
-      "Must contain at least 8 characters, including numbers and symbols.",
-    trigger: "hover",
-    placement: "top",
-  },
-};
-```
-
-Usage:
-
-```tsx
-<Infotip {...InfotipConfig} />
+<InputText
+  infotip={{
+    "aria-label": "About usernames",
+    tooltip: { placement: "bottom" },
+    children: (
+      <TooltipContent>
+        <TooltipTitle>Username</TooltipTitle>
+        <TooltipDescription>Enter a unique username.</TooltipDescription>
+      </TooltipContent>
+    ),
+  }}
+/>
 ```
 
 ---
 
 ### Dependencies
 
-| Prop      | Component   | Purpose                                             |
-| --------- | ----------- | --------------------------------------------------- |
-| `icon`    | **Icon**    | Displays the Infotip trigger icon.                  |
-| `tooltip` | **Tooltip** | Provides the informational content and interaction. |
-| —         | **Button**  | Provides the interactive trigger behavior.          |
+| Prop       | Component   | Purpose                                                                    |
+| ---------- | ----------- | -------------------------------------------------------------------------- |
+| `children` | **Asset**   | The `<Asset>` child draws the glyph inside the button.                     |
+| `children` | **Tooltip** | The `TooltipContent` child is the tooltip; `tooltip` sets its frame props. |
+| —          | **Button**  | The trigger itself, rendered with `cTag="infotip-button"`.                 |
 
 ---
 
@@ -223,7 +245,19 @@ The trigger forwards its ref to the underlying interactive element.
 ## Notes
 
 - The component is typically used alongside labels, form controls, and settings.
-- Pass `tooltip` to display content; without it only the button renders.
+- Write a `TooltipContent` child to show a tooltip; without one only the button renders.
 - Use `invalid` to communicate validation or error feedback; it forces the `danger` color.
 - Hover styling can be customized using the `hoverStyle` prop.
 - Design system configurations can be applied using the `cTag` prop.
+
+---
+
+## Changes in this version
+
+| Before                                               | After                                                                                                         |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `icon="@help"`                                       | `<Asset value={{ type: "icon", name: "@help" }} />` child                                                     |
+| `icon={{ name, filled, className }}`                 | `<Asset value={{ type: "icon", name, filled, className }} />` child                                           |
+| `tooltip={{ title, description, prefix, ...frame }}` | `tooltip={frame}` plus a `TooltipContent` child holding `TooltipIcon` / `TooltipTitle` / `TooltipDescription` |
+| `tooltip` alone drew a tooltip                       | A `TooltipContent` child draws it; `tooltip` only sets its frame                                              |
+| `import Infotip from ".../Infotip"` only             | Also the named `Infotip`; the body is in `core/InfotipCore.tsx`                                               |
