@@ -1,16 +1,29 @@
 # Inventive UI — Agent Skills
 
-Skills that teach AI coding agents how to build apps with the [Inventive UI](https://inventiveui.com) design system: which component to use and its exact props, project setup, deploys, configuration and styling.
+Skills that teach AI coding agents how to build apps with the [Inventive UI](https://inventiveui.com) design system: components, charts, localization, project setup, deploys, configuration and styling.
 
-The skills follow the open [Agent Skills](https://agentskills.io) format (`skills/<name>/SKILL.md`), so they work in **Claude Code, Cursor, OpenAI Codex, GitHub Copilot, OpenCode** and any other agent that supports Agent Skills. Agents without skill support can use [`AGENTS.md`](AGENTS.md) instead.
+The skills follow the open [Agent Skills](https://agentskills.io) format (`skills/<name>/SKILL.md`), so they work in any agent that supports Agent Skills. Agents without skill support can use [`AGENTS.md`](AGENTS.md) instead.
+
+## How the skills stay correct for your version
+
+An Inventive UI project keeps working on the versions it has installed, and each package has its own version. So the skills hold **no** component lists, props or config options. They hold the workflow and the rules that are true for every version, and they send the agent to the docs that ship inside each installed package:
+
+```
+node_modules/@inventive-ui/<package>/dist/docs/            usage docs of the installed version
+node_modules/@inventive-ui/<package>/dist/agent-contract/  exact props and types (components, charts)
+```
+
+When an installed package was published before the docs shipped in it, the agent reads that version's TypeScript types and says so. It never applies the docs of another version without saying so.
 
 ## Skills
 
 | Skill | The agent uses it when you… |
 |---|---|
-| [`iui-components`](skills/iui-components/SKILL.md) | build UI — picks the right component and reads its full props reference (55 components, 11 input types) |
-| [`iui-setup`](skills/iui-setup/SKILL.md) | add Inventive UI to a project, join a team repo, wire Vite or Webpack, run `iui` commands |
-| [`iui-deploy`](skills/iui-deploy/SKILL.md) | deploy to Vercel/Netlify/GitHub Actions/Docker, or hit `401 Unauthorized` from the registry |
+| [`iui-components`](skills/iui-components/SKILL.md) | build UI with `@inventive-ui/components` |
+| [`iui-charts`](skills/iui-charts/SKILL.md) | add or change a chart (paid Charts add-on) |
+| [`iui-i18n`](skills/iui-i18n/SKILL.md) | translate an app (paid Localization add-on) |
+| [`iui-setup`](skills/iui-setup/SKILL.md) | add Inventive UI to a project, join a team repo, run `iui` commands |
+| [`iui-deploy`](skills/iui-deploy/SKILL.md) | deploy from CI or a hosting provider, or hit `401 Unauthorized` from the registry |
 | [`iui-config`](skills/iui-config/SKILL.md) | change theme colors, dark mode, icons, or component presets |
 | [`iui-styling`](skills/iui-styling/SKILL.md) | write `className` code, or a utility class has no effect |
 
@@ -24,16 +37,16 @@ Skills load automatically when the task matches — there are no commands to rem
 npx skills add Inventive-UI/agent-skills
 ```
 
-It asks which agents to install into. Useful flags:
+It asks which agents to install into, and puts the skills in each agent's own folder. Useful flags:
 
 ```bash
-npx skills add Inventive-UI/agent-skills -a cursor          # one agent (claude-code, codex, cursor, …)
+npx skills add Inventive-UI/agent-skills -a <agent>         # one agent
 npx skills add Inventive-UI/agent-skills -g                 # for your user, all projects
 npx skills add Inventive-UI/agent-skills --skill iui-deploy # one skill only
 npx skills add Inventive-UI/agent-skills -y                 # non-interactive (CI, scripts)
 ```
 
-Without `-g`, skills are installed into the project (e.g. `.claude/skills/`, `.cursor/skills/`, `.codex/skills/`) — commit them so the whole team gets them.
+Without `-g`, skills are installed into the project. Commit them so the whole team gets them.
 
 ### GitHub CLI
 
@@ -52,14 +65,7 @@ Update with `/plugin marketplace update inventive-ui`.
 
 ### Manual
 
-Copy the folders in [`skills/`](skills/) into your agent's skills directory, keeping each folder whole (the `references/` next to a `SKILL.md` are part of the skill):
-
-| Agent | Project folder |
-|---|---|
-| Claude Code | `.claude/skills/` |
-| Cursor | `.cursor/skills/` |
-| OpenAI Codex | `.codex/skills/` |
-| Others | see the agent's Agent Skills docs |
+Copy the folders in [`skills/`](skills/) into your agent's skills directory, keeping each folder whole (a `references/` folder next to a `SKILL.md` is part of the skill). The agent's own documentation names that directory.
 
 ### Agents without Agent Skills support
 
@@ -76,7 +82,6 @@ skills/
   <name>/references/*.md            # detail loaded only when needed
 AGENTS.md                           # fallback for agents without skill support
 scripts/
-  sync-component-docs.ts            # regenerates skills/iui-components/references
   build-tocs.ts                     # adds tables of contents to long reference files
   build-agents-md.ts                # regenerates the guide index in AGENTS.md
   validate-skills.ts                # checks every skill against the spec
@@ -110,10 +115,11 @@ Each skill's frontmatter looks like this:
 ---
 name: iui-deploy
 description: "Configures CI and hosting builds … Use when deploying an Inventive UI app, or when a build fails with E401 …"
-compatibility: "Projects using Inventive UI (…) with React 19 and Node.js 20+, managed with the iui CLI (npm package inventive-ui)."
+license: MIT
+compatibility: "Projects that install @inventive-ui packages from the Inventive UI registry, managed with the iui CLI (npm package inventive-ui)."
 metadata:
   author: Inventive UI
-  version: "0.2.0"
+  version: "0.3.0"
 ---
 ```
 
@@ -125,29 +131,30 @@ The maintenance scripts are TypeScript, run directly by Node's built-in type str
 
 ```bash
 npm install              # typescript, @types/node, yaml
-npm run build            # sync component references → tables of contents → AGENTS.md index
+npm run build            # tables of contents → AGENTS.md index
 npm run validate         # type-check scripts + validate skills against the spec
 npm run validate:plugin  # Claude Code plugin manifest check (needs the claude CLI)
 ```
 
 | Script | Does |
 |---|---|
-| `sync:components` | Regenerates `skills/iui-components/references/` from the components repo |
 | `build:tocs` | Adds or refreshes the generated table of contents (between `toc:start`/`toc:end` markers) in reference files over 100 lines |
 | `build:agents` | Regenerates the guide index in `AGENTS.md` |
 | `typecheck` | Strict type-check of `scripts/` |
 | `validate:skills` | Spec and best-practice checks (table above) |
 
-### Component references
+### What belongs in a skill
 
-`skills/iui-components/references/` is generated from each component's `component-usage.md` in the components repo. After component docs change:
+A skill holds the workflow and the rules that are true for **every** version of the package. Anything that can change between versions belongs in that package's own usage docs, which are built into its `dist/docs/` and published with it:
 
-```bash
-npm run sync:components                                  # expects ../components next to this repo
-npm run sync:components -- /path/to/components/src/components
-```
+| Never in a skill | Where it lives |
+|---|---|
+| Component, part, prop and value names | The components and charts packages' usage docs and contract |
+| Config options, utility classes, setup wiring | The framework package's usage docs |
+| Localization setup, message rules, command options | The i18n package's usage docs |
+| `iui` command options | The CLI's own `--help` |
 
-Don't edit files in `references/` by hand — fix the source doc, then re-run the script.
+To correct such a fact, fix the usage doc in the package's repo. Do not copy it here.
 
 ### AGENTS.md
 
@@ -162,10 +169,11 @@ The guide index between the `skills-index` markers is generated from the skills'
 - **One term per concept** across a skill (e.g. always "cTag", never also "preset tag").
 - **No time-sensitive wording** ("currently", "new in …"); describe the current behaviour.
 - **Facts from code:** prefer the code over existing docs when they disagree, and never document an option you could not confirm.
+- **Version-neutral:** see "What belongs in a skill" above.
 
 ### Releasing
 
-1. `npm run build`, and review the diff in `skills/iui-components/references/`: component API changes (renamed props) may need matching edits in `skills/iui-components/SKILL.md`.
+1. `npm run build`.
 2. Bump the version in `package.json`, `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json` and each skill's `metadata.version` (the validator fails until they match).
 3. `npm run validate` and `npm run validate:plugin`.
 4. Test locally: `npx skills add ./ -a <agent>`, or `/plugin marketplace add ./` in Claude Code.

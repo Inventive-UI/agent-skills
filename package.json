@@ -1,17 +1,17 @@
 {
   "name": "@inventive-ui/agent-skills",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
+  "license": "MIT",
   "description": "Agent Skills for building apps with the Inventive UI design system",
   "type": "module",
   "engines": {
     "node": ">=22.18.0"
   },
   "scripts": {
-    "sync:components": "node scripts/sync-component-docs.ts",
     "build:tocs": "node scripts/build-tocs.ts",
     "build:agents": "node scripts/build-agents-md.ts",
-    "build": "npm run sync:components && npm run build:tocs && npm run build:agents",
+    "build": "npm run build:tocs && npm run build:agents",
     "typecheck": "tsc",
     "validate:skills": "node scripts/validate-skills.ts",
     "validate:plugin": "claude plugin validate .",

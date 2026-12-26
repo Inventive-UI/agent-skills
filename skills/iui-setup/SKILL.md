@@ -1,161 +1,120 @@
 ---
 name: iui-setup
-description: "Sets up Inventive UI (@inventive-ui/framework, @inventive-ui/components, asset packages) in React projects with the iui CLI, covering new projects, cloned team repos, monorepos, and Vite or Webpack wiring. Use when adding Inventive UI to an app, running iui login/init/setup/install/update/doctor, or when @inventive-ui packages fail to install locally."
-compatibility: "Projects using Inventive UI (@inventive-ui/framework, @inventive-ui/components) with React 19 and Node.js 20+, managed with the iui CLI (npm package inventive-ui)."
+description: "Sets up Inventive UI (@inventive-ui/framework, @inventive-ui/components, asset packages and paid add-ons) in React projects with the iui CLI: new projects, cloned team repos, monorepos, installs, updates and health checks. Use when adding Inventive UI to an app, running iui login, init, setup, install, update, assets or doctor, or when @inventive-ui packages fail to install on a developer machine."
+license: MIT
+compatibility: "React projects built with Vite or Webpack, and Node.js 20 or newer for the iui CLI (npm package inventive-ui). Next.js is not supported yet."
 metadata:
   author: Inventive UI
-  version: "0.2.0"
+  version: "0.3.0"
 ---
 
 # Inventive UI project setup
 
-Inventive UI is installed and maintained through the `iui` CLI (npm package `inventive-ui`). Packages under `@inventive-ui/*` live on a **private registry** and need a licensed, signed-in user (or a deploy token in CI — see the `iui-deploy` skill).
+Inventive UI is installed and kept healthy with the `iui` CLI (npm package `inventive-ui`). The `@inventive-ui/*` packages come from a private registry: installing them needs a signed-in user whose license covers them, or a deploy token in CI (see the `iui-deploy` skill).
 
-Always prefer the CLI over hand-editing: it writes configs, `.npmrc`, and the generated bootstrap consistently, and `iui doctor` checks the result.
+**Use the CLI, not hand edits.** It writes the config files, the registry settings and the bundler wiring that match the versions it installs, and `iui doctor` checks the result.
 
-## Requirements
+## Supported projects
 
-- Node.js 20+
-- React 19.x (Vite 6+ for Vite projects)
-- The user's verified GitHub email must hold a seat on an Inventive UI license
+- React with **Vite** or **Webpack**.
+- **Next.js is not supported yet.** When a user asks to add Inventive UI to a Next.js app, tell them this first, and do not present any setup as supported.
+- The CLI checks the React, Node and bundler versions the installed packages need, and says what to upgrade. Each package's exact ranges are in its `package.json` (`peerDependencies`).
 
-## Decide which flow applies
+## Which flow applies
 
-| Situation | Flow |
+| The project | Flow |
 |---|---|
-| Project has no `.iui/` folder | **New project** |
-| Repo already has a committed `.iui/` folder | **Joining a team repo** — do **not** run `iui init` |
-| CI, Vercel, Netlify, Docker | Use the `iui-deploy` skill |
+| Has no `.iui/` folder | **New project** |
+| Has a committed `.iui/` folder | **Joining a team repo**. Do not run `iui init` again. |
+| Runs in CI, on a hosting provider or in Docker | The `iui-deploy` skill |
 
 ### New project
 
 ```bash
 npm install -g inventive-ui
-iui login                     # device code → approve in browser (GitHub)
-iui init                      # interactive; or: iui init -y -f vite   (presets: vite | webpack)
-iui install assets            # optional picker; or: iui install assets icons-lucide material-symbols
+iui login                  # sign in with GitHub in the browser
+iui init                   # asks for the bundler; or: iui init -y -f vite | -f webpack
+iui assets add             # optional: pick icon and other asset packages
 iui doctor
 ```
 
-`iui init` registers the project, writes `theme.config.ts`, `component.config.ts`, `assets.config.json`, the project `.npmrc` (scope line only), `.iui/` metadata and `.iui/generated/bootstrap.generated.tsx`, and installs both `@inventive-ui/framework` and `@inventive-ui/components`. (`iui install components` is only needed to reinstall.)
-
-The `vite` preset also writes `vite.config.ts`. For **Webpack apps use `-f webpack`**: `init` adds the plugin to `webpack.config.js`, or shows the lines to add when it cannot patch the file.
+`iui login` opens a browser and needs the user: ask them to run it when you cannot.
 
 ### Joining a team repo
 
 ```bash
 npm install -g inventive-ui
 iui login
-iui setup          # writes .npmrc, installs from the lockfile, runs doctor
-iui setup --fix    # also apply safe fixes
+iui setup                  # registry settings, install from the lockfile, health check
 ```
 
-`iui setup` never upgrades packages. Use `iui update` for newer versions.
+`iui setup` installs what the lockfile says. It never moves the project to newer versions.
 
-If login reports no seat, the license admin must run `iui team add <github-email>`, then the user runs `iui login` again.
+If sign-in reports no seat: on a Team license an Admin gives the user's GitHub email a seat with `iui team add <email>`, then the user runs `iui login` again.
 
 ### Monorepos
 
-- Run `iui setup` from the **workspace root**; it installs at the root and runs doctor for every app with a `.iui/` folder.
-- Per-app `iui init` (a `.iui/` in each app) is the recommended layout; `iui init --workspace` is the opt-in shared-root alternative.
-- Target one app from anywhere with `-C`: `iui -C apps/docs update -y`.
+- Run `iui setup` from the workspace root: it installs once and checks every app that has an `.iui/` folder.
+- Run a command for one app from anywhere with `-C`: `iui -C apps/web doctor`.
+- `iui init` inside an app sets up that app. `iui init --workspace` sets up once at the root and links every app.
 
-## Bundler wiring (compile-first CSS)
+## Wiring: read it from the installed package
 
-Inventive UI generates CSS at dev/build time in Node. **Without the bundler plugin no utility CSS is produced.** `iui init` scaffolds the Vite config and patches the Webpack config. Verify the wiring whenever styles are missing.
+How the bundler plugin, the app entry and the provider are wired **changes between framework versions**. `iui init` writes the wiring for the version it installs. To check or repair it:
 
-Full file-by-file setups: [references/vite-webpack.md](references/vite-webpack.md).
-
-**Vite** — `vite.config.ts`:
-
-```ts
-import { defineConfig } from "vite";
-import react from "@vitejs/plugin-react";
-import { inventiveUiVite, IUI_ASSET_OPTIMIZE_DEPS_EXCLUDE } from "@inventive-ui/framework/vite";
-
-export default defineConfig({
-  plugins: [...inventiveUiVite({ root: import.meta.dirname }), react()],
-  optimizeDeps: { exclude: [...IUI_ASSET_OPTIMIZE_DEPS_EXCLUDE] },
-});
-```
-
-Never add `@inventive-ui/framework` to `optimizeDeps.include` or `exclude` — the plugin handles it.
-
-**Webpack** — `plugins: [...inventiveUiWebpack()]` from `@inventive-ui/framework/webpack`, plus `html-webpack-plugin` in the app.
-
-**Next.js** — Next.js is not supported yet: some components do not work in it. Supported bundlers are Vite and Webpack. When a user asks to add Inventive UI to a Next.js app, tell them this first and do not present it as a supported setup. Only when they choose to experiment anyway, follow [references/nextjs.md](references/nextjs.md).
-
-**App entry (Vite / Webpack)** — import the CLI-managed bootstrap bridge, then wrap the app:
-
-```tsx
-import "./iui/bootstrap";            // src/iui/bootstrap.ts, managed by iui
-import { IUIProvider } from "@inventive-ui/framework";
-
-createRoot(document.getElementById("root")!).render(
-  <IUIProvider>
-    <App />
-  </IUIProvider>,
-);
-```
-
-The generated bootstrap merges `theme.config.ts` + `assets.config.json`, registers `component.config.ts`, and initializes the framework before render. Do not edit `src/iui/bootstrap.ts` or anything in `.iui/generated/` — they are regenerated.
-
-Confirm compile mode in the browser console: `globalThis.__IUI_BUILD__` should show `{ mode: "compile", ... }`.
-
-## Using components
-
-```tsx
-import { Button, Tag } from "@inventive-ui/components";
-// or per-component subpath: import { Button } from "@inventive-ui/components/Button";
-```
-
-Use **named imports**. `import * as UI from "@inventive-ui/components"` makes the compiler scan the whole package (larger CSS, logs a warning).
-
-`iui list -a` shows every component available in the registry; `iui list` shows what the project has installed. Component docs: https://inventiveui.com/docs
-
-## What to commit
-
-| Commit | Never commit |
-|---|---|
-| `package.json` and **one** lockfile | Any `_authToken` value |
-| `.iui/project.json`, `.iui/components.json`, `.iui/packages.json`, `.iui/workspace.json`, `.iui/generated/` | `.iui/cache/*`, `.iui/classes.cache.json`, `.iui/build-*`, `public/iui/` |
-| `src/iui/bootstrap.ts` (CLI-managed bridge) | |
-| `theme.config.ts`, `component.config.ts`, `assets.config.json` | `~/.npmrc` |
-| Project `.npmrc` with the scope line (and, for CI, only the `${IUI_DEPLOY_TOKEN}` reference) | `.env` files |
+1. Run `iui doctor`. `iui doctor --fix` applies the safe repairs.
+2. For anything doctor does not repair, read the setup page in `node_modules/@inventive-ui/framework/dist/docs/` (find it in `index.json`). It describes the installed version.
+3. If that folder does not exist, the installed framework was published before the docs shipped in the package: rely on `iui doctor --fix`, and tell the user that version-matched docs are not available for this version. Do not copy wiring from the website or from memory without saying which version it describes.
 
 ## Everyday commands
 
 | Need | Command |
 |---|---|
-| Health check (exit 1 on failure) | `iui doctor` / `iui doctor --fix` |
-| CI / pre-commit check, no login | `iui doctor --config-only` |
-| Upgrade framework, components, assets | `iui update` (`-y` for all, `--check` to only report) |
-| Add / remove asset packages | `iui install assets <ids>` / `iui assets remove <id>` |
-| Who am I / license window | `iui whoami`, `iui license` |
+| Check the project (exit code 1 when a check fails) | `iui doctor` |
+| Check and repair | `iui doctor --fix` |
+| Check the config only, no sign-in or network (CI, pre-commit) | `iui doctor --config-only` |
+| What is installed | `iui list` |
+| Report newer versions without changing anything | `iui update --check` |
+| Install newer versions | `iui update` |
+| Reinstall a core package | `iui install framework`, `iui install components` |
+| Add a paid add-on the license has | `iui install charts`, `iui install localization` |
+| Asset packages | `iui assets list`, `iui assets add <id…>`, `iui assets remove <id>` |
+| Who is signed in, what the license covers | `iui whoami`, `iui license`, `iui license addon` |
 
-Asset package ids: `icons-lucide`, `icons-material`, `icons-phosphor`, `material-symbols`, `logos`, `color-logos`, `flags`, `emoji`, `loaders`, `file-types`.
+Global options: `-y` (answer yes, use defaults), `-C <dir>` (run in that folder), `--json` (on the commands that support it), `-q` (quiet), `--debug`.
 
-## Reference files
+**The CLI documents itself.** For the commands and options of the installed CLI, run `iui --help` and `iui <command> --help` instead of guessing a flag.
 
-Read these when the summary above isn't enough:
+## Updates and the license
 
-| File | Contents |
+- A license includes one year of updates. Versions released inside that window stay installable and keep working after it ends; newer ones need a renewal (`iui license renew`, Admin only).
+- **Never update on your own.** `iui update` changes the versions the app builds with. Suggest it, say what it would change (`iui update --check`), and let the user decide.
+- Each package has its own version. After an update, read each package's docs again: they changed with it.
+
+## Paid add-ons
+
+Charts and Localization are sold separately. `iui license addon` shows which the license has. An Admin buys one with `iui license addon buy charts` or `iui license addon buy localization`; then each project adds it with `iui install <addon>`. See the `iui-charts` and `iui-i18n` skills.
+
+## What to commit
+
+| Commit | Never commit |
 |---|---|
-| [references/cli-reference.md](references/cli-reference.md) | Every `iui` command, option, environment variable and exit code |
-| [references/vite-webpack.md](references/vite-webpack.md) | Complete Vite and Webpack setups, plugin options, Storybook |
-| [references/nextjs.md](references/nextjs.md) | Next.js App Router wiring, for experiments only: Next.js is not supported yet |
-| [references/project-files.md](references/project-files.md) | Every file the CLI creates, who owns it, `.gitignore`, monorepo layouts |
-| [references/troubleshooting.md](references/troubleshooting.md) | Every `iui doctor` warning and fix; install, login, license, seat and device errors |
+| `package.json` and one lockfile | Any real registry token (an `_authToken` value) |
+| The three config files: `theme.config.ts`, `assets.config.json`, `component.config.ts` | `.iui/cache/` |
+| The `.iui/` folder, except what the project's `.gitignore` excludes | `.env` files |
+| The project `.npmrc` the CLI wrote (the registry line, and for CI only an environment reference, see `iui-deploy`) | The user's own `~/.npmrc` |
+
+The CLI adds the right `.gitignore` entries; do not remove them.
 
 ## Troubleshooting
 
-Run `iui doctor` first and act on its warnings — it checks auth, registry reach, config tiers, plugin wiring, bootstrap paths and version drift. Exact warning texts and fixes: [references/troubleshooting.md](references/troubleshooting.md).
+Run `iui doctor` first and act on what it prints: each failed check comes with its fix. Common errors by message and code: [references/troubleshooting.md](references/troubleshooting.md).
 
 | Symptom | Fix |
 |---|---|
-| `401` / `404` installing `@inventive-ui/*` locally | `iui login`, then `iui setup` |
-| `npm install` fails inside `apps/*` | Run `iui setup` from the monorepo root |
-| Exit code 3 | Not signed in, session ended, or a user-only command run with just `IUI_DEPLOY_TOKEN` — run `iui login` |
-| Exit code 4 | CLI too old — `npm install -g inventive-ui@latest` |
-| Multiple lockfiles | Keep one package manager; set `"packageManager"` in `package.json` |
-| `Cannot destructure property 'package' of 'node.target'` | Upgrade npm (10.8+) and framework (≥ 1.0.21), then delete `node_modules` + lockfile and reinstall. Do not use `--legacy-peer-deps` |
+| `401` or `404` installing `@inventive-ui/*` on a developer machine | `iui login`, then `iui setup` |
+| The same in CI or on a host | The `iui-deploy` skill |
+| `npm install` fails inside one app of a monorepo | Run `iui setup` from the workspace root |
+| Exit code 3 | Sign-in needed: `iui login` |
+| Exit code 4 | The CLI is too old: `npm install -g inventive-ui@latest` |
+| Styles are missing in the browser | The `iui-styling` skill, "When a class has no effect" |

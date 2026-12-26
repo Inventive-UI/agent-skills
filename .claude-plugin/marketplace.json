@@ -10,8 +10,8 @@
     {
       "name": "inventive-ui",
       "source": "./",
-      "description": "Skills for building apps with Inventive UI: all 55 components with full prop references, project setup, CI/hosting deploys, config files, and compile-first styling.",
-      "version": "0.2.0"
+      "description": "Skills for building apps with Inventive UI: components, charts, localization, project setup, CI and hosting deploys, config files and styling. Each skill reads the docs that ship inside the installed package, so the code matches the installed version.",
+      "version": "0.3.0"
     }
   ]
 }

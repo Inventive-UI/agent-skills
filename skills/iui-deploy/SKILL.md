@@ -1,10 +1,11 @@
 ---
 name: iui-deploy
 description: "Configures CI and hosting builds (Vercel, Netlify, GitHub Actions, Docker, Cloudflare, Render) for apps that depend on private @inventive-ui packages, using IUI_DEPLOY_TOKEN. Use when deploying an Inventive UI app, or when a build fails with E401/401 Unauthorized or 404 from api.inventiveui.com/registry/npm."
-compatibility: "Projects using Inventive UI (@inventive-ui/framework, @inventive-ui/components) with React 19 and Node.js 20+, managed with the iui CLI (npm package inventive-ui)."
+license: MIT
+compatibility: "Projects that install @inventive-ui packages from the Inventive UI registry, managed with the iui CLI (npm package inventive-ui)."
 metadata:
   author: Inventive UI
-  version: "0.2.0"
+  version: "0.3.0"
 ---
 
 # Deploying Inventive UI apps (CI and hosting)
@@ -20,13 +21,15 @@ The fix is always a **deploy token** supplied through the `IUI_DEPLOY_TOKEN` env
 
 ## Setup (any provider)
 
-1. **Create a deploy token** — a license admin runs, signed in:
+1. **Create a deploy token.** An Admin runs, signed in:
 
    ```bash
    iui deploy-token create "vercel" --days 90 --packages "*"
    ```
 
    `--days` is 1–365 (default 90). `--packages` takes ids like `framework,components` or `*`. Copy the printed token; it is shown once.
+
+   **Paid add-ons are not included by default**, also with `--packages "*"`. A project that installs Charts or Localization needs them named: `--addons charts` or `--addons charts,localization`. Add `--translate` (with `--addons localization`) only when the build runs `iui i18n translate`, which spends translation credits.
 
 2. **Store it as a secret** named exactly `IUI_DEPLOY_TOKEN` in the provider (see table below). It must be available **during install**, not only at runtime.
 
@@ -97,6 +100,7 @@ With `IUI_DEPLOY_TOKEN` set and no signed-in user, the CLI runs in registry-only
 | `E401` on a `.tgz` URL | No token reached npm: secret missing, wrong name, wrong environment scope (e.g. Preview), or `.npmrc` lacks the `_authToken=${IUI_DEPLOY_TOKEN}` line |
 | `E401` although everything is set | Token expired or revoked — `iui deploy-token list`, create a new one, update the secret |
 | Fails for only some packages | Token may have been created with a narrow `--packages` list — check `iui deploy-token list`, recreate with the needed ids or `*` |
+| Fails for `@inventive-ui/charts` or `@inventive-ui/i18n` only | The token has no add-on access — create a new one with `--addons charts` or `--addons localization`. The license must have the add-on (`iui license addon`) |
 | `404` for `@inventive-ui/*` | Scope line missing, so npm asked the public registry — add `@inventive-ui:registry=...` |
 | Works locally, fails in CI | Local machine uses `~/.npmrc` from `iui login`; CI needs the deploy token |
 | Literal token found in a committed `.npmrc` | Revoke it now (`iui deploy-token revoke <id>` or `iui logout` for a personal token), then switch to the `${IUI_DEPLOY_TOKEN}` reference |
