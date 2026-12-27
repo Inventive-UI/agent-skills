@@ -2,10 +2,10 @@
 name: iui-deploy
 description: "Configures CI and hosting builds (GitHub Actions, Vercel, Netlify, Cloudflare Pages, Render, Docker) for apps that depend on private @inventive-ui packages, using a deploy token in the IUI_DEPLOY_TOKEN secret. Use when deploying an Inventive UI app, or when a build fails with E401/401 Unauthorized or 404 from api.inventiveui.com/registry/npm."
 license: MIT
-compatibility: "Projects that install @inventive-ui packages from the Inventive UI registry, managed with the iui CLI (npm package inventive-ui), on Node.js 22.12 or newer."
+compatibility: "Projects that install @inventive-ui packages from the Inventive UI registry, managed with the iui CLI (npm package inventive-ui), on Node.js 20.19+ or 22.12+."
 metadata:
   author: Inventive UI
-  version: "0.4.0"
+  version: "0.4.1"
 ---
 
 # Deploying Inventive UI apps (CI and hosting)

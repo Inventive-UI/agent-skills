@@ -5,7 +5,7 @@ license: MIT
 compatibility: "React projects that use @inventive-ui/components, installed with the iui CLI (npm package inventive-ui). Version-matched docs need a package version that ships dist/docs; older versions are read from their TypeScript types."
 metadata:
   author: Inventive UI
-  version: "0.4.0"
+  version: "0.4.1"
 ---
 
 # Inventive UI components
@@ -52,6 +52,7 @@ In a monorepo the package can be hoisted: resolve it from the app's folder upwar
 - **Never guess** a component, part, prop or value. Names differ from other libraries and between versions.
 - Colors, sizes and radius values come from the theme. Use the values the component's page lists; do not invent new ones.
 - Icons and other assets need their asset package installed (`iui assets list`, `iui assets add <id>`). Read how this version writes an asset in `dist/docs/README.md`.
+- So do the assets a component draws itself: the spinner of `loading` comes from the theme's loader in `assets.config.json` (by default `@inventive-ui/loaders`). When you use such a prop and `iui assets list` does not show the package, tell the user to run `iui assets add <id>`; never draw a spinner of your own instead.
 - Give every control an accessible name. An icon-only control needs `aria-label` or `aria-labelledby`.
 - Keep the built-in roles, keyboard handling and focus management of the components. Do not re-implement focus traps or Escape handling around overlays.
 - Class names passed through `className` must be complete static strings (see the `iui-styling` skill).

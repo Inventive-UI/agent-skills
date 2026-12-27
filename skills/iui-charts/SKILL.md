@@ -5,7 +5,7 @@ license: MIT
 compatibility: "React projects that use @inventive-ui/framework and @inventive-ui/components, with a license that includes the Charts add-on. Version-matched docs need a charts version that ships dist/docs; older versions are read from their TypeScript types."
 metadata:
   author: Inventive UI
-  version: "0.4.0"
+  version: "0.4.1"
 ---
 
 # Inventive UI charts

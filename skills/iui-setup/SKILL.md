@@ -2,10 +2,10 @@
 name: iui-setup
 description: "Sets up Inventive UI (@inventive-ui/framework, @inventive-ui/components, asset packages and paid add-ons) in React projects with the iui CLI: new projects, cloned team repos, monorepos, installs, updates and health checks. Use when adding Inventive UI to an app, running iui login, init, setup, install, update, assets or doctor, or when @inventive-ui packages fail to install on a developer machine."
 license: MIT
-compatibility: "React projects built with Vite or Webpack, and Node.js 22.12 or newer for the iui CLI (npm package inventive-ui). Next.js is not supported yet."
+compatibility: "React projects built with Vite or Webpack, and Node.js 20.19+ or 22.12+ for the iui CLI (npm package inventive-ui). Next.js is not supported yet."
 metadata:
   author: Inventive UI
-  version: "0.4.0"
+  version: "0.4.1"
 ---
 
 # Inventive UI project setup
