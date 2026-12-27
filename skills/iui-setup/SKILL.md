@@ -80,6 +80,7 @@ How the bundler plugin, the app entry and the provider are wired **changes betwe
 | Add a paid add-on the license has | `iui install charts`, `iui install localization` |
 | Asset packages | `iui assets list`, `iui assets add <id…>`, `iui assets remove <id>` |
 | Who is signed in, what the license covers | `iui whoami`, `iui license`, `iui license addon` |
+| Set the project up for AI agents (skills, `AGENTS.md` rules, MCP server) | `iui agents add`; `iui agents` shows the setup |
 
 Global options: `-y` (answer yes, use defaults), `-C <dir>` (run in that folder), `--json` (on the commands that support it), `-q` (quiet), `--debug`.
 

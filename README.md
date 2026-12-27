@@ -67,6 +67,26 @@ Update with `/plugin marketplace update inventive-ui`.
 
 Copy the folders in [`skills/`](skills/) into your agent's skills directory, keeping each folder whole (a `references/` folder next to a `SKILL.md` is part of the skill). The agent's own documentation names that directory.
 
+### With the `iui` CLI
+
+In a project that uses Inventive UI, one command installs the skills, writes the rules to `AGENTS.md`, and adds the Inventive UI MCP server to the agents' project configs:
+
+```bash
+iui agents add
+```
+
+### MCP server (optional)
+
+The `iui` CLI includes a local MCP server, `iui mcp`. It gives agents tools that read the docs, the prop contracts and the asset catalogs of the packages installed in the project, so every answer matches the installed versions. It runs on your machine over stdio: no port, no sign-in, no network, and it changes no file.
+
+`iui agents add` adds it to `.mcp.json` (Claude Code, GitHub Copilot in VS Code) and, in projects that use Cursor, to `.cursor/mcp.json`, pinned to the CLI version that wrote it. For Codex, `iui agents add -a codex` prints the same pinned command; the unpinned form is:
+
+```bash
+codex mcp add inventive-ui -- npx -y inventive-ui mcp
+```
+
+The skills do not need it: without it, the agent reads the same docs from `node_modules`.
+
 ### Agents without Agent Skills support
 
 Copy [`AGENTS.md`](AGENTS.md) into your project root (or append it to an existing one). It holds the must-follow rules and links to each full guide. For tools that read their own instruction file, paste the same content into it — e.g. `.github/copilot-instructions.md` or a Cursor rule.
