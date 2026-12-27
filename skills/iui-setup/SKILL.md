@@ -2,10 +2,10 @@
 name: iui-setup
 description: "Sets up Inventive UI (@inventive-ui/framework, @inventive-ui/components, asset packages and paid add-ons) in React projects with the iui CLI: new projects, cloned team repos, monorepos, installs, updates and health checks. Use when adding Inventive UI to an app, running iui login, init, setup, install, update, assets or doctor, or when @inventive-ui packages fail to install on a developer machine."
 license: MIT
-compatibility: "React projects built with Vite or Webpack, and Node.js 20 or newer for the iui CLI (npm package inventive-ui). Next.js is not supported yet."
+compatibility: "React projects built with Vite or Webpack, and Node.js 22.12 or newer for the iui CLI (npm package inventive-ui). Next.js is not supported yet."
 metadata:
   author: Inventive UI
-  version: "0.3.0"
+  version: "0.4.0"
 ---
 
 # Inventive UI project setup
@@ -96,6 +96,20 @@ Global options: `-y` (answer yes, use defaults), `-C <dir>` (run in that folder)
 
 Charts and Localization are sold separately. `iui license addon` shows which the license has. An Admin buys one with `iui license addon buy charts` or `iui license addon buy localization`; then each project adds it with `iui install <addon>`. See the `iui-charts` and `iui-i18n` skills.
 
+## Commands that are the person's to run
+
+These spend money, change the license or its members, or sign people out. Suggest the command and what it does, and let the person run it; never run one yourself:
+
+| Command | What it does |
+|---|---|
+| `iui license renew`, `iui license addon buy <addon>`, `iui license addon renew <addon>`, `iui license addon credits buy`, `iui team seats` | Opens a hosted checkout; nothing is charged until the person pays there (Admin only) |
+| `iui license transfer <email>` | Hands the Admin role to someone else |
+| `iui team add <email>`, `iui team remove <email>` | Gives or takes a seat |
+| `iui devices revoke <id>`, `iui logout` | Signs a device out |
+| `iui deploy-token create`, `iui deploy-token revoke <id>` | Creates or revokes a CI credential (see the `iui-deploy` skill) |
+
+The CLI enforces who may run each one (Admin or Member); that does not make it yours to run.
+
 ## What to commit
 
 | Commit | Never commit |
@@ -103,7 +117,7 @@ Charts and Localization are sold separately. `iui license addon` shows which the
 | `package.json` and one lockfile | Any real registry token (an `_authToken` value) |
 | The three config files: `theme.config.ts`, `assets.config.json`, `component.config.ts` | `.iui/cache/` |
 | The `.iui/` folder, except what the project's `.gitignore` excludes | `.env` files |
-| The project `.npmrc` the CLI wrote (the registry line, and for CI only an environment reference, see `iui-deploy`) | The user's own `~/.npmrc` |
+| The project `.npmrc` the CLI wrote: the registry scope line only, never an auth line (see `iui-deploy`) | The user's own `~/.npmrc` |
 
 The CLI adds the right `.gitignore` entries; do not remove them.
 

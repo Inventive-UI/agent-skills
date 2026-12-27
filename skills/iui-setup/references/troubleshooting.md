@@ -27,7 +27,7 @@ The tables below cover errors that come from outside doctor. The messages are th
 | `This project is already initialized.` | Do not run `iui init` again; use `iui setup` and `iui doctor` |
 | Another `iui` command is changing the same project | Wait for the other run to finish |
 | A version was released after the update window ended (`REGISTRY_UPDATE_WINDOW_EXPIRED`) | The installed versions keep working. An Admin renews with `iui license renew` to get newer ones |
-| `REGISTRY_PACKAGE_FORBIDDEN` | The deploy token does not cover that package or add-on: create one that does (see `iui-deploy`) |
+| `REGISTRY_PACKAGE_FORBIDDEN` | The deploy token does not cover that package or add-on: an Admin creates one that does (see `iui-deploy`) |
 | An add-on package is refused (`REGISTRY_ADDON_REQUIRED`, `ADDON_REQUIRED`) | `iui license addon` shows what the license has; an Admin buys the add-on with `iui license addon buy <addon>` |
 | An asset package id is unknown | Use an id from `iui assets list` |
 

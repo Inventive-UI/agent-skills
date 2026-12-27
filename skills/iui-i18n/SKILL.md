@@ -5,7 +5,7 @@ license: MIT
 compatibility: "React projects that use @inventive-ui/framework with Vite or Webpack, with a license that includes the Localization add-on. Version-matched docs need an i18n version that ships dist/docs; older versions are read from their TypeScript types."
 metadata:
   author: Inventive UI
-  version: "0.3.0"
+  version: "0.4.0"
 ---
 
 # Inventive UI localization
@@ -51,9 +51,9 @@ All paths are inside `node_modules/@inventive-ui/i18n/`.
 ## Commands that cost money or delete data
 
 - **Machine translation spends translation credits.** Before running a command that translates, tell the user it spends credits and wait for their yes. `iui license addon credits` shows the balance; an Admin buys more with `iui license addon credits buy`.
-- **Never run a command that deletes stored data** unless the user asked for exactly that.
+- **Never run a command that deletes data** unless the user asked for exactly that: `iui i18n data delete` deletes the translations stored for the license on the server (Admin only), and `--clean` removes text that is no longer in the code from the catalogs.
 - A build never uses the network and never spends credits.
-- In CI, translating needs a deploy token created with `--addons localization --translate` (see the `iui-deploy` skill).
+- In CI, translating needs a deploy token an Admin creates with `--addons localization --translate`. Creating it is theirs, and so is the decision to let a build spend credits (see the `iui-deploy` skill).
 
 ## When the docs are missing
 
