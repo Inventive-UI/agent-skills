@@ -77,7 +77,7 @@ iui agents add
 
 ### MCP server (optional)
 
-The `iui` CLI includes a local MCP server, `iui mcp`. It gives agents tools that read the docs, the prop contracts and the asset catalogs of the packages installed in the project, so every answer matches the installed versions. It runs on your machine over stdio: no port, no sign-in, no network, and it changes no file.
+The `iui` CLI includes a local MCP server, `iui mcp`. It gives agents tools that read the docs, the prop contracts and the asset catalogs of the packages installed in the project, so every answer matches the installed versions. It runs on your machine over stdio: no port, no sign-in, and it changes no file. Its only network use is reading the public asset catalog from cdn.inventiveui.com, to find assets in packages the project has not installed; it sends no project data and works offline from its cache.
 
 `iui agents add` adds it to `.mcp.json` (Claude Code, GitHub Copilot in VS Code) and, in projects that use Cursor, to `.cursor/mcp.json`, pinned to the CLI version that wrote it. For Codex, `iui agents add -a codex` prints the same pinned command; the unpinned form is:
 
