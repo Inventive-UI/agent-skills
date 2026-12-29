@@ -5,7 +5,7 @@ license: MIT
 compatibility: "React projects that use @inventive-ui/framework with its Vite or Webpack plugin. Version-matched docs need a framework version that ships dist/docs; older versions are read from their TypeScript types."
 metadata:
   author: Inventive UI
-  version: "0.4.2"
+  version: "0.4.3"
 ---
 
 # Styling with Inventive UI

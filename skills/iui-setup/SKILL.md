@@ -5,7 +5,7 @@ license: MIT
 compatibility: "React projects built with Vite or Webpack, and Node.js 20.19+ or 22.12+ for the iui CLI (npm package inventive-ui). Next.js is not supported yet."
 metadata:
   author: Inventive UI
-  version: "0.4.2"
+  version: "0.4.3"
 ---
 
 # Inventive UI project setup

@@ -5,7 +5,7 @@ license: MIT
 compatibility: "React projects that use @inventive-ui/components, installed with the iui CLI (npm package inventive-ui). Version-matched docs need a package version that ships dist/docs; older versions are read from their TypeScript types."
 metadata:
   author: Inventive UI
-  version: "0.4.2"
+  version: "0.4.3"
 ---
 
 # Inventive UI components
