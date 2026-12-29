@@ -79,11 +79,7 @@ iui agents add
 
 The `iui` CLI includes a local MCP server, `iui mcp`. It gives agents tools that read the docs, the prop contracts and the asset catalogs of the packages installed in the project, so every answer matches the installed versions. It runs on your machine over stdio: no port, no sign-in, and it changes no file. Its only network use is reading the public asset catalog from cdn.inventiveui.com, to find assets in packages the project has not installed; it sends no project data and works offline from its cache.
 
-`iui agents add` adds it to `.mcp.json` (Claude Code, GitHub Copilot in VS Code) and, in projects that use Cursor, to `.cursor/mcp.json`, pinned to the CLI version that wrote it. For Codex, `iui agents add -a codex` prints the same pinned command; the unpinned form is:
-
-```bash
-codex mcp add inventive-ui -- npx -y inventive-ui mcp
-```
+`iui agents add` adds it to the project file each agent reads, pinned to the CLI version that wrote it: always to `.mcp.json` (Claude Code, GitHub Copilot), and to the files of Cursor, Codex, Gemini CLI, Antigravity, OpenCode, Kiro, Junie and Devin when the project uses them or you name them, like `iui agents add -a codex`. The [CLI's README](https://www.npmjs.com/package/inventive-ui#iui-agents) lists every file.
 
 The skills do not need it: without it, the agent reads the same docs from `node_modules`.
 

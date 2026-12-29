@@ -2,10 +2,10 @@
 name: iui-setup
 description: "Sets up Inventive UI (@inventive-ui/framework, @inventive-ui/components, asset packages and paid add-ons) in React projects with the iui CLI: new projects, cloned team repos, monorepos, installs, updates and health checks. Use when adding Inventive UI to an app, running iui login, init, setup, install, update, assets or doctor, or when @inventive-ui packages fail to install on a developer machine."
 license: MIT
-compatibility: "React projects built with Vite or Webpack, and Node.js 20.19+ or 22.12+ for the iui CLI (npm package inventive-ui). Next.js is not supported yet."
+compatibility: "Client-rendered React apps built with Vite or Webpack, and Node.js 20.19+ or 22.12+ for the iui CLI (npm package inventive-ui). Next.js and other frameworks that render on the server are not supported yet."
 metadata:
   author: Inventive UI
-  version: "0.4.3"
+  version: "0.4.4"
 ---
 
 # Inventive UI project setup
@@ -16,8 +16,8 @@ Inventive UI is installed and kept healthy with the `iui` CLI (npm package `inve
 
 ## Supported projects
 
-- React with **Vite** or **Webpack**.
-- **Next.js is not supported yet.** When a user asks to add Inventive UI to a Next.js app, tell them this first, and do not present any setup as supported.
+- Client-rendered React apps, built with **Vite** or **Webpack**.
+- **Next.js and other frameworks that render on the server are not supported yet**, like TanStack Start and React Router's framework mode. When a user asks to add Inventive UI to one, tell them this first, and do not present any setup as supported.
 - The CLI checks the React, Node and bundler versions the installed packages need, and says what to upgrade. Each package's exact ranges are in its `package.json` (`peerDependencies`).
 
 ## Which flow applies

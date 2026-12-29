@@ -5,7 +5,7 @@ license: MIT
 compatibility: "React projects that use @inventive-ui/framework with Vite or Webpack, with a license that includes the Localization add-on. Version-matched docs need an i18n version that ships dist/docs; older versions are read from their TypeScript types."
 metadata:
   author: Inventive UI
-  version: "0.4.3"
+  version: "0.4.4"
 ---
 
 # Inventive UI localization
@@ -71,7 +71,7 @@ When the `iui mcp` tools are available, start with them: `search_docs` and `get_
 - Translations live in the catalog files, never in the source code. Do not build a language switch from conditions.
 - Do not edit generated files by hand; the docs name them.
 - Commit the catalog files, so every build and every teammate has the same translations.
-- Next.js is not supported yet.
+- Next.js and other frameworks that render on the server are not supported yet.
 
 ## Before you finish
 

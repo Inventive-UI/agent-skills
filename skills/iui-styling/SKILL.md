@@ -1,11 +1,11 @@
 ---
 name: iui-styling
-description: "Styles Inventive UI apps with the framework's utility classes, which are generated at build time from the class names found in the source: static class names, theme colors, dark mode, direction-aware spacing and class merging, by reading the utilities reference that ships inside the installed framework package. Use when writing or reviewing className code in a project using @inventive-ui/framework, or when a class has no effect, styles are missing, or the console warns that a class produced no CSS."
+description: "Styles Inventive UI apps with the framework's utility classes, which are generated at build time from the class names found in the source: static class names, theme colors, dark mode, direction-aware spacing and class merging, by reading the utilities reference that ships inside the installed framework package. Use when writing or reviewing className code in a project using @inventive-ui/framework, or when a class has no effect, styles are missing, or the dev server warns about a class."
 license: MIT
 compatibility: "React projects that use @inventive-ui/framework with its Vite or Webpack plugin. Version-matched docs need a framework version that ships dist/docs; older versions are read from their TypeScript types."
 metadata:
   author: Inventive UI
-  version: "0.4.3"
+  version: "0.4.4"
 ---
 
 # Styling with Inventive UI
@@ -74,7 +74,7 @@ When the `iui mcp` tools are available, start with them: `search_docs` and `get_
 
 ## When a class has no effect
 
-1. Read the browser console in dev: the framework warns when a scanned class produced no CSS. That means the name is misspelled or is not a utility of the installed version.
+1. Check the name in the utilities reference of the installed version. A name that is not in it produces no CSS, usually without a warning. The terminal of the dev server names the color classes whose palette the theme does not define.
 2. Is the class a complete literal in a scanned file? The theme config page says which folders are scanned and how to add one.
 3. Is the framework's bundler plugin in the project's Vite or Webpack config? The setup page shows the wiring for the installed version.
 4. Run `iui doctor`.
