@@ -41,6 +41,8 @@ All paths are inside `node_modules/@inventive-ui/i18n/`.
 | `dist/docs/README.md` | Overview, entry points, and the rules of this version |
 | `dist/docs/<page>.md` | The pages listed under `guides` in the index: setup, messages, locales, commands |
 
+When the `iui mcp` tools are available, start with them: `search_docs` and `get_doc` with `package: "i18n"`. They read the same installed files as the table above, so the answers match this version. Without them, read the files.
+
 ## How to work
 
 1. **Read the installed version** of `@inventive-ui/i18n`. The framework version is independent: read it separately when the task touches the theme or the bundler config.

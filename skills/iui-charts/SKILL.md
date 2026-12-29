@@ -37,6 +37,8 @@ All paths are inside `node_modules/@inventive-ui/charts/`.
 | `dist/docs/<Chart>.md` | One chart: composition, props, accessibility, changes in this version |
 | `dist/agent-contract/<name>.json` | Exact exports, props, types, allowed values, defaults and deprecations |
 
+When the `iui mcp` tools are available, start with them: `list_components` and `get_component` with `package: "charts"` for a chart and its contract, `search_docs` and `get_doc` for the other pages. They read the same installed files as the table above, so the answers match this version. Without them, read the files.
+
 ## How to work
 
 1. **Read the installed version** of `@inventive-ui/charts`. The framework and components versions are independent: read theirs separately when the task touches them.

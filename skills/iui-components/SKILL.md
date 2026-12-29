@@ -27,6 +27,8 @@ All paths are inside the project's `node_modules/@inventive-ui/components/`.
 
 In a monorepo the package can be hoisted: resolve it from the app's folder upward, as Node does.
 
+When the `iui mcp` tools are available, start with them: `list_components` and `get_component` with `package: "components"` for a component and its contract, `search_docs` and `get_doc` for the other pages. They read the same installed files as the table above, so the answers match this version. Without them, read the files.
+
 ## How to work
 
 1. **Read the installed version** from `node_modules/@inventive-ui/components/package.json`. Do this for each Inventive UI package the task touches: their versions are independent.

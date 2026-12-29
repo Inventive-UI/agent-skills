@@ -33,6 +33,8 @@ All paths are inside `node_modules/@inventive-ui/framework/`.
 
 Component presets set component props, so their valid values come from the installed `@inventive-ui/components` (its `dist/docs` and contract, see the `iui-components` skill). Its version is independent of the framework's.
 
+When the `iui mcp` tools are available, start with them: `search_docs` and `get_doc` with `package: "framework"`. They read the same installed files as the table above, so the answers match this version. Without them, read the files.
+
 ## How to work
 
 1. **Read the installed framework version** from `node_modules/@inventive-ui/framework/package.json`.

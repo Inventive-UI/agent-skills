@@ -47,6 +47,8 @@ All paths are inside `node_modules/@inventive-ui/framework/`.
 
 The colors a project can use come from its own `theme.config.ts`: read it before using a color name.
 
+When the `iui mcp` tools are available, start with them: `search_docs` and `get_doc` with `package: "framework"`. They read the same installed files as the table above, so the answers match this version. Without them, read the files.
+
 ## How to work
 
 1. **Read the installed framework version** from `node_modules/@inventive-ui/framework/package.json`.
