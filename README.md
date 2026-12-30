@@ -119,6 +119,7 @@ Every skill follows the [Agent Skills specification](https://agentskills.io/spec
 | `description`: 1–1024 chars, no XML tags | error |
 | `description` written in third person and says when to use the skill ("Use when …") | warning |
 | `compatibility` ≤ 500 chars; `metadata` values are strings; `metadata.version` matches `package.json` | error |
+| The Claude Code plugin sets its `version` in `plugin.json` only, and it matches `package.json` | error |
 | `SKILL.md` body under 500 lines | error |
 | `SKILL.md` body under ~5,000 tokens | warning |
 | Relative links only, forward slashes, no broken links, nothing outside the skill folder (skills are self-contained) | error |
@@ -135,7 +136,7 @@ license: MIT
 compatibility: "Projects that install @inventive-ui packages from the Inventive UI registry, managed with the iui CLI (npm package inventive-ui)."
 metadata:
   author: Inventive UI
-  version: "0.3.0"
+  version: "<the version in package.json>"
 ---
 ```
 
@@ -190,7 +191,7 @@ The guide index between the `skills-index` markers is generated from the skills'
 ### Releasing
 
 1. `npm run build`.
-2. Bump the version in `package.json`, `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json` and each skill's `metadata.version` (the validator fails until they match).
+2. Bump the version in `package.json`, `.claude-plugin/plugin.json` and each skill's `metadata.version` (the validator fails until they match). Claude Code plugin users get a release only when the version in `plugin.json` changes.
 3. `npm run validate` and `npm run validate:plugin`.
 4. Test locally: `npx skills add ./ -a <agent>`, or `/plugin marketplace add ./` in Claude Code.
 5. Push to `main`. `skills` CLI users update by re-running `npx skills add Inventive-UI/agent-skills`; Claude Code plugin users with `/plugin marketplace update inventive-ui`.

@@ -1,7 +1,7 @@
 {
   "name": "inventive-ui",
   "description": "Skills for building apps with Inventive UI: components, charts, localization, project setup, CI and hosting deploys, config files and styling. Each skill reads the docs that ship inside the installed package, so the code matches the installed version.",
-  "version": "0.3.0",
+  "version": "0.4.4",
   "author": {
     "name": "Inventive UI"
   },

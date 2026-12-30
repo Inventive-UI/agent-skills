@@ -167,11 +167,22 @@ function checkSkill(folder: string): void {
   }
 }
 
+/** The Claude Code plugin. Its users get a release only when the version in plugin.json changes; one in the marketplace entry is ignored. */
+function checkPlugin(): void {
+  const read = (file: string) => JSON.parse(fs.readFileSync(path.join(repoRoot, file), "utf8")) as Record<string, unknown>;
+  const manifest = ".claude-plugin/plugin.json";
+  const { version } = read(manifest);
+  if (version !== pkgVersion) error(manifest, `version "${String(version)}" does not match package.json version "${pkgVersion}"`);
+  const marketplace = ".claude-plugin/marketplace.json";
+  if ((read(marketplace).plugins as object[]).some((plugin) => "version" in plugin)) error(marketplace, `a plugin entry must not set version: it belongs in ${manifest} only`);
+}
+
 const folders = fs.readdirSync(skillsDir, { withFileTypes: true })
   .filter((e) => e.isDirectory())
   .map((e) => e.name);
 
 for (const folder of folders) checkSkill(folder);
+checkPlugin();
 
 const errors = problems.filter((p) => p.level === "error");
 const warnings = problems.filter((p) => p.level === "warning");
