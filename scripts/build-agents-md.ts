@@ -53,11 +53,14 @@ function readSkills(): Skill[] {
     });
 }
 
+// Package names as code. A bare @name in a rules file is an import: Claude Code and Gemini CLI look for a file with that name.
+const asCode = (text: string): string => text.replace(/@inventive-ui(?:\/[a-z0-9-]+)?/g, "`$&`");
+
 function renderIndex(skills: Skill[]): string {
   const treeBase = base.replace("/blob/", "/tree/");
   const rows = skills.map((s) => {
     const refs = s.hasReferences ? ` · [references](${treeBase}/skills/${s.folder}/references)` : "";
-    return `| [${s.name}](${base}/skills/${s.folder}/SKILL.md)${refs} | ${s.description.replace(/\|/g, "\\|")} |`;
+    return `| [${s.name}](${base}/skills/${s.folder}/SKILL.md)${refs} | ${asCode(s.description).replace(/\|/g, "\\|")} |`;
   });
   return ["| Guide | Use it for |", "|---|---|", ...rows].join("\n");
 }

@@ -53,7 +53,7 @@ When the `iui mcp` tools are available, start with them: `list_components` and `
 - Use **named imports** from `@inventive-ui/components` or a component's subpath. Never `import * as`: the CSS build then includes every component.
 - **Never guess** a component, part, prop or value. Names differ from other libraries and between versions.
 - Colors, sizes and radius values come from the theme. Use the values the component's page lists; do not invent new ones.
-- Icons and other assets need their asset package installed (`iui assets list`, `iui assets add <id>`). Read how this version writes an asset in `dist/docs/README.md`. Find an asset's exact name with `search_assets` of `iui mcp`; a hit in `notInstalledHits` comes from a package the project does not have yet: ask the user, then run `iui assets add <id>`.
+- Icons and other assets need their asset package installed (`iui assets list`, `iui assets add <id>`). Read how this version writes an asset in `dist/docs/README.md`. Find an asset's exact name with `search_assets` of `iui mcp`; a hit under "Not installed" comes from a package the project does not have yet: ask the user, then run `iui assets add <id>`.
 - So do the assets a component draws itself: the spinner of `loading` comes from the theme's loader in `assets.config.json` (by default `@inventive-ui/loaders`). When you use such a prop and `iui assets list` does not show the package, tell the user to run `iui assets add <id>`; never draw a spinner of your own instead.
 - Give every control an accessible name. An icon-only control needs `aria-label` or `aria-labelledby`.
 - Keep the built-in roles, keyboard handling and focus management of the components. Do not re-implement focus traps or Escape handling around overlays.
