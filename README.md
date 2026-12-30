@@ -13,6 +13,8 @@ node_modules/@inventive-ui/<package>/dist/docs/            usage docs of the ins
 node_modules/@inventive-ui/<package>/dist/agent-contract/  exact props and types (components, charts)
 ```
 
+The agent does not open these files whole. It looks things up, one section at a time, through the `iui mcp` tools or the same lookups as commands (`iui docs`, `iui docs search`, `iui docs list`, `iui docs show`, `iui assets search`; iui CLI 0.0.52 or later), so it reads only what the task needs. With an older CLI it reads the files.
+
 When an installed package was published before the docs shipped in it, the agent reads that version's TypeScript types and says so. It never applies the docs of another version without saying so.
 
 ## Skills
@@ -81,7 +83,7 @@ The `iui` CLI includes a local MCP server, `iui mcp`. It gives agents tools that
 
 `iui agents add` adds it to the project file each agent reads, pinned to the CLI version that wrote it: always to `.mcp.json` (Claude Code, GitHub Copilot), and to the files of Cursor, Codex, Gemini CLI, Antigravity, OpenCode, Kiro, Junie and Devin when the project uses them or you name them, like `iui agents add -a codex`. The [CLI's README](https://www.npmjs.com/package/inventive-ui#iui-agents) lists every file.
 
-The skills do not need it: without it, the agent reads the same docs from `node_modules`.
+The skills do not need it: without it, the agent runs the same lookups as `iui docs` commands, which give the same answers.
 
 ### Agents without Agent Skills support
 
@@ -175,14 +177,16 @@ To correct such a fact, fix the usage doc in the package's repo. Do not copy it 
 
 ### AGENTS.md
 
-The guide index between the `skills-index` markers is generated from the skills' frontmatter by `npm run build:agents`. The **Must follow** rules above it are hand-written: when a skill's core rule changes, update them too.
+The guide index between the `skills-index` markers is generated from the skills' frontmatter by `npm run build:agents`. Each row shows the skill's `metadata.summary`, a few words, not its description: every agent loads `AGENTS.md` in every session, and an agent with skills already has the descriptions. The validator keeps a summary under 100 characters and `AGENTS.md` under 6,000 bytes. The **Must follow** rules above it are hand-written: when a skill's core rule changes, update them too.
 
 ### Writing skills
 
 - **Description:** third person ("Configures …", not "Configure …" or "You can …"); say what the skill does, then "Use when …" with concrete tasks, file names and error messages. It is the only text an agent sees before deciding to load the skill.
+- **Summary:** `metadata.summary` says what the guide covers in a few words, for the guide index in `AGENTS.md`.
 - **Name:** lowercase, hyphenated, matching the folder.
 - **Body:** under 500 lines. Only include what an agent would not already know; move detail into `references/` and link it directly from `SKILL.md` with a relative path.
-- **Agent-neutral:** no tool names, slash commands or features specific to one agent.
+- **Agent-neutral:** no tool names, slash commands or features specific to one agent. The `iui mcp` tools and the `iui` commands are the product's own and are the same in every agent.
+- **One way to look things up:** a skill names the `iui mcp` tool and the `iui docs` command for each lookup, and the files only as the way for an older CLI.
 - **One term per concept** across a skill (e.g. always "cTag", never also "preset tag").
 - **No time-sensitive wording** ("currently", "new in …"); describe the current behaviour.
 - **Facts from code:** prefer the code over existing docs when they disagree, and never document an option you could not confirm.

@@ -5,6 +5,7 @@ license: MIT
 compatibility: "Projects that install @inventive-ui packages from the Inventive UI registry, managed with the iui CLI (npm package inventive-ui), on Node.js 20.19+ or 22.12+."
 metadata:
   author: Inventive UI
+  summary: "CI and hosting builds with a deploy token; 401 or 404 from the registry in a build"
   version: "0.4.4"
 ---
 

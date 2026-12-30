@@ -21,6 +21,10 @@ const RESERVED_WORDS = ["anthropic", "claude"];
 const XML_TAG_RE = /<\/?[a-zA-Z][^>]*>/;
 const MAX_BODY_LINES = 500;
 const MAX_BODY_TOKENS = 5000;
+/** A skill's row in the AGENTS.md guide index: a few words, since AGENTS.md is loaded in every session. */
+const MAX_SUMMARY_CHARS = 100;
+/** AGENTS.md as a whole, for the same reason. */
+const MAX_AGENTS_BYTES = 6000;
 
 interface Problem {
   level: "error" | "warning";
@@ -87,13 +91,21 @@ function checkFrontmatter(file: string, folder: string, data: unknown): void {
   if (fm["allowed-tools"] !== undefined && typeof fm["allowed-tools"] !== "string") {
     error(file, "allowed-tools must be a space-separated string");
   }
-  if (fm.metadata !== undefined) {
+  if (fm.metadata === undefined) {
+    error(file, "metadata.summary is required: what the guide covers, in a few words (the AGENTS.md index shows it)");
+  } else {
     const meta = fm.metadata;
     if (typeof meta !== "object" || meta === null || Array.isArray(meta)) {
       error(file, "metadata must be a map of string keys to string values");
     } else {
       for (const [k, v] of Object.entries(meta)) {
         if (typeof v !== "string") error(file, `metadata.${k} must be a string (quote numbers such as versions)`);
+      }
+      const summary = (meta as Record<string, unknown>).summary;
+      if (typeof summary !== "string" || summary.trim().length === 0) {
+        error(file, "metadata.summary is required: what the guide covers, in a few words (the AGENTS.md index shows it)");
+      } else if (summary.length > MAX_SUMMARY_CHARS) {
+        error(file, `metadata.summary is ${summary.length} characters (max ${MAX_SUMMARY_CHARS})`);
       }
       const version = (meta as Record<string, unknown>).version;
       if (version !== undefined && version !== pkgVersion) {
@@ -177,12 +189,20 @@ function checkPlugin(): void {
   if ((read(marketplace).plugins as object[]).some((plugin) => "version" in plugin)) error(marketplace, `a plugin entry must not set version: it belongs in ${manifest} only`);
 }
 
+/** AGENTS.md: every agent loads it in every session, so it stays short. */
+function checkAgentsFile(): void {
+  const file = "AGENTS.md";
+  const bytes = fs.statSync(path.join(repoRoot, file)).size;
+  if (bytes > MAX_AGENTS_BYTES) error(file, `is ${bytes} bytes (max ${MAX_AGENTS_BYTES}): it is loaded in every session; move detail into a skill`);
+}
+
 const folders = fs.readdirSync(skillsDir, { withFileTypes: true })
   .filter((e) => e.isDirectory())
   .map((e) => e.name);
 
 for (const folder of folders) checkSkill(folder);
 checkPlugin();
+checkAgentsFile();
 
 const errors = problems.filter((p) => p.level === "error");
 const warnings = problems.filter((p) => p.level === "warning");

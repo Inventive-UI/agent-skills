@@ -5,6 +5,7 @@ license: MIT
 compatibility: "Client-rendered React apps built with Vite or Webpack, and Node.js 20.19+ or 22.12+ for the iui CLI (npm package inventive-ui). Next.js and other frameworks that render on the server are not supported yet."
 metadata:
   author: Inventive UI
+  summary: "Installing with the iui CLI: new projects, cloned repos, monorepos, updates, health checks"
   version: "0.4.4"
 ---
 
@@ -63,8 +64,8 @@ If sign-in reports no seat: on a Team license an Admin gives the user's GitHub e
 How the bundler plugin, the app entry and the provider are wired **changes between framework versions**. `iui init` writes the wiring for the version it installs. To check or repair it:
 
 1. Run `iui doctor`. `iui doctor --fix` applies the safe repairs.
-2. For anything doctor does not repair, read the setup page in `node_modules/@inventive-ui/framework/dist/docs/` (find it in `index.json`). It describes the installed version.
-3. If that folder does not exist, the installed framework was published before the docs shipped in the package: rely on `iui doctor --fix`, and tell the user that version-matched docs are not available for this version. Do not copy wiring from the website or from memory without saying which version it describes.
+2. For anything doctor does not repair, read the setup page of the installed framework: `get_doc` of the `iui mcp` tools with `package: "framework"`, or `iui docs show framework` (iui CLI 0.0.52 or later), lists the pages and reads one. With an older CLI, the pages are in `node_modules/@inventive-ui/framework/dist/docs/` (find the setup page in `index.json`). It describes the installed version.
+3. If the lookup says this version has no docs (that folder does not exist), the installed framework was published before the docs shipped in the package: rely on `iui doctor --fix`, and tell the user that version-matched docs are not available for this version. Do not copy wiring from the website or from memory without saying which version it describes.
 
 ## Everyday commands
 

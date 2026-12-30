@@ -1,6 +1,8 @@
 // Regenerates the skills index inside AGENTS.md from each skills/*/SKILL.md
 // frontmatter, linking to the files on GitHub so agents without Agent Skills
-// support can still open them.
+// support can still open them. A row holds the skill's short summary, not its
+// description: AGENTS.md is loaded in every session, and a tool with skills
+// already has the descriptions.
 //
 // Usage: npm run build:agents [-- github-blob-base-url]
 
@@ -20,12 +22,14 @@ const skillsDir = path.join(repoRoot, "skills");
 interface SkillFrontmatter {
   name?: string;
   description?: string;
+  metadata?: { summary?: string };
 }
 
 interface Skill {
   folder: string;
   name: string;
-  description: string;
+  /** What the guide covers, in a few words. The full description is in the skill, where a tool with skills reads it. */
+  summary: string;
   hasReferences: boolean;
 }
 
@@ -43,11 +47,12 @@ function readSkills(): Skill[] {
       if (fm.name !== d.name) {
         throw new Error(`skills/${d.name}/SKILL.md: frontmatter name "${fm.name}" must match the folder name`);
       }
-      if (!fm.description) throw new Error(`skills/${d.name}/SKILL.md: missing description`);
+      const summary = fm.metadata?.summary;
+      if (!summary) throw new Error(`skills/${d.name}/SKILL.md: missing metadata.summary`);
       return {
         folder: d.name,
         name: fm.name,
-        description: fm.description,
+        summary,
         hasReferences: fs.existsSync(path.join(skillsDir, d.name, "references")),
       };
     });
@@ -60,7 +65,7 @@ function renderIndex(skills: Skill[]): string {
   const treeBase = base.replace("/blob/", "/tree/");
   const rows = skills.map((s) => {
     const refs = s.hasReferences ? ` · [references](${treeBase}/skills/${s.folder}/references)` : "";
-    return `| [${s.name}](${base}/skills/${s.folder}/SKILL.md)${refs} | ${asCode(s.description).replace(/\|/g, "\\|")} |`;
+    return `| [${s.name}](${base}/skills/${s.folder}/SKILL.md)${refs} | ${asCode(s.summary).replace(/\|/g, "\\|")} |`;
   });
   return ["| Guide | Use it for |", "|---|---|", ...rows].join("\n");
 }

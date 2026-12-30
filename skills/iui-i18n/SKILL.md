@@ -5,6 +5,7 @@ license: MIT
 compatibility: "React projects that use @inventive-ui/framework with Vite or Webpack, with a license that includes the Localization add-on. Version-matched docs need an i18n version that ships dist/docs; older versions are read from their TypeScript types."
 metadata:
   author: Inventive UI
+  summary: "Translations with @inventive-ui/i18n (paid add-on): text, catalogs, locales, iui i18n commands"
   version: "0.4.4"
 ---
 
@@ -32,21 +33,23 @@ Check `node_modules/@inventive-ui/i18n/package.json`.
 
 ## Where the facts are
 
-All paths are inside `node_modules/@inventive-ui/i18n/`.
+Every lookup reads the installed package, so the answer matches the project's version. Use the `iui mcp` tools when your client has them, otherwise the same lookups as commands (iui CLI 0.0.52 or later).
 
-| File | Holds |
-|---|---|
-| `package.json` | `version`, and the peer ranges it needs |
-| `dist/docs/index.json` | The pages of this version |
-| `dist/docs/README.md` | Overview, entry points, and the rules of this version |
-| `dist/docs/<page>.md` | The pages listed under `guides` in the index: setup, messages, locales, commands |
+| Need | `iui mcp` tool | Command |
+|---|---|---|
+| The installed versions, and whether i18n is installed | `get_project_setup` | `iui docs` |
+| The overview, the entry points and the pages of this version | `get_doc` with `package: "i18n"` | `iui docs show i18n` |
+| One page: setup, messages, locales or commands | `get_doc` with its `file` | `iui docs show i18n <page>` |
+| A word, in any page | `search_docs` | `iui docs search <words> -p i18n` |
 
-When the `iui mcp` tools are available, start with them: `search_docs` and `get_doc` with `package: "i18n"`. They read the same installed files as the table above, so the answers match this version. Without them, read the files.
+A long page comes in parts: the answer ends with the names of the sections it left out. Ask for the sections the task needs (`sections`, or `--sections "<name>" "<name>"`); do not read pages or sections the task does not need.
+
+With an older CLI and no tools, the same content is in files under `node_modules/@inventive-ui/i18n/` (in a monorepo the package can be hoisted: resolve it from the app's folder upward, as Node does): `package.json` for the version and the peer ranges it needs, `dist/docs/index.json` for the pages, `dist/docs/README.md` for the overview, and `dist/docs/<page>.md` for a page.
 
 ## How to work
 
-1. **Read the installed version** of `@inventive-ui/i18n`. The framework version is independent: read it separately when the task touches the theme or the bundler config.
-2. **Read `dist/docs/README.md`**, then the page for the task.
+1. **Check the installed version** of `@inventive-ui/i18n`. The framework version is independent: check it when the task touches the theme or the bundler config.
+2. **Read the overview**, then the page for the task.
 3. **Follow the page for how text is written.** Do not bring patterns from other translation libraries: how this package collects text is specific to it and to its version.
 4. **Use the commands the docs list.** `iui i18n --help` and `iui i18n <command> --help` print the options of the installed version.
 

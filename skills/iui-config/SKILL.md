@@ -5,6 +5,7 @@ license: MIT
 compatibility: "React projects that use @inventive-ui/framework, managed with the iui CLI (npm package inventive-ui). Version-matched docs need a framework version that ships dist/docs; older versions are read from their TypeScript types."
 metadata:
   author: Inventive UI
+  summary: "theme.config.ts, assets.config.json and component.config.ts: theme, icons, component presets"
   version: "0.4.4"
 ---
 
@@ -22,25 +23,27 @@ An Inventive UI app has three config files next to each other, each with one job
 
 ## Where the facts are
 
-All paths are inside `node_modules/@inventive-ui/framework/`.
+Every lookup reads the installed package, so the answer matches the project's version. Use the `iui mcp` tools when your client has them, otherwise the same lookups as commands (iui CLI 0.0.52 or later).
 
-| File | Holds |
-|---|---|
-| `package.json` | `version`: the installed framework version |
-| `dist/docs/index.json` | The pages of this version, under `guides` |
-| `dist/docs/README.md` | Overview and the rules of this version |
-| `dist/docs/<page>.md` | One page per config file, plus setup, project files and utilities |
+| Need | `iui mcp` tool | Command |
+|---|---|---|
+| The installed framework version | `get_project_setup` | `iui docs` |
+| The overview and the pages of this version | `get_doc` with `package: "framework"` | `iui docs show framework` |
+| One page: a config file, setup, project files or utilities | `get_doc` with its `file` | `iui docs show framework <page>` |
+| An option or a word, in any page | `search_docs` | `iui docs search <words> -p framework` |
 
-Component presets set component props, so their valid values come from the installed `@inventive-ui/components` (its `dist/docs` and contract, see the `iui-components` skill). Its version is independent of the framework's.
+A long page comes in parts: the answer ends with the names of the sections it left out. Ask for the sections the task needs (`sections`, or `--sections "<name>" "<name>"`); do not read pages or sections the task does not need.
 
-When the `iui mcp` tools are available, start with them: `search_docs` and `get_doc` with `package: "framework"`. They read the same installed files as the table above, so the answers match this version. Without them, read the files.
+Component presets set component props, so their valid values come from the installed `@inventive-ui/components` (see the `iui-components` skill). Its version is independent of the framework's.
+
+With an older CLI and no tools, the same content is in files under `node_modules/@inventive-ui/framework/` (in a monorepo the package can be hoisted: resolve it from the app's folder upward, as Node does): `package.json` for the version, `dist/docs/index.json` for the pages (under `guides`), `dist/docs/README.md` for the overview, and `dist/docs/<page>.md` for a page.
 
 ## How to work
 
-1. **Read the installed framework version** from `node_modules/@inventive-ui/framework/package.json`.
+1. **Check the installed framework version.**
 2. **Read the project's current config file** before changing it. Keep what is there; change only what the task needs.
-3. **Read the page for that file** in `dist/docs/` (find it in `index.json`). Use only options the page lists.
-4. **Make the change in the right file** (table above).
+3. **Read the page for that file**. Use only options the page lists.
+4. **Make the change in the right file** (the table of config files above).
 5. **Run `iui doctor --config-only`** (no sign-in or network needed), and fix what it reports. `iui doctor --fix` applies the safe repairs.
 6. **Restart the dev server** after changing `theme.config.ts` if the change does not show.
 

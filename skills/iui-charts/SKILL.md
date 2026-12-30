@@ -5,6 +5,7 @@ license: MIT
 compatibility: "React projects that use @inventive-ui/framework and @inventive-ui/components, with a license that includes the Charts add-on. Version-matched docs need a charts version that ships dist/docs; older versions are read from their TypeScript types."
 metadata:
   author: Inventive UI
+  summary: "Charts with @inventive-ui/charts (paid add-on): choosing a chart, data shape, series, parts"
   version: "0.4.4"
 ---
 
@@ -26,26 +27,28 @@ CI and hosting builds need a deploy token created with `--addons charts` (see th
 
 ## Where the facts are
 
-All paths are inside `node_modules/@inventive-ui/charts/`.
+Every lookup reads the installed package, so the answer matches the project's version. Use the `iui mcp` tools when your client has them, otherwise the same lookups as commands (iui CLI 0.0.52 or later).
 
-| File | Holds |
-|---|---|
-| `package.json` | `version`, and the peer ranges it needs for the framework, the components and React |
-| `dist/docs/index.json` | Every chart of this version, and the guide pages |
-| `dist/docs/README.md` | Which chart fits which question, the data shape per chart, series, shared rules |
-| `dist/docs/<guide>.md` | The guide pages listed under `guides` in the index, like the chart parts |
-| `dist/docs/<Chart>.md` | One chart: composition, props, accessibility, changes in this version |
-| `dist/agent-contract/<name>.json` | Exact exports, props, types, allowed values, defaults and deprecations |
+| Need | `iui mcp` tool | Command |
+|---|---|---|
+| The installed versions, and whether charts is installed | `get_project_setup` | `iui docs` |
+| Which chart fits which question, the data shape per chart, series, shared rules | `get_doc` with `package: "charts"` | `iui docs show charts` |
+| Every chart of this version, and the guide pages | `list_components` with `package: "charts"` | `iui docs list charts` |
+| One chart: its page, then its prop contract | `get_component` with `package: "charts"` | `iui docs show charts <Name>` |
+| A guide page, like the chart parts | `get_doc` with its `file` | `iui docs show charts <page>.md` |
+| A prop, a part or a word, in any page | `search_docs` | `iui docs search <words> -p charts` |
 
-When the `iui mcp` tools are available, start with them: `list_components` and `get_component` with `package: "charts"` for a chart and its contract, `search_docs` and `get_doc` for the other pages. They read the same installed files as the table above, so the answers match this version. Without them, read the files.
+A long page comes in parts: the answer ends with the names of the sections it left out. Ask for the sections the task needs (`sections`, or `--sections "<name>" "<name>"`); do not read pages or sections the task does not need.
+
+With an older CLI and no tools, the same content is in files under `node_modules/@inventive-ui/charts/` (in a monorepo the package can be hoisted: resolve it from the app's folder upward, as Node does): `package.json` for the version and the peer ranges it needs, `dist/docs/index.json` for the charts and guide pages, `dist/docs/README.md` for the overview, `dist/docs/<Chart>.md` for a chart, and `dist/agent-contract/<name>.json` for its exact exports, props, values, defaults and deprecations.
 
 ## How to work
 
-1. **Read the installed version** of `@inventive-ui/charts`. The framework and components versions are independent: read theirs separately when the task touches them.
-2. **Read `dist/docs/README.md`**. Choose the chart from the question the data answers, and note the row shape that chart reads.
-3. **Read the chart's page**, and the guide page for the parts you place inside it (axes, grid, tooltip, legend, zoom).
+1. **Check the installed version** of `@inventive-ui/charts`. The framework and components versions are independent: check theirs when the task touches them.
+2. **Read the overview**. Choose the chart from the question the data answers, and note the row shape that chart reads.
+3. **Read the chart**, and the guide page for the parts you place inside it (axes, grid, tooltip, legend, zoom).
 4. **Pass the data as it is.** Name the fields with the chart's key props as the docs describe; do not reshape rows to fit a chart unless the docs say that chart needs it.
-5. **Check exact names and values** in the contract when in doubt: a prop that is not in the contract does not exist in this version.
+5. **Check exact names and values** in the chart's prop contract, which follows its page, when in doubt: a prop that is not in the contract does not exist in this version.
 
 ## When the docs are missing
 

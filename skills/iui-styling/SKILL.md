@@ -5,6 +5,7 @@ license: MIT
 compatibility: "React projects that use @inventive-ui/framework with its Vite or Webpack plugin. Version-matched docs need a framework version that ships dist/docs; older versions are read from their TypeScript types."
 metadata:
   author: Inventive UI
+  summary: "Utility classes: static class names, theme colors, dark mode, direction-aware spacing"
   version: "0.4.4"
 ---
 
@@ -37,22 +38,25 @@ const toneClass = {
 
 ## Where the facts are
 
-All paths are inside `node_modules/@inventive-ui/framework/`.
+Every lookup reads the installed package, so the answer matches the project's version. Use the `iui mcp` tools when your client has them, otherwise the same lookups as commands (iui CLI 0.0.52 or later).
 
-| File | Holds |
-|---|---|
-| `package.json` | `version`: the installed framework version |
-| `dist/docs/index.json` | The pages of this version, under `guides` |
-| `dist/docs/<page>.md` | The utilities page (colors, palettes, variants, class merging), the theme config page, the setup page |
+| Need | `iui mcp` tool | Command |
+|---|---|---|
+| The installed framework version | `get_project_setup` | `iui docs` |
+| The pages of this version | `get_doc` with `package: "framework"` | `iui docs show framework` |
+| One page: utilities (colors, palettes, variants, class merging), theme config, setup | `get_doc` with its `file` | `iui docs show framework <page>` |
+| A utility, a variant or a word, in any page | `search_docs` | `iui docs search <words> -p framework` |
+
+A long page comes in parts: the answer ends with the names of the sections it left out. Ask for the sections the task needs (`sections`, or `--sections "<name>" "<name>"`); do not read pages or sections the task does not need.
 
 The colors a project can use come from its own `theme.config.ts`: read it before using a color name.
 
-When the `iui mcp` tools are available, start with them: `search_docs` and `get_doc` with `package: "framework"`. They read the same installed files as the table above, so the answers match this version. Without them, read the files.
+With an older CLI and no tools, the same content is in files under `node_modules/@inventive-ui/framework/` (in a monorepo the package can be hoisted: resolve it from the app's folder upward, as Node does): `package.json` for the version, `dist/docs/index.json` for the pages (under `guides`), and `dist/docs/<page>.md` for a page.
 
 ## How to work
 
-1. **Read the installed framework version** from `node_modules/@inventive-ui/framework/package.json`.
-2. **Read the utilities page** in `dist/docs/` (find it in `index.json`) before using a utility you have not seen in this project.
+1. **Check the installed framework version.**
+2. **Read the utilities page**, or search it, before using a utility you have not seen in this project.
 3. **Read `theme.config.ts`** for the color names that exist. A color that is not in the theme produces no CSS.
 4. **Style in this order:** theme config for app-wide look, then component props, then `className` for one-off layout.
 5. **Use the framework's own class helpers** for joining and merging classes, as the utilities page describes. Do not add another class-merging library.
